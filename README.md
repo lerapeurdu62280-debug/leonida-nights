@@ -7,6 +7,7 @@
   <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-ff4fa3?style=for-the-badge">
   <img alt="Moteurs" src="https://img.shields.io/badge/moteurs-mandy%20%C2%B7%20victory--amd%20%C2%B7%20edupode-5b2dff?style=for-the-badge">
   <img alt="Testé sur RX 6600" src="https://img.shields.io/badge/test%C3%A9%20sur-RX%206600%208%20Go-ffb347?style=for-the-badge&logo=amd&logoColor=white">
+  <img alt="Compatible NVIDIA RTX" src="https://img.shields.io/badge/compatible-NVIDIA%20RTX%20%C2%B7%20DLSS-76b900?style=for-the-badge&logo=nvidia&logoColor=white">
 </p>
 
 <p align="center">
@@ -25,6 +26,7 @@
 - [Pourquoi Leonida Nights](#pourquoi-leonida-nights)
 - [Les trois moteurs](#les-trois-moteurs)
 - [Nos mesures](#nos-mesures)
+- [Cartes NVIDIA (RTX 3050 et autres)](#cartes-nvidia-rtx-3050-et-autres)
 - [Installation](#installation)
 - [Utilisation](#utilisation)
 - [Mettre à jour mandy](#mettre-à-jour-mandy)
@@ -52,8 +54,8 @@ Les moteurs qui font tourner Leonida sur PC avancent vite, mais chacun arrive av
 
 | Moteur | Auteur | Points forts | Limites connues |
 |---|---|---|---|
-| **mandy** | [ProjectLeonida/mandy](https://github.com/ProjectLeonida/mandy) | Meilleure image : textures nettes, éclairage cohérent jour comme nuit. Le plus actif. | Limité par le processeur sur les configurations moyennes. |
-| **victory-amd** | [eikkapine/victory-amd](https://github.com/eikkapine/victory-amd) | Fork de VIctory pour Radeon. FSR 3 et génération d'images : environ deux fois plus d'images affichées. | Sur les cartes 8 Go, la mémoire vidéo sature et les textures restent floues. Intérieurs sombres. |
+| **mandy** | [ProjectLeonida/mandy](https://github.com/ProjectLeonida/mandy) | Meilleure image : textures nettes, éclairage cohérent jour comme nuit. Le plus actif. AMD **et NVIDIA** (DLSS). | Limité par le processeur sur les configurations moyennes. |
+| **victory-amd** | [eikkapine/victory-amd](https://github.com/eikkapine/victory-amd) | Fork de VIctory pour Radeon (**AMD uniquement**). FSR 3 et génération d'images : environ deux fois plus d'images affichées. | Sur les cartes 8 Go, la mémoire vidéo sature et les textures restent floues. Intérieurs sombres. |
 | **edupode** | [edupode/cold-project-vi](https://github.com/edupode/cold-project-vi) | Le moteur d'origine du launcher de Julia. | Moins suivi dans ce lanceur. |
 
 **Notre conseil :** mandy pour profiter de l'image, victory-amd si la fluidité passe avant tout et que votre carte a plus de 8 Go.
@@ -71,6 +73,34 @@ Mesurées en jeu le 1er décembre 2026 sur **Ryzen 5 3600 · Radeon RX 6600 8 Go
 | victory-amd, FSR 3 seul | ~14 | 15 % | ⚠️ textures floues |
 
 Sur cette machine, c'est le **processeur** qui limite (près de 50 ms pour préparer chaque image), pas la carte graphique.
+
+---
+
+## Cartes NVIDIA (RTX 3050 et autres)
+
+Leonida Nights détecte la carte et adapte les choix du moteur **mandy** :
+
+| Réglage | RTX 20 et 30 (dont **RTX 3050**) | RTX 40 et 50 | Radeon |
+|---|---|---|---|
+| Upscaler | **DLSS** (par défaut), FSR 3.1, Aucun | **DLSS** (par défaut), FSR 3.1, Aucun | FSR 3.1, Aucun |
+| Génération d'images | Aucune, **FSR 3 x2** | Aucune, FSR 3 x2, **DLSS x2** | Aucune, FSR 3 x2 |
+
+La génération d'images DLSS n'existe que sur les RTX 40 et 50 : sur une RTX 3050, c'est **FSR 3** qui double les images affichées.
+
+**Réglage conseillé pour une RTX 3050 8 Go** (moteur mandy) :
+
+| Ligne | Valeur | Pourquoi |
+|---|---|---|
+| Console simulée | **Series S** | Le jeu calcule en 720p et DLSS l'agrandit en 1080p : le plus léger pour 8 Go |
+| Upscaler | **DLSS** | Plus net que FSR sur une RTX, mêmes performances |
+| Génération d'images | **FSR 3 x2** si moins de 30 images par seconde, sinon Aucune | Double la fluidité affichée ; en dessous d'environ 25 images réelles, les objets rapides peuvent baver |
+| Images d'avance | **0** | Moins de latence |
+
+**À faire une seule fois pour le DLSS :** lancez `d3d12\Get-NVIDIA-DLSS.cmd` dans le dossier de mandy (`%LOCALAPPDATA%\AmericasLauncher\sources\mandy`). Il récupère environ 70 Mo de fichiers chez NVIDIA, que personne n'a le droit de redistribuer. Sans eux, le lanceur l'indique et l'image est simplement étirée.
+
+**Pour FSR 3 x2 :** les fichiers AMD `amd_fidelityfx_loader_dx12.dll` et `amd_fidelityfx_framegeneration_dx12.dll` doivent être dans `d3d12\amd-sdk\FidelityFX\bin` : ils viennent du [SDK FidelityFX d'AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) (dossier `bin`).
+
+> ℹ️ Le support NVIDIA du lanceur n'a pas encore été testé sur une vraie carte NVIDIA par nous : vos retours (issue GitHub) sont les bienvenus.
 
 ---
 
@@ -104,7 +134,7 @@ Sur cette machine, c'est le **processeur** qui limite (près de 50 ms pour prép
 
 **Réglages proposés selon le moteur :**
 
-- **mandy** : upscaler (FSR 3.1 ou aucun), console simulée (Series S ou Series X), images d'avance.
+- **mandy** : génération d'images (FSR 3, ou DLSS sur RTX 40/50), upscaler (DLSS sur RTX, FSR 3.1 ou aucun), console simulée (Series S ou Series X), images d'avance.
 - **victory-amd** : qualité, upscaler, console simulée, génération d'images. Les réglages avancés passent par la ligne `Extra=` de `victory.ini`.
 
 **Réglage conseillé pour victory-amd sur carte 8 Go**, qui éclaircit les ombres trop noires :
@@ -138,6 +168,18 @@ Le journal de la dernière mise à jour se trouve dans `maj-mandy.log`.
 <summary><b>J'appuie sur Entrée et rien ne s'affiche</b></summary>
 
 Après une mise à jour, mandy prépare d'abord ses shaders, **sans fenêtre**, pendant plusieurs minutes (environ 8 min sur un Ryzen 5 3600). **N'appuyez pas une deuxième fois sur Entrée** : chaque appui lance une préparation de plus et elles se gênent. Les lancements suivants sont immédiats.
+</details>
+
+<details>
+<summary><b>Processeur à 100 % et carte graphique à 0 %</b></summary>
+
+C'est normal **pendant la préparation des shaders** (au premier lancement ou après une mise à jour) : c'est le processeur qui traduit les shaders, la carte attend. Si ça dure **pendant le jeu** lui-même, vérifiez que le jeu tourne sur la bonne carte (*Paramètres Windows → Affichage → Graphiques*), surtout sur un PC portable avec deux cartes. Un cas sur RTX 3050 est suivi chez mandy ([#2914](https://github.com/ProjectLeonida/mandy/issues/2914)).
+</details>
+
+<details>
+<summary><b>DLSS affiché « fichiers manquants »</b></summary>
+
+Lancez une fois `d3d12\Get-NVIDIA-DLSS.cmd` dans le dossier de mandy, puis relancez le jeu : la première fois, mandy recompile avec DLSS (environ une minute).
 </details>
 
 <details>

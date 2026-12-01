@@ -1,6 +1,6 @@
 // Notre lanceur : le 3e moteur, mandy (ProjectLeonida/mandy, GPL-3.0), avec nos correctifs locaux.
 // Il démarre le jeu comme le raccourci Bureau « Leonida mandy FSR.cmd » : play-d3d12.ps1 de mandy,
-// Series S, FSR 3.1 d'AMD, aucune image d'avance (LEONIDA_SUBMIT_FRAMES=0).
+// Series S, FSR 3.1 d'AMD (ou DLSS sur les RTX), aucune image d'avance (LEONIDA_SUBMIT_FRAMES=0).
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -28,9 +28,16 @@ namespace VIctoryLauncher
             var fsr = Path.Combine(MandyDir, "d3d12", "amd-sdk", "FidelityFX", "bin", "amd_fidelityfx_upscaler_dx12.dll");
             // Les réglages de la page Jouer (thème Leonida) : upscaler, console simulée, images d'avance.
             var more = "LEONIDA_SUBMIT_FRAMES='" + MandyFrames + "'";
-            if (MandyFsr != "off") more += string.Format("; LEONIDA_FSR_DLL='{0}'; LEONIDA_FSR_VERSION='{1}'", fsr.Replace("'", "''"), MandyFsr);
+            if (MandyFsr == "3.1") more += string.Format("; LEONIDA_FSR_DLL='{0}'; LEONIDA_FSR_VERSION='{1}'", fsr.Replace("'", "''"), MandyFsr);
+            // DLSS : rien à passer, mandy le prend tout seul en Series S quand les fichiers NVIDIA sont là.
+            // FSR ou aucun sur une NVIDIA : -NoDlss, sinon DLSS passerait devant (sur AMD il n'est jamais là).
+            var flags = MandySeriesS ? " -SeriesS" : "";
+            if (hasNvidia && MandyFsr != "dlss") flags += " -NoDlss";
+            if (MandyFg == "fsr") flags += " -FsrFrameGen";
+            else if (MandyFg == "dlss") flags += " -FrameGen 2";
+            else if (hasNvidia) flags += " -NoFrameGen"; // sinon mandy l'allume seul sur RTX 40/50
             var command = string.Format("& '{0}' -Game '{1}'{2} -Log -More @{{{3}}}",
-                script.Replace("'", "''"), gameDir.Replace("'", "''"), MandySeriesS ? " -SeriesS" : "", more);
+                script.Replace("'", "''"), gameDir.Replace("'", "''"), flags, more);
             var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + command + "\"")
             {
                 UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = MandyDir,

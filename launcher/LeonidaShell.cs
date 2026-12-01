@@ -166,7 +166,15 @@ namespace VIctoryLauncher
         int leoHot = -1, leoRowSel;
 
         // Les réglages du moteur mandy (launcher.ini), lus par PlayMandy.
-        string MandyFsr { get { return ReadSetting("mandy_fsr") == "off" ? "off" : "3.1"; } }
+        // Upscaler de mandy : "dlss" (cartes RTX, par défaut chez elles), "3.1" (FSR, toutes les cartes) ou "off".
+        string MandyFsr { get { var v = ReadSetting("mandy_fsr"); return v == "off" || v == "3.1" || (v == "dlss" && anyRtx) ? v : anyRtx ? "dlss" : "3.1"; } }
+        string[] MandyUpscalers { get { return anyRtx ? new[] { "dlss", "3.1", "off" } : new[] { "3.1", "off" }; } }
+        // Génération d'images de mandy : "fsr" (FSR 3, toutes les cartes), "dlss" (RTX 40 et 50 seulement) ou "off".
+        bool DlssFrameGenOk { get { return anyRtx && !olderRtx; } }
+        string MandyFg { get { var v = ReadSetting("mandy_fg"); return v == "fsr" || (v == "dlss" && DlssFrameGenOk) ? v : "off"; } }
+        string[] MandyFgs { get { return DlssFrameGenOk ? new[] { "off", "fsr", "dlss" } : new[] { "off", "fsr" }; } }
+        static string NextOf(string[] list, string cur, int dir) { return list[(Array.IndexOf(list, cur) + dir + list.Length * 2) % list.Length]; }
+        bool DlssFilesThere { get { return File.Exists(Path.Combine(MandyDir, @"d3d12\nvidia-sdk\DLSS\lib\Windows_x86_64\rel\nvngx_dlss.dll")); } }
         bool MandySeriesS { get { return ReadSetting("mandy_console") != "x"; } }
         string MandyFrames { get { var v = ReadSetting("mandy_frames"); return v == "1" || v == "2" ? v : "0"; } }
 
@@ -295,8 +303,10 @@ namespace VIctoryLauncher
                 };
             return new[] {
                 new[] { "Moteur", engine, "1" },
-                new[] { "Préréglage", UseMandy ? "réglé par mandy" : Selected.Name + " · " + Selected.Short, UseMandy ? "0" : "1" },
-                new[] { "Upscaler", MandyFsr == "off" ? "Aucun" : "FSR 3.1", UseMandy ? "1" : "0" },
+                UseMandy
+                    ? new[] { "Génération d'images", MandyFg == "fsr" ? "FSR 3 · x2" : MandyFg == "dlss" ? "DLSS · x2" : "Aucune", "1" }
+                    : new[] { "Préréglage", Selected.Name + " · " + Selected.Short, "1" },
+                new[] { "Upscaler", MandyFsr == "off" ? "Aucun" : MandyFsr == "dlss" ? (DlssFilesThere ? "DLSS" : "DLSS · fichiers manquants") : "FSR 3.1", UseMandy ? "1" : "0" },
                 new[] { "Console simulée", MandySeriesS ? "Series S" : "Series X", UseMandy ? "1" : "0" },
                 new[] { "Images d'avance", MandyFrames == "0" ? "0 · moins de latence" : MandyFrames, UseMandy ? "1" : "0" },
                 new[] { "Dossier du jeu", gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : "à choisir", "1" },
@@ -313,8 +323,8 @@ namespace VIctoryLauncher
                     if (engineBox != null) engineBox.SelectedIndex = i;
                     else { WriteSetting("engine", order[i]); UpdateBanner(); Refresh2(); }
                     break;
-                case 1: if (UseVamd) VamdCycle("Quality", dir); else if (!UseMandy) SelectMode((modeIndex + dir + modes.Length) % modes.Length); break;
-                case 2: if (UseVamd) VamdCycle("Upscaler", dir); else if (UseMandy) WriteSetting("mandy_fsr", MandyFsr == "off" ? "3.1" : "off"); break;
+                case 1: if (UseVamd) VamdCycle("Quality", dir); else if (UseMandy) WriteSetting("mandy_fg", NextOf(MandyFgs, MandyFg, dir)); else SelectMode((modeIndex + dir + modes.Length) % modes.Length); break;
+                case 2: if (UseVamd) VamdCycle("Upscaler", dir); else if (UseMandy) WriteSetting("mandy_fsr", NextOf(MandyUpscalers, MandyFsr, dir)); break;
                 case 3: if (UseVamd) VamdCycle("Console", dir); else if (UseMandy) WriteSetting("mandy_console", MandySeriesS ? "x" : "s"); break;
                 case 4: if (UseVamd) VamdCycle("FrameGen", dir); else if (UseMandy) WriteSetting("mandy_frames", ((int.Parse(MandyFrames) + dir + 3) % 3).ToString()); break;
                 case 5:
@@ -412,7 +422,10 @@ namespace VIctoryLauncher
                 LeonidaArt.Txt(g, string.Format("●  {0} SUR {1}  ·  {2}", ok, all, ok == all ? "TOUT EST VÉRIFIÉ" : "À CORRIGER DANS INSTALLATION"), small, ok == all ? LeonidaArt.Vert : Color.FromArgb(255, 198, 92), fx + 24, y);
                 y += 30;
                 string about = UseMandy
-                    ? "mandy de ProjectLeonida avec nos correctifs pour la RX 6600 : segment aperture (#2670), image stabilisée (unjitter), dossier pipelines (#2774) et FSR 3.1."
+                    ? (MandyFsr == "dlss" && !DlssFilesThere
+                        ? "DLSS choisi, mais les fichiers NVIDIA manquent : lance une fois d3d12\\Get-NVIDIA-DLSS.cmd dans le dossier de mandy (environ 70 Mo), sinon l'image est simplement étirée."
+                        : "mandy de ProjectLeonida avec nos correctifs : segment aperture (#2670), image stabilisée (unjitter), dossier pipelines (#2774)"
+                          + (hasNvidia ? ", DLSS ou FSR 3.1 pour ta " + gpuName + "." : " et FSR 3.1."))
                     : UseVamd ? "victory-amd d'eikkapine (v" + VamdVersion + ") : le fork de VIctory réglé pour les Radeon RDNA2/3/4, FSR 3/4 et génération d'images FSR 3. Ses shaders sont préparés avant chaque lancement."
                     : "Le moteur standard d'edupode, celui de Julia's Launcher.";
                 using (var f = LeonidaArt.Ui(11f))
