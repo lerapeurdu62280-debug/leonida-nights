@@ -1,10 +1,11 @@
 // Leonida Nights : le relais des rapports. Le lanceur envoie un rapport (POST /report, JSON) ; le relais crée
 // l'issue sur github.com/lerapeurdu62280-debug/leonida-nights avec la clé GITHUB_TOKEN, qui ne quitte jamais
 // Cloudflare (wrangler secret put GITHUB_TOKEN). Une clé fine, limitée aux issues de ce seul dépôt.
-// Contre les abus : 5 rapports par jour et par adresse IP, 200 par jour en tout (KV LIMITS), taille bornée,
+// Contre les abus : par jour et par adresse IP, 20 rapports de plantage ou de problème et 3 de matériel (un testeur
+// actif atteignait l'ancienne limite de 5 en tout, 02/12/2026) ; 200 par jour en tout (KV LIMITS), taille bornée,
 // aucune mention @ ni lien d'image, titre et étiquettes fixés ici et pas par le client.
 const REPO = 'lerapeurdu62280-debug/leonida-nights';
-const PER_IP = 5, PER_DAY = 200, MAX_BYTES = 60000;
+const PER_IP = { problem: 20, crash: 20, hardware: 3 }, PER_DAY = 200, MAX_BYTES = 60000;
 
 export default {
   async fetch(request, env) {
@@ -20,9 +21,10 @@ export default {
     // Limites du jour (UTC).
     const day = new Date().toISOString().slice(0, 10);
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    const ipKey = `ip:${day}:${ip}`, allKey = `all:${day}`;
+    // Le matériel a son propre compteur ; plantages et problèmes partagent le leur.
+    const ipKey = `ip:${day}:${kind === 'hardware' ? 'hw' : 'bug'}:${ip}`, allKey = `all:${day}`;
     const [ipN, allN] = await Promise.all([env.LIMITS.get(ipKey), env.LIMITS.get(allKey)]);
-    if (Number(ipN || 0) >= PER_IP || Number(allN || 0) >= PER_DAY) return json({ error: 'limit' }, 429);
+    if (Number(ipN || 0) >= PER_IP[kind] || Number(allN || 0) >= PER_DAY) return json({ error: 'limit' }, 429);
     await Promise.all([
       env.LIMITS.put(ipKey, String(Number(ipN || 0) + 1), { expirationTtl: 172800 }),
       env.LIMITS.put(allKey, String(Number(allN || 0) + 1), { expirationTtl: 172800 }),
