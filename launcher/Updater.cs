@@ -23,11 +23,12 @@ namespace VIctoryLauncher
     {
         // This launcher's version; a release with a higher one is an update.
         // felicienradio's 0.3.1 with edupode's fixes: above 0.3.1, on edupode's release channel and key.
-        public const string Version = "0.3.56";
+        public const string Version = "1.0.3";
         // Where releases come from: felicienradio's repository (every launcher from 0.3.3 on) and edupode's
         // (from 0.3.28: felicienradio's releases stopped at HTTP 403 from 0.3.26 on, and 0.3.28 was published
         // from edupode's). The higher signed version of the two is the update.
-        public static readonly string[] Repos = { "felicienradio/cold-project-vi", "edupode/cold-project-vi" };
+        // Leonida Nights : nos releases seulement, signées par notre clé (ReleaseKey.cs), jamais celles de Julia.
+        public static readonly string[] Repos = { "lerapeurdu62280-debug/leonida-nights" };
         public static string ManifestUrl(string repo) { return "https://github.com/" + repo + "/releases/latest/download/manifest.json"; }
         public static string SignatureUrl(string repo) { return "https://github.com/" + repo + "/releases/latest/download/manifest.sig"; }
         public static string DownloadPrefix(string repo) { return "https://github.com/" + repo + "/releases/download/"; }
@@ -38,7 +39,10 @@ namespace VIctoryLauncher
         // What an update may bring, and where each goes (beside the launcher).
         // (D3D12/D3D12Core.dll from 0.3.7: a release may list it once launchers older than 0.3.7 are gone,
         // since those refuse an update list with a name they do not know.)
-        public static readonly string[] Allowed = { "Julia's Launcher.exe", "victory.exe", "tools/nvsmooth30/version.dll", "D3D12/D3D12Core.dll" };
+        public const string ExeName = "Leonida Nights.exe";
+        public static readonly string[] Allowed = { ExeName };
+        // Le lanceur remplacé par une mise à jour, à côté de lui (même disque : un programme lancé se renomme, ne se déplace pas).
+        public static string OldExe { get { return Path.ChangeExtension(Application.ExecutablePath, ".old.exe"); } }
 
         public static Version Number(string v)
         {
@@ -76,16 +80,13 @@ namespace VIctoryLauncher
         void StartUpdates()
         {
             // The launcher an update replaced: gone once the new one runs.
-            try { var old = Path.Combine(root, "Julia's Launcher.old.exe"); if (File.Exists(old)) File.Delete(old); } catch (Exception) { }
+            try { if (File.Exists(Updater.OldExe)) File.Delete(Updater.OldExe); } catch (Exception) { }
             updateTimer = new System.Threading.Timer(_ => CheckForUpdate(false), null, 3000, 5 * 60 * 1000);
             FormClosed += (s, e) => { try { updateTimer.Dispose(); } catch (Exception) { } };
         }
 
         void CheckForUpdate(bool loud)
         {
-            // Notre lanceur : jamais de mise à jour depuis GitHub, une version de Julia remplacerait la nôtre.
-            SetUpdateState("Mises à jour coupées : Notre lanceur se recompile depuis ses sources.");
-            return;
             if (Interlocked.Exchange(ref checking, 1) == 1) return;
             try
             {
@@ -122,7 +123,7 @@ namespace VIctoryLauncher
                 Directory.CreateDirectory(dir);
                 using (var web = new WebClient())
                 {
-                    web.Headers[HttpRequestHeader.UserAgent] = "Julias-Launcher";
+                    web.Headers[HttpRequestHeader.UserAgent] = "Leonida-Nights";
                     foreach (var f in m.Files)
                     {
                         var to = Path.Combine(dir, f.Name.Replace('/', '\\'));
@@ -217,8 +218,8 @@ namespace VIctoryLauncher
                 // each one in use is moved aside (".bak") and the new one takes its name. If any step fails, every
                 // file gets its old version back, so a full disk or an interrupted copy never leaves a mix of two
                 // versions; the update stays pending and is tried again.
-                launcher = m.Files.Any(f => f.Name == "Julia's Launcher.exe");
-                var others = m.Files.Where(f => f.Name != "Julia's Launcher.exe")
+                launcher = m.Files.Any(f => f.Name == Updater.ExeName);
+                var others = m.Files.Where(f => f.Name != Updater.ExeName)
                     .Select(f => new { From = Path.Combine(pendingDir, f.Name.Replace('/', '\\')), To = Path.Combine(AppDir, f.Name.Replace('/', '\\')), f.Size })
                     .ToList();
                 long need = m.Files.Sum(f => f.Size) + (64L << 20);
@@ -235,7 +236,7 @@ namespace VIctoryLauncher
                 var staged = new List<string>();
                 var swapped = new List<string>();   // targets whose old file is now ".bak" (or that had none)
                 var hadOld = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                string me = Application.ExecutablePath, oldMe = Path.Combine(root, "Julia's Launcher.old.exe");
+                string me = Application.ExecutablePath, oldMe = Updater.OldExe;
                 bool meMoved = false;
                 try
                 {
@@ -259,7 +260,7 @@ namespace VIctoryLauncher
                         if (File.Exists(oldMe)) File.Delete(oldMe);
                         File.Move(me, oldMe);
                         meMoved = true;
-                        File.Copy(Path.Combine(pendingDir, "Julia's Launcher.exe"), me, true);
+                        File.Copy(Path.Combine(pendingDir, Updater.ExeName), me, true);
                     }
                 }
                 catch (Exception)
@@ -293,7 +294,7 @@ namespace VIctoryLauncher
                 pending = null;
                 if (launcher)
                 {
-                    MessageBox.Show(this, string.Format(L("Julia's Launcher was updated to v{0}. It opens again now.", "O Julia's Launcher foi atualizado para a v{0}. Volta a abrir agora."), m.Version), "Julia's Launcher");
+                    MessageBox.Show(this, string.Format(T("Leonida Nights est passé à la v{0}. Il se rouvre maintenant.", "Leonida Nights was updated to v{0}. It opens again now."), m.Version), "Leonida Nights");
                     using (var cur = Process.GetCurrentProcess())
                     using (Process.Start(Application.ExecutablePath, "--wait-pid " + cur.Id)) { }
                     Application.Exit();
@@ -326,7 +327,7 @@ namespace VIctoryLauncher
             {
                 using (var web = new WebClient())
                 {
-                    web.Headers[HttpRequestHeader.UserAgent] = "Julias-Launcher";
+                    web.Headers[HttpRequestHeader.UserAgent] = "Leonida-Nights";
                     manifestBytes = web.DownloadData(manifestUrl);
                     reached = true;
                     sig = Convert.FromBase64String(Encoding.ASCII.GetString(web.DownloadData(signatureUrl)).Trim());
@@ -355,7 +356,7 @@ namespace VIctoryLauncher
                 string json;
                 using (var web = new WebClient())
                 {
-                    web.Headers[HttpRequestHeader.UserAgent] = "Julias-Launcher";
+                    web.Headers[HttpRequestHeader.UserAgent] = "Leonida-Nights";
                     web.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
                     json = Encoding.UTF8.GetString(web.DownloadData(Updater.ReleasesApi(repo)));
                 }
