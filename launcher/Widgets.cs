@@ -83,7 +83,8 @@ namespace VIctoryLauncher
         // ---------------------------------------------------------------- themes
         // launcher.ini's theme=. The colours above are Plum's; Use sets the others before any window is made
         // (Program.Main), and the picker in the side bar restarts the launcher to change it.
-        public static readonly string[] Names = { "leonida", "plum", "midnight", "vice", "graphite", "daylight" };
+        // Leonida Nights : un seul thème. Les autres ouvraient la fenêtre de Julia, avec les options d'edupode quel que soit le moteur.
+        public static readonly string[] Names = { "leonida" };
 
         public static string Label(string name, int lang)
         {
@@ -129,7 +130,7 @@ namespace VIctoryLauncher
 
         public static void Use(string name)
         {
-            if (Array.IndexOf(Names, name) < 0) name = "plum";
+            if (Array.IndexOf(Names, name) < 0) name = "leonida";
             Current = name;
             switch (name)
             {

@@ -388,15 +388,7 @@ namespace VIctoryLauncher
             else if (leoThemeRect.Contains(p))
             {
                 var menu = new ContextMenuStrip();
-                foreach (var n in Theme.Names)
-                {
-                    var name = n;
-                    var item = new ToolStripMenuItem(Theme.Label(n, 2)) { Checked = n == Theme.Current };
-                    item.Click += (s, e) => { if (name == Theme.Current) return; WriteSetting("theme", name); SaveSettings(); RestartLauncher(); };
-                    menu.Items.Add(item);
-                }
-                // La langue (le menu de Julia est dans la barre latérale, cachée ici) : français ou anglais.
-                menu.Items.Add(new ToolStripSeparator());
+                // Un seul thème (Leonida) : ce menu ne choisit que la langue.
                 foreach (var l in new[] { new[] { "fr", "Français" }, new[] { "en", "English" } })
                 {
                     var code = l[0];
@@ -533,7 +525,7 @@ namespace VIctoryLauncher
                     }
 
                 // En bas : version et thème à gauche, aides de touches à droite.
-                string ver = "v" + Updater.Version + T("  ·  thème ", "  ·  theme ") + Theme.Label(Theme.Current, 2) + T("  ·  langue ▾", "  ·  language ▾");
+                string ver = "v" + Updater.Version + T("  ·  langue ▾", "  ·  language ▾");
                 int vw = LeonidaArt.TxtW(g, ver, small) + 24;
                 leoThemeRect = new Rectangle(40, bottomBar, vw, 36);
                 g.FillRectangle(back, leoThemeRect);
