@@ -420,7 +420,7 @@ namespace VIctoryLauncher
         {
             var m = new ContextMenuStrip();
             m.Items.Add(T("Signaler un problème (journaux + matériel)", "Report a problem (logs + hardware)"), null, (s, e) => { if (AutoReportOk) ReportProblemNow(); else ReportToGithub(); });
-            m.Items.Add(T("Envoyer mon matériel seulement", "Send my hardware only"), null, (s, e) => { if (AutoReportOk) SendReport("hardware", "", false, true); else ReportHardware(); });
+            m.Items.Add(T("Envoyer mon matériel seulement", "Send my hardware only"), null, (s, e) => { if (AutoReportOk) SendReport("hardware", "", true, true); else ReportHardware(); });
             m.Show(Cursor.Position);
         }
 
@@ -450,7 +450,7 @@ namespace VIctoryLauncher
         string HardwareSummary(HardwareInfo h)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("Leonida Nights v" + Updater.Version + "   ID: " + h.Id);
+            sb.AppendLine("Leonida Nights v" + Updater.Version); // sans l'identifiant matériel : les rapports sont publics
             sb.AppendLine("GPU: " + h.Gpu + " (" + (h.VramMb + 512) / 1024 + " GB" + (string.IsNullOrEmpty(h.Driver) ? "" : ", driver " + h.Driver) + ")   " + RebarText() + "   runs on: " + probeAdapter);
             sb.AppendLine("GPU type: " + (integratedOnly ? "integrated only" : "dedicated"));
             sb.AppendLine("CPU: " + h.Cpu + "   RAM: " + h.RamGb + " GB" + (h.Laptop ? "   laptop" : ""));
@@ -471,7 +471,13 @@ namespace VIctoryLauncher
             var t = (text ?? "").Replace(home, "%USERPROFILE%");
             // Other spellings of the profile path (C:/Users/<name>, a short name); a bare word is left
             // alone (the name may be part of other words).
-            return System.Text.RegularExpressions.Regex.Replace(t, @"(?i)([\\/]Users[\\/])[^\\/\r\n""']+", "$1<user>");
+            t = System.Text.RegularExpressions.Regex.Replace(t, @"(?i)([\\/]Users[\\/])[^\\/\r\n""']+", "$1<user>");
+            // Leonida Nights : les rapports sont publics. Le nom d'utilisateur et le nom du PC sont retirés partout (pas
+            // seulement dans les chemins), ainsi que tout ce qui ressemble à une clé GitHub.
+            foreach (var who in new[] { Environment.UserName, Environment.MachineName })
+                if (!string.IsNullOrEmpty(who) && who.Length >= 3)
+                    t = System.Text.RegularExpressions.Regex.Replace(t, System.Text.RegularExpressions.Regex.Escape(who), "<hidden>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return System.Text.RegularExpressions.Regex.Replace(t, @"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", "<key>");
         }
 
         // At most the last 20 MB of a log, scrubbed.

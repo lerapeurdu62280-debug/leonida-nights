@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -29,7 +30,7 @@ namespace VIctoryLauncher
                 T("Rapports automatiques", "Automatic reports"), MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             WriteSetting("report_auto", r == DialogResult.Yes ? "1" : "0");
             SaveSettings();
-            if (r == DialogResult.Yes) SendReport("hardware", "", false, false);
+            if (r == DialogResult.Yes) SendReport("hardware", "", true, false);
         }
 
         // R · Signaler un problème, quand le joueur a accepté : une phrase, puis l'envoi direct.
@@ -59,18 +60,15 @@ namespace VIctoryLauncher
                         try { Invoke(new Action(() => activity = logBox.Text)); } catch (Exception) { }
                         logs.Add(LogPart("launcher-activity", activity));
                         try { logs.Add(LogPart("launcher-errors", File.Exists(Program.ErrorFile) ? File.ReadAllText(Program.ErrorFile) : "")); } catch (Exception) { }
+                        // Les journaux de JEU : ceux du moteur (mandy : Leonida\logs\play-*.log ; jaxe/victory-amd : logs\run-*.log
+                        // et frames-*.csv, le temps de chaque image), puis la sortie du script de lancement (luz\logs\session-*.log).
                         var dir = UseMandy ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\logs") : UseVamd ? Path.Combine(VamdDir, "logs") : Path.Combine(dataRoot, "logs");
-                        if (Directory.Exists(dir))
-                            foreach (var f in Directory.GetFiles(dir).OrderByDescending(File.GetLastWriteTime).Take(3))
-                                try
-                                {
-                                    using (var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                                    {
-                                        if (s.Length > 64 * 1024) s.Seek(-64 * 1024, SeekOrigin.End);
-                                        logs.Add(LogPart(Path.GetFileName(f), new StreamReader(s).ReadToEnd()));
-                                    }
-                                }
-                                catch (Exception) { }
+                        var files = new List<string>();
+                        if (Directory.Exists(dir)) files.AddRange(Directory.GetFiles(dir).OrderByDescending(File.GetLastWriteTime).Take(3));
+                        var sessions = Path.Combine(dataRoot, "logs");
+                        if (dir != sessions && Directory.Exists(sessions)) files.AddRange(Directory.GetFiles(sessions, "session-*.log").OrderByDescending(File.GetLastWriteTime).Take(1));
+                        foreach (var f in files)
+                            try { logs.Add(LogPart(Path.GetFileName(f), ReadShared(f))); } catch (Exception) { }
                     }
                     var payload = new Dictionary<string, object> {
                         { "kind", kind }, { "said", said }, { "version", Updater.Version }, { "engine", EngineName },
@@ -81,7 +79,9 @@ namespace VIctoryLauncher
                     {
                         var big = logs.OrderByDescending(l => ((string)l["text"]).Length).First();
                         var t = (string)big["text"];
-                        if (t.Length < 500) logs.Remove(big); else big["text"] = t.Substring(t.Length / 2);
+                        var shorter = t.Length < 500 ? "" : Excerpt(t, t.Length / 2);
+                        // Jamais de boucle sans fin : un extrait qui ne raccourcit plus, et le journal est retiré.
+                        if (shorter.Length == 0 || shorter.Length >= t.Length) logs.Remove(big); else big["text"] = shorter;
                         json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(payload);
                     }
                     ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
@@ -112,9 +112,34 @@ namespace VIctoryLauncher
 
         static Dictionary<string, object> LogPart(string name, string text)
         {
-            text = Scrub(text ?? "");
-            if (text.Length > 12000) text = text.Substring(text.Length - 12000);
-            return new Dictionary<string, object> { { "name", name }, { "text", text } };
+            return new Dictionary<string, object> { { "name", name }, { "text", Excerpt(Scrub(text ?? ""), 12000) } };
+        }
+
+        // Un journal de jeu tient rarement entier (le relais prend 60 Ko) : son début (réglages, carte, moteur), toutes ses
+        // lignes d'erreur et d'alerte, puis sa fin (la fermeture ou le plantage).
+        static string Excerpt(string text, int budget)
+        {
+            if (text.Length <= budget) return text;
+            var lines = text.Split('\n');
+            var head = string.Join("\n", lines.Take(60).ToArray());
+            if (head.Length > 3000) head = head.Substring(0, 3000);
+            var bad = new Regex(@"(?i)(error|erreur|warn|panic|fatal|fail|exception|device.?lost|crash|removed|timeout|abort)");
+            var errs = string.Join("\n", lines.Skip(60).Where(l => bad.IsMatch(l)).Distinct().Take(80).ToArray());
+            if (errs.Length > 4000) errs = errs.Substring(0, 4000);
+            var tail = text.Substring(Math.Max(0, text.Length - Math.Max(2000, budget - head.Length - errs.Length - 200)));
+            return head + "\n\n[... lignes d'erreur et d'alerte ...]\n" + (errs.Length > 0 ? errs : "(aucune)") + "\n\n[... fin du journal ...]\n" + tail;
+        }
+
+        // Lit un journal que le jeu écrit peut-être encore ; au-delà de 16 Mo, les 2 premiers et les 8 derniers.
+        static string ReadShared(string file)
+        {
+            using (var s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                if (s.Length <= (16L << 20)) return new StreamReader(s).ReadToEnd();
+                var head = new byte[2 << 20]; s.Read(head, 0, head.Length);
+                s.Seek(-(8L << 20), SeekOrigin.End);
+                return Encoding.UTF8.GetString(head) + "\n[...]\n" + new StreamReader(s).ReadToEnd();
+            }
         }
     }
 }

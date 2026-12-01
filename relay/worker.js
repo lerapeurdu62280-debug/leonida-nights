@@ -28,16 +28,18 @@ export default {
       env.LIMITS.put(allKey, String(Number(allN || 0) + 1), { expirationTtl: 172800 }),
     ]);
 
-    const said = clean(r.said, 300);
-    const gpu = clean(r.gpu, 80), cpu = clean(r.cpu, 80), engine = clean(r.engine, 60), version = clean(r.version, 20);
+    const said = clean(r.said, 300).replace(/[\r\n]+/g, ' ');
+    const gpu = clean(r.gpu, 80), cpu = clean(r.cpu, 80), engine = clean(r.engine, 60);
+    const version = /^[0-9]+\.[0-9]+\.[0-9]+$/.test(String(r.version)) ? r.version : '?';
     const title = (kind === 'hardware' ? `[matériel] ${gpu} · ${cpu}`
       : kind === 'crash' ? `[auto] ${engine} s'est arrêté · ${gpu}`
       : `[rapport] ${said || engine}`).slice(0, 120);
     let body = `Envoyé automatiquement par Leonida Nights v${version} (le joueur a accepté l'envoi des rapports).\n\n`;
-    if (said) body += `> ${said}\n\n`;
+    // Tout ce que le client envoie reste en texte brut (blocs de code) : ni lien, ni HTML, ni mise en forme.
+    if (said) body += '```text\n' + said + '\n```\n';
     body += '```text\n' + clean(r.summary, 6000) + '\n```\n';
     for (const log of Array.isArray(r.logs) ? r.logs.slice(0, 6) : []) {
-      body += `\n<details><summary>${clean(log.name, 80).replace(/</g, '&lt;')}</summary>\n\n\`\`\`text\n${clean(log.text, 12000)}\n\`\`\`\n</details>\n`;
+      body += `\n<details><summary>${clean(log.name, 80).replace(/[^A-Za-z0-9._ -]/g, '_')}</summary>\n\n\`\`\`text\n${clean(log.text, 12000)}\n\`\`\`\n</details>\n`;
     }
     const labels = kind === 'hardware' ? ['matériel'] : kind === 'crash' ? ['bug', 'game'] : ['bug'];
 
