@@ -12,11 +12,14 @@ $journal = Join-Path $PSScriptRoot 'maj-mandy.log'
 
 # Nos correctifs, dans l'ordre. merge = branche suivie à jour à chaque fois ; pick = commit figé.
 $correctifs = @(
-    @{ Nom = '#2670 segment aperture RDNA2 (device lost)'; Type = 'merge'; Ref = 'refs/remotes/pr/2670' }
+    # #2670 remis sur main le 02/12 (conflit host.rs résolu : reaper de main + recycle_landed et préludes en réserve de #2670) : branche locale notre/2670.
+    @{ Nom = '#2670 segment aperture RDNA2 (device lost)'; Type = 'merge'; Ref = 'refs/heads/notre/2670' }
     @{ Nom = 'unjitter (image qui tremble)';             Type = 'merge'; Ref = 'refs/remotes/fork/d3d12/stretch-unjitter' }
     @{ Nom = '#2774 dossier pipelines au 1er lancement';  Type = 'merge'; Ref = 'refs/remotes/fork/fix/warm-first-run-pipelines-dir' }
     # Les 3 commits FSR, remis sur main le 01/12 (conflit resource.rs résolu) : branche locale notre/fsr.
     @{ Nom = 'FSR 3.1 (redirection FidelityFX + LEONIDA_FSR_VERSION)'; Type = 'merge'; Ref = 'refs/heads/notre/fsr' }
+    # #2956 (en test sur RX 6600) : -WarmOnly prépare sans lancer, -WarmAll fait tous les pipelines d'avance.
+    @{ Nom = '#2956 -WarmOnly / -WarmAll'; Type = 'merge'; Ref = 'refs/remotes/pr/2956' }
 )
 
 function Dire($t) { $l = "{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $t; Write-Host $l; Add-Content -Path $journal -Value $l -Encoding utf8 }
@@ -26,7 +29,7 @@ function Essai { $ErrorActionPreference = 'Continue'; & git -C $wt -c user.name=
 function Recuperer { $ErrorActionPreference = 'Continue'; & git -C $repo fetch -q @args 2>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8; if ($LASTEXITCODE -ne 0) { throw "fetch $args impossible (internet ?)" } }
 
 Dire '--- mise à jour de mandy'
-Recuperer origin main '+refs/pull/2670/head:refs/remotes/pr/2670'
+Recuperer origin main '+refs/pull/2670/head:refs/remotes/pr/2670' '+refs/pull/2956/head:refs/remotes/pr/2956'
 Recuperer fork
 
 if (-not (Test-Path $wt)) { $ErrorActionPreference = 'Continue'; & git -C $repo worktree add -q --detach $wt origin/main 2>&1 | Out-Null; $ErrorActionPreference = 'Stop'; if (-not (Test-Path $wt)) { throw 'worktree impossible' } }

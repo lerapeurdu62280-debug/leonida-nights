@@ -183,6 +183,18 @@ La touche <kbd>M</kbd> (ou `Mettre-a-jour-mandy.cmd`) :
 3. compile `leonida.exe` ;
 4. l'installe, **en gardant l'ancien exe de côté** (`leonida.exe.avant-maj-AAAAMMJJ-HHMM`).
 
+Nos correctifs ajoutés par-dessus mandy (au 02/12/2026) :
+
+| Correctif | Ce qu'il règle |
+|---|---|
+| [#2670](https://github.com/ProjectLeonida/mandy/pull/2670) segment aperture RDNA2 | « device lost » sur les Radeon RX 6000 |
+| unjitter | l'image qui tremble quand elle est étirée à l'écran |
+| #2774 dossier des pipelines | plantage au tout premier lancement |
+| FSR 3.1 | redirection FidelityFX et `LEONIDA_FSR_VERSION` |
+| [#2956](https://github.com/ProjectLeonida/mandy/pull/2956) `-WarmOnly` / `-WarmAll` | prépare les pipelines sans lancer le jeu, ou tous d'avance (en test sur RX 6600) |
+
+Un correctif déjà repris dans mandy est sauté. Un conflit dans le code arrête tout : rien n'est installé et l'exe en place ne change pas.
+
 Le journal de la dernière mise à jour se trouve dans `maj-mandy.log`.
 
 > ℹ️ Le script compile dans `G:\Depots\mandy-notre` : adaptez la variable `$wt` en haut de `Mettre-a-jour-mandy.ps1` à votre machine.
