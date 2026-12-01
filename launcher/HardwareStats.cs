@@ -286,7 +286,7 @@ namespace VIctoryLauncher
         // The laptop every preset is measured on (edupode's), for players to compare their PC with.
         int ReferencePcSection(Panel page, int X, int y, int W)
         {
-            page.Controls.Add(new Heading(L("Reference PC (the presets are measured on it)", "PC de referencia (as predefinicoes sao medidas nele)", "PC de référence (les préréglages sont mesurés dessus)")) { Location = new Point(X, y), Width = W });
+            page.Controls.Add(new Heading(L("Reference PC (the presets are measured on it)", "PC de referencia (as predefinicoes sao medidas nele)", "Moteur edupode · PC de référence (ses préréglages sont mesurés dessus)")) { Location = new Point(X, y), Width = W });
             y += 32;
             var lines = new[] {
                 L("Laptop:  Acer Predator Helios Neo 16 (PHN16-73), plugged in, performance mode", "Portatil:  Acer Predator Helios Neo 16 (PHN16-73), ligado a corrente, modo desempenho", "Portable :  Acer Predator Helios Neo 16 (PHN16-73), sur secteur, mode performance"),
@@ -306,7 +306,7 @@ namespace VIctoryLauncher
         // The players' PCs: a summary line, the graphics cards as a table, and charts. Filled when GitHub answers.
         int PlayersPcsSection(Panel page, int X, int y, int W)
         {
-            page.Controls.Add(new Heading(L("Players' PCs (updated every 6 hours)", "PCs dos jogadores (atualizado de 6 em 6 horas)", "PC des joueurs (mis à jour toutes les 6 heures)")) { Location = new Point(X, y), Width = W });
+            page.Controls.Add(new Heading(L("Players' PCs (updated every 6 hours)", "PCs dos jogadores (atualizado de 6 em 6 horas)", "Moteur edupode · PC des joueurs du launcher de Julia (mis à jour toutes les 6 heures)")) { Location = new Point(X, y), Width = W });
             y += 32;
             var head = new Label { Location = new Point(X, y), Size = new Size(W - 170, 40), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
                 Text = L("Reading the averages from GitHub...", "A ler as medias do GitHub...", "Lecture des moyennes sur GitHub...") };

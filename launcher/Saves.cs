@@ -17,8 +17,17 @@ namespace VIctoryLauncher
     {
         const string TitleId = "7952987A";
 
-        string SavesDir { get { return Path.Combine(dataDir, TitleId, "saves"); } }
-        string SaveBackups { get { return Path.Combine(Path.GetDirectoryName(dataRoot), "save-backups"); } }
+        // Leonida Nights : chaque moteur a ses sauvegardes et ses copies de sécurité, jamais mélangées.
+        string SavesDir
+        {
+            get
+            {
+                if (UseMandy) return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\d3d12\data", TitleId, "saves");
+                if (UseVamd) return Path.Combine(VamdDir, "data", TitleId, "saves");
+                return Path.Combine(dataDir, TitleId, "saves");
+            }
+        }
+        string SaveBackups { get { return Path.Combine(Path.GetDirectoryName(dataRoot), "save-backups" + (UseMandy ? "-mandy" : UseVamd ? "-victory-amd" : "")); } }
 
         // The section on the Hardware & ID page; returns the y below it.
         int SavesSection(Control page, int X, int y, int W)
@@ -50,7 +59,7 @@ namespace VIctoryLauncher
                 {
                     mark.Set(1, "");
                     status.ForeColor = Theme.Text;
-                    status.Text = string.Format(L("Your save: last written {0}", "O teu save: ultima gravacao {0}", "Ta sauvegarde : dernière écriture {0}"), last.ToString("g"));
+                    status.Text = (UseMandy ? "Moteur mandy · " : UseVamd ? "Moteur victory-amd · " : "") + string.Format(L("Your save: last written {0}", "O teu save: ultima gravacao {0}", "Ta sauvegarde : dernière écriture {0}"), last.ToString("g"));
                 }
             };
             showSaves();
@@ -69,6 +78,10 @@ namespace VIctoryLauncher
             var restore = new Pill { Text = L("Restore a backup...", "Restaurar uma copia...", "Restaurer une copie..."), Size = new Size(200, 38) };
             restore.Click += (s, e) => RestoreBackup();
             cy = Kit.Row(card, 20, cy, W - 40, export, import, open, share, gallery, restore);
+            // La galerie est celle d'edupode, pour son moteur : cachée avec mandy et victory-amd.
+            Action galleryShown = () => { share.Visible = gallery.Visible = !UseMandy && !UseVamd; };
+            galleryShown();
+            card.VisibleChanged += (s, e) => { if (card.Visible) galleryShown(); };
             card.Height = cy + 18;
             page.Controls.Add(card);
             return y + card.Height + 16;
@@ -81,6 +94,7 @@ namespace VIctoryLauncher
 
         void ShareSave()
         {
+            if (UseMandy || UseVamd) return;
             if (!HasFiles(SavesDir)) { MessageBox.Show(this, L("There is no save yet: play until the game saves once.", "Ainda nao ha save: joga ate o jogo gravar uma vez.", "Pas encore de sauvegarde : joue jusqu'à ce que le jeu sauvegarde une fois."), "Julia's Launcher"); return; }
             string title, note;
             using (var f = Dialog(L("Share in the gallery", "Partilhar na galeria", "Partager dans la galerie"), 580, 400))

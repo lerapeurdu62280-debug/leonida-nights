@@ -31,6 +31,13 @@ namespace VIctoryLauncher
         GameState State()
         {
             var state = GameState.None;
+            // Leonida Nights : avec mandy, tout leonida.exe compte (le jeu, ou sa préparation des shaders sans fenêtre),
+            // sinon un deuxième Entrée relance une préparation en double (01/12/2026 : trois à la fois).
+            if (UseMandy)
+            {
+                foreach (var p in Process.GetProcessesByName("leonida")) { state = GameState.Running; p.Dispose(); }
+                return state;
+            }
             // (gameProc is set to null by another thread when the game ends: read once.)
             var gp = gameProc;
             foreach (var p in Process.GetProcessesByName("victory"))
@@ -256,7 +263,7 @@ namespace VIctoryLauncher
             exeProblem = ExeProblem(game);
             dumpWarning = exeProblem == null && game != null && File.Exists(game) ? IncompleteDump(Path.GetDirectoryName(game)) : null;
             // Folder by folder (Setup.cs, CountUpTo): one entry renamed mid-walk no longer makes it 0.
-            shaderFiles = CountUpTo(Path.Combine(ActiveCacheDir, "shaders"), int.MaxValue);
+            shaderFiles = CountUpTo(Path.Combine(EngineCacheDir, "shaders"), int.MaxValue);
             shadersOk = ShadersReady();
             pagefileOk = PagefileOk();
             powerOk = BestPower() && SystemInformation.PowerStatus.PowerLineStatus != PowerLineStatus.Offline;

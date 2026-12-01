@@ -129,9 +129,21 @@ La génération d'images DLSS n'existe que sur les RTX 40 et 50 : sur une RTX 30
 | <kbd>Entrée</kbd> | **Jouer** avec le moteur et les réglages affichés |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Choisir une ligne de réglage |
 | <kbd>←</kbd> <kbd>→</kbd> | Changer la valeur (`‹ valeur ›`) |
-| <kbd>P</kbd> | Préparer (shaders, vérifications) |
-| <kbd>M</kbd> | Mettre à jour mandy |
+| <kbd>P</kbd> | **Tout préparer** pour le moteur choisi (compilation, shaders, pipelines), sans lancer la partie |
+| <kbd>M</kbd> | Mettre à jour mandy (seulement avec mandy) |
 | <kbd>Échap</kbd> | Retour |
+
+**Chaque moteur a son propre lanceur, sans mélange :**
+
+| | mandy | victory-amd | edupode |
+|---|---|---|---|
+| Onglets | Jouer · Performances · Matériel | Jouer · Performances · Matériel | Tous (Shaders, Commandes, Installation, Aide...) |
+| <kbd>P</kbd> Tout préparer | Script de mandy, arrêté dès que le jeu est prêt | `VIctory.ps1 -Warm` | Page Installation |
+| Sauvegardes (onglet Matériel) | Les siennes | Les siennes | Les siennes + galerie |
+| Copies de sécurité | `save-backups-mandy` | `save-backups-victory-amd` | `save-backups` |
+| Vérifications de la fiche | `leonida.exe` et le cache de mandy | `victory.exe` de victory-amd et son cache | VIctory |
+
+Pour passer une partie d'un moteur à l'autre : *Exporter ma sauvegarde* avec le premier moteur choisi, changez de moteur, puis *Importer une sauvegarde*. Les sauvegardes du moteur d'arrivée sont gardées dans une copie de sécurité avant.
 
 **Réglages proposés selon le moteur :**
 

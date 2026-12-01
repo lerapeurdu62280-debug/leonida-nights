@@ -1723,6 +1723,8 @@ namespace VIctoryLauncher
             // A game running (or one just started): the animation clock stops altogether.
             Anim.GameRunning = state != GameState.None || gameProc != null;
             Anim.Wake();
+            // Leonida Nights : JOUER et la fiche regardent le moteur choisi (leonida.exe de mandy, victory.exe de victory-amd).
+            exe = EngineExe;
             // A stuck session never keeps PLAY off: PLAY closes it first.
             bool ready = game && exe != null && state != GameState.Running && !busyNow && !setupBusy;
             playButton.Enabled = ready;
@@ -1732,13 +1734,13 @@ namespace VIctoryLauncher
                 : state == GameState.Stuck ? L("Close and play  →", "Fechar e jogar  →", "Fermer et jouer  →")
                 : setupBusy ? L("Setup is working...", "O Preparar esta a trabalhar...", "La préparation travaille...")
                 : !game ? L("Choose the game first", "Escolhe o jogo primeiro", "Choisis le jeu d'abord")
-                : exe == null ? L("Build VIctory first", "Compila o VIctory primeiro", "Compile VIctory d'abord")
+                : exe == null ? (UseMandy ? "Installe mandy d'abord" : UseVamd ? "Installe victory-amd d'abord" : L("Build VIctory first", "Compila o VIctory primeiro", "Compile VIctory d'abord"))
                 : L("Play  →", "Jogar  →", "Jouer  →");
             closeButton.Visible = state != GameState.None;
             closeButton.Text = state == GameState.Stuck ? L("Close stuck game", "Fechar jogo preso") : L("Close game", "Fechar o jogo");
             if (tips == null) tips = new ToolTip();
             string why = ready ? "" : !game ? L("Choose the game folder first (Auto-detect).", "Escolhe primeiro a pasta do jogo (Detetar).")
-                : exe == null ? L("Build VIctory first (Setup).", "Compila o VIctory primeiro (Preparar).")
+                : exe == null ? (UseMandy ? "mandy introuvable : installe-le (voir le README)." : UseVamd ? "victory-amd introuvable : son dossier doit être à côté du lanceur." : L("Build VIctory first (Setup).", "Compila o VIctory primeiro (Preparar)."))
                 : state == GameState.Running ? L("The game is already running ('Close game' ends it).", "O jogo ja esta a correr ('Fechar o jogo' termina-o).")
                 : L("Wait for the current task to finish.", "Espera que a tarefa atual acabe.");
             tips.SetToolTip(playButton, state == GameState.Stuck ? L("A VIctory session stopped answering: PLAY closes it and starts again.", "Uma sessao do VIctory deixou de responder: JOGAR fecha-a e arranca de novo.") : why);
@@ -1771,7 +1773,7 @@ namespace VIctoryLauncher
             // The foot: state, preset, engine and hardware as tiny labels; a PLAY that cannot be pressed says why.
             Color stateColor = state == GameState.Running ? Theme.Cyan : state == GameState.Stuck ? Theme.Warn : busyNow ? Theme.Cyan : ready ? Theme.Good : Theme.Warn;
             string stateText = state == GameState.Running ? L("Running", "A correr", "En cours") : state == GameState.Stuck ? L("Stuck", "Preso", "Bloqué") : busyNow ? L("Working", "A trabalhar", "En cours de travail") : ready ? L("Ready", "Pronto", "Prêt") : L("Not ready", "Nao esta pronto", "Pas prêt");
-            footMeta.Set(stateText, stateColor, string.Format("{0} ({1})", Selected.Name, Selected.Custom ? CustomTag() : Selected.Tag), EngineName,
+            footMeta.Set(stateText, stateColor, UseMandy ? (MandySeriesS ? "Series S" : "Series X") + " · " + (MandyFsr == "dlss" ? "DLSS" : MandyFsr == "off" ? "sans upscaler" : "FSR 3.1") + (MandyFg == "off" ? "" : " · génération x2") : UseVamd ? "victory-amd · " + VamdGet("Quality") : string.Format("{0} ({1})", Selected.Name, Selected.Custom ? CustomTag() : Selected.Tag), EngineName,
                 string.Format("{0:0} GB VRAM  ·  {1:0} GB RAM", vramGb, ramGb), !ready && why.Length > 0 && state != GameState.Running ? why : "");
             // The poster: the headline, the sentence, the steps on the rings, the second button.
             bool stepsOk = statusStrip.States.All(v => v == 1);
@@ -2545,6 +2547,29 @@ namespace VIctoryLauncher
             SaveSettings();
             StartLosslessScaling();
             var state = State();
+            // Leonida Nights : mandy et victory-amd ont leur propre chemin, sans rien du moteur edupode
+            // (partage vers edupode, pipelines et Smooth Motion de victory.exe, préréglages).
+            if (UseMandy || UseVamd)
+            {
+                if (state != GameState.None)
+                {
+                    Log((UseMandy ? "mandy" : "victory-amd") + " tourne déjà (jeu ou préparation des shaders, parfois plusieurs minutes sans fenêtre) : attends ou ferme-le d'abord.");
+                    return;
+                }
+                if (exeProblem != null) { MessageBox.Show(this, exeProblem, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                var elog = Path.Combine(dataRoot, "logs", "session-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+                var dir = gameBox.Text.Trim();
+                bool mandy = UseMandy;
+                BackupSavesBeforePlay(); // la copie de sécurité des sauvegardes de CE moteur
+                Log("Démarrage de " + (mandy ? "mandy" : "victory-amd") + (mandy ? " : la première fois après une mise à jour, les shaders se préparent quelques minutes sans fenêtre." : ".") + " Log : " + elog);
+                Busy(true);
+                new Thread(() => {
+                    try { if (mandy) PlayMandy(dir, elog); else PlayVamd(dir, elog); }
+                    catch (Exception ex) { Log("Pas démarré : " + ex.Message); }
+                    finally { try { if (busyNow) Busy(false); } catch (Exception) { } Post(Refresh2); }
+                }) { IsBackground = true }.Start();
+                return;
+            }
             if (state == GameState.Running)
             {
                 if (MessageBox.Show(this, L("VIctory is already running. Close it and start again?", "O VIctory ja esta a correr. Fechar e arrancar de novo?"),
@@ -2608,8 +2633,6 @@ namespace VIctoryLauncher
             new Thread(() => {
                 try
                 {
-                    if (UseMandy) { PlayMandy(gameBox.Text.Trim(), log); return; }
-                    if (UseVamd) { PlayVamd(gameBox.Text.Trim(), log); return; }
                     // DLSS Frame Generation or FSR 3 picked: NVIDIA's, AMD's or MFG Unlocker's files, where missing.
                     FetchFrameGenFiles(log, frameGenOn);
                     if (warmFirst) WarmWithBar(log);

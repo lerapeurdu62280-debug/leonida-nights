@@ -5,6 +5,7 @@
 // cachée : sa logique (état de Jouer, vérifications, préréglages) sert toujours.
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -161,6 +162,7 @@ namespace VIctoryLauncher
         LeonidaSurface leoTop, leoPlay;
         readonly int[] leoTabPages = { PagePlay, PagePerf, PageShaders, PageControls, PageSetup, PageHardware, PageHelp };
         Rectangle[] leoTabs = new Rectangle[0], leoRows = new Rectangle[0];
+        int[] leoTabShown = { 0, 1, 2, 3, 4, 5, 6 };
         Rectangle leoPlayRect, leoThemeRect;
         Rectangle[] leoHints = new Rectangle[0];
         int leoHot = -1, leoRowSel;
@@ -190,7 +192,7 @@ namespace VIctoryLauncher
             leoTop = new LeonidaSurface { Dock = DockStyle.Top, Height = 196 };
             leoTop.Paint += (s, e) => PaintLeoTop(e.Graphics);
             leoTop.MouseMove += (s, e) => { int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); leoTop.Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; };
-            leoTop.MouseClick += (s, e) => { int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); if (h >= 0) Show(leoTabPages[h]); };
+            leoTop.MouseClick += (s, e) => { int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); if (h >= 0) Show(leoTabPages[leoTabShown[h]]); };
             Controls.Add(leoTop);
             var clock = new Timer { Interval = 1000 };
             clock.Tick += (s, e) => { leoTop.Invalidate(); if (leoPlay != null && leoPlay.Visible) leoPlay.Invalidate(); };
@@ -227,8 +229,8 @@ namespace VIctoryLauncher
         {
             // Jouer grisé (une préparation victory.exe warm compte comme un jeu en cours) : on dit pourquoi au lieu de rien.
             if (k == Keys.Enter) { if (playButton.Enabled) Play(); else Log("Jouer pas disponible : " + (playButton.Text ?? "").Replace("→", "").Trim()); }
-            else if (k == Keys.P) Show(PageSetup);
-            else if (k == Keys.M) LeoUpdateMandy();
+            else if (k == Keys.P) PrepareEngine();
+            else if (k == Keys.M && UseMandy) LeoUpdateMandy();
             else if (k == Keys.Escape) Close();
             else if (k == Keys.Up) leoRowSel = Math.Max(0, leoRowSel - 1);
             else if (k == Keys.Down) leoRowSel = Math.Min(leoRows.Length - 1, leoRowSel + 1);
@@ -269,7 +271,10 @@ namespace VIctoryLauncher
                 LeonidaArt.Txt(g, "RAM · ", f, Color.White, w - 340 - LeonidaArt.TxtW(g, string.Format("{0:0} Go", ramGb), f), 88, 300, true);
             }
             // La barre d'onglets du menu pause.
-            string[] names = { "JOUER", "PERFORMANCES", "SHADERS", "COMMANDES", "INSTALLATION", "MATÉRIEL", "AIDE" };
+            // Seulement les onglets du moteur choisi : SHADERS, COMMANDES, INSTALLATION et AIDE sont ceux d'edupode.
+            string[] all = { "JOUER", "PERFORMANCES", "SHADERS", "COMMANDES", "INSTALLATION", "MATÉRIEL", "AIDE" };
+            leoTabShown = UseMandy || UseVamd ? new[] { 0, 1, 5 } : new[] { 0, 1, 2, 3, 4, 5, 6 };
+            string[] names = leoTabShown.Select(t => all[t]).ToArray();
             int gap = 4, tw = (w - 80 - gap * (names.Length - 1)) / names.Length;
             leoTabs = new Rectangle[names.Length];
             using (var f = LeonidaArt.Ui(11f, true))
@@ -280,7 +285,8 @@ namespace VIctoryLauncher
                 {
                     var r = new Rectangle(40 + i * (tw + gap), 142, tw, 42);
                     leoTabs[i] = r;
-                    bool on = shownPage == leoTabPages[i] || (shownPage == PageCustom && i == 0) || (shownPage == PageUpdates && i == 6);
+                    int t = leoTabShown[i];
+                    bool on = shownPage == leoTabPages[t] || (shownPage == PageCustom && t == 0) || (shownPage == PageUpdates && t == 6);
                     g.FillRectangle(on ? white : back, r);
                     if (on) g.FillRectangle(rose, r.X, r.Y, r.Width, 3);
                     int tx = r.X + (r.Width - LeonidaArt.TxtW(g, names[i], f)) / 2;
@@ -301,37 +307,57 @@ namespace VIctoryLauncher
                     new[] { "Génération d'images", VamdGet("FrameGen").Replace(" (newest for this card)", " · la plus récente"), "1" },
                     new[] { "Dossier du jeu", gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : "à choisir", "1" },
                 };
+            var folder = new[] { "Dossier du jeu", gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : "à choisir", "1" };
+            // edupode : seulement ses propres réglages (ses préréglages) ; plus de lignes de mandy grisées.
+            if (!UseMandy)
+                return new[] { new[] { "Moteur", engine, "1" }, new[] { "Préréglage", Selected.Name + " · " + Selected.Short, "1" }, folder };
             return new[] {
                 new[] { "Moteur", engine, "1" },
-                UseMandy
-                    ? new[] { "Génération d'images", MandyFg == "fsr" ? "FSR 3 · x2" : MandyFg == "dlss" ? "DLSS · x2" : "Aucune", "1" }
-                    : new[] { "Préréglage", Selected.Name + " · " + Selected.Short, "1" },
-                new[] { "Upscaler", MandyFsr == "off" ? "Aucun" : MandyFsr == "dlss" ? (DlssFilesThere ? "DLSS" : "DLSS · fichiers manquants") : "FSR 3.1", UseMandy ? "1" : "0" },
-                new[] { "Console simulée", MandySeriesS ? "Series S" : "Series X", UseMandy ? "1" : "0" },
-                new[] { "Images d'avance", MandyFrames == "0" ? "0 · moins de latence" : MandyFrames, UseMandy ? "1" : "0" },
-                new[] { "Dossier du jeu", gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : "à choisir", "1" },
+                new[] { "Génération d'images", MandyFg == "fsr" ? "FSR 3 · x2" : MandyFg == "dlss" ? "DLSS · x2" : "Aucune", "1" },
+                new[] { "Upscaler", MandyFsr == "off" ? "Aucun" : MandyFsr == "dlss" ? (DlssFilesThere ? "DLSS" : "DLSS · fichiers manquants") : "FSR 3.1", "1" },
+                new[] { "Console simulée", MandySeriesS ? "Series S" : "Series X", "1" },
+                new[] { "Images d'avance", MandyFrames == "0" ? "0 · moins de latence" : MandyFrames, "1" },
+                folder,
             };
         }
 
+        // Les raccourcis du bas, selon le moteur : M (mise à jour) n'existe que pour mandy.
+        string[][] LeoHintList()
+        {
+            var list = new List<string[]> { new[] { "ENTRÉE", "JOUER" }, new[] { "P", "TOUT PRÉPARER" } };
+            if (UseMandy) list.Add(new[] { "M", "METTRE À JOUR MANDY" });
+            list.Add(new[] { "ÉCHAP", "QUITTER" });
+            return list.ToArray();
+        }
+
+        // Chaque ligne agit d'après son nom (les lignes changent avec le moteur choisi).
         void LeoCycle(int row, int dir)
         {
-            switch (row)
+            var rows = LeoRows();
+            if (row < 0 || row >= rows.Length) return;
+            switch (rows[row][0])
             {
-                case 0:
+                case "Moteur":
                     string[] order = { "edupode", "vamd", "mandy" };
                     int i = (Array.IndexOf(order, EngineChoice) + dir + 3) % 3;
                     if (engineBox != null) engineBox.SelectedIndex = i;
                     else { WriteSetting("engine", order[i]); UpdateBanner(); Refresh2(); }
+                    leoRowSel = 0;
+                    // Les vérifications du nouveau moteur tout de suite (sinon jusqu'à 8 s avec celles de l'ancien).
+                    new System.Threading.Thread(() => { try { RunChecks(); BeginInvoke(new Action(Refresh2)); } catch (Exception) { } }) { IsBackground = true }.Start();
                     break;
-                case 1: if (UseVamd) VamdCycle("Quality", dir); else if (UseMandy) WriteSetting("mandy_fg", NextOf(MandyFgs, MandyFg, dir)); else SelectMode((modeIndex + dir + modes.Length) % modes.Length); break;
-                case 2: if (UseVamd) VamdCycle("Upscaler", dir); else if (UseMandy) WriteSetting("mandy_fsr", NextOf(MandyUpscalers, MandyFsr, dir)); break;
-                case 3: if (UseVamd) VamdCycle("Console", dir); else if (UseMandy) WriteSetting("mandy_console", MandySeriesS ? "x" : "s"); break;
-                case 4: if (UseVamd) VamdCycle("FrameGen", dir); else if (UseMandy) WriteSetting("mandy_frames", ((int.Parse(MandyFrames) + dir + 3) % 3).ToString()); break;
-                case 5:
+                case "Préréglage": SelectMode((modeIndex + dir + modes.Length) % modes.Length); break;
+                case "Qualité": VamdCycle("Quality", dir); break;
+                case "Génération d'images": if (UseVamd) VamdCycle("FrameGen", dir); else WriteSetting("mandy_fg", NextOf(MandyFgs, MandyFg, dir)); break;
+                case "Upscaler": if (UseVamd) VamdCycle("Upscaler", dir); else WriteSetting("mandy_fsr", NextOf(MandyUpscalers, MandyFsr, dir)); break;
+                case "Console simulée": if (UseVamd) VamdCycle("Console", dir); else WriteSetting("mandy_console", MandySeriesS ? "x" : "s"); break;
+                case "Images d'avance": WriteSetting("mandy_frames", ((int.Parse(MandyFrames) + dir + 3) % 3).ToString()); break;
+                case "Dossier du jeu":
                     using (var d = new FolderBrowserDialog { Description = "Choisis le dossier qui contient game_scarlett_master.exe" })
                         if (d.ShowDialog(this) == DialogResult.OK) gameBox.Text = d.SelectedPath;
                     break;
             }
+            Refresh2();
             leoTop.Invalidate(); leoPlay.Invalidate();
         }
 
@@ -342,10 +368,11 @@ namespace VIctoryLauncher
             if (row >= 0) { leoRowSel = row; LeoCycle(row, button == MouseButtons.Right ? -1 : 1); return; }
             if (leoPlayRect.Contains(p)) { if (playButton.Enabled) Play(); return; }
             int k = Array.FindIndex(leoHints, r => r.Contains(p));
-            if (k == 0 && playButton.Enabled) Play();
-            else if (k == 1) Show(PageSetup);
-            else if (k == 2) LeoUpdateMandy();
-            else if (k == 3) Close();
+            var hint = k >= 0 && k < LeoHintList().Length ? LeoHintList()[k][0] : null;
+            if (hint == "ENTRÉE") LeoKey(Keys.Enter);
+            else if (hint == "P") PrepareEngine();
+            else if (hint == "M") LeoUpdateMandy();
+            else if (hint == "ÉCHAP") Close();
             else if (leoThemeRect.Contains(p))
             {
                 var menu = new ContextMenuStrip();
@@ -467,7 +494,7 @@ namespace VIctoryLauncher
                 g.FillRectangle(back, leoThemeRect);
                 LeonidaArt.Txt(g, ver, small, leoHot == 101 ? Color.White : Color.FromArgb(212, 212, 220), 52, bottomBar + 11);
 
-                string[][] hints = { new[] { "ENTRÉE", "JOUER" }, new[] { "P", "PRÉPARER" }, new[] { "M", "METTRE À JOUR MANDY" }, new[] { "ÉCHAP", "QUITTER" } };
+                string[][] hints = LeoHintList();
                 using (var key = LeonidaArt.Ui(7.5f, true))
                 {
                     int total = 0; var widths = new int[hints.Length];
