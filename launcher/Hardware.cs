@@ -1034,16 +1034,7 @@ namespace VIctoryLauncher
             var page = Page();
             const int X = 40, W = 900;
             int y = PageTop(page, L("Hardware & ID", "Hardware e ID", "Matériel et ID"), L("Hardware", "Hardware", "Matériel"), L("and your ID.", "e o teu ID.", "et ton ID."), L("Your ID, what this PC is made of, and which engine runs the game.", "O teu ID, de que e feito este PC, e que motor corre o jogo.", "Ton ID, de quoi ce PC est fait, et quel moteur lance le jeu."));
-            idLabel = new Label { Location = new Point(X, y), Size = new Size(300, 40), Font = Theme.Mono(18f), ForeColor = Theme.Cyan, BackColor = Theme.Back, Text = "VI-····-····" };
-            page.Controls.Add(idLabel);
-            var copy = new Pill { Text = L("Copy ID", "Copiar ID"), Location = new Point(X + 310, y + 3), Size = new Size(120, 34) };
-            copy.Click += (s, e) => { if (hw != null) { Clipboard.SetText(hw.Id); Log(L("ID copied: ", "ID copiado: ") + hw.Id); } };
-            page.Controls.Add(copy);
-            y += 44;
-            page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 38), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
-                Text = L("Made from parts of your PC (the motherboard and the processor): it stays the same after reinstalling Windows. Put it in your bug reports.",
-                         "Feito a partir de pecas do teu PC (placa-mae e processador): fica igual depois de reinstalar o Windows. Poe-no nos teus relatorios de erros.") });
-            y += 44;
+            idLabel = new Label(); // Leonida Nights : plus d'identifiant VI d'edupode sur cette page
 
             page.Controls.Add(new Heading(L("Hardware", "Hardware")) { Location = new Point(X, y), Width = W });
             y += 32;
@@ -1055,8 +1046,8 @@ namespace VIctoryLauncher
             y += 32;
             engineBox = new Dropdown { Location = new Point(X, y), Width = 420, DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text };
             engineBox.Items.AddRange(new object[] {
-                L("★ edupode (recommended, every card: least video memory, most stable)", "★ edupode (recomendado, todas as placas: menos VRAM, mais estavel)"),
-                "victory-amd · eikkapine (Radeon RDNA2/3/4)",
+                "edupode",
+                VamdLabel + " · eikkapine (Radeon RDNA2/3/4)",
                 "mandy · notre version (ProjectLeonida/mandy, nos correctifs)",
             });
             engineBox.SelectedIndex = UseMandy ? 2 : UseVamd ? 1 : 0;
@@ -1068,8 +1059,8 @@ namespace VIctoryLauncher
             // The choice shows as two pills (as on Play); the list stays, hidden, for the code that sets it.
             engineBox.Visible = false;
             page.Controls.Add(engineBox);
-            var hwStd = new Pill { Text = L("edupode · recommended", "edupode · recomendado", "edupode · recommandé"), Location = new Point(X, y), Size = new Size(230, 36) };
-            var hwAmd = new Pill { Text = "victory-amd · Radeon", Location = new Point(X + 240, y), Size = new Size(230, 36) };
+            var hwStd = new Pill { Text = "edupode", Location = new Point(X, y), Size = new Size(230, 36) };
+            var hwAmd = new Pill { Text = VamdLabel + " · Radeon", Location = new Point(X + 240, y), Size = new Size(230, 36) };
             var hwMandy = new Pill { Text = "mandy · notre version", Location = new Point(X + 480, y), Size = new Size(230, 36) };
             hwStd.Click += (s, e) => engineBox.SelectedIndex = 0;
             hwAmd.Click += (s, e) => engineBox.SelectedIndex = 1;
@@ -1080,28 +1071,25 @@ namespace VIctoryLauncher
             page.Controls.Add(hwStd); page.Controls.Add(hwAmd); page.Controls.Add(hwMandy);
             y += 46;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 52), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
-                Text = T("edupode : le moteur standard d'edupode. jaxe (ex victory-amd) : le fork d'eikkapine réglé pour les Radeon RDNA2/3/4, avec FSR 3/4 et la génération d'images FSR 3 (github.com/eikkapine/victory-amd, GPL-3.0 ; tout le mérite est à eikkapine). mandy : ProjectLeonida/mandy, AMD et NVIDIA (DLSS).", "edupode: edupode's standard engine. jaxe (formerly victory-amd): eikkapine's fork tuned for Radeon RDNA2/3/4, with FSR 3/4 and FSR 3 frame generation (github.com/eikkapine/victory-amd, GPL-3.0; all credit to eikkapine). mandy: ProjectLeonida/mandy, AMD and NVIDIA (DLSS).") });
+                Text = T("edupode : le moteur standard d'edupode. jaxe (ex victory-amd) : le fork d'eikkapine réglé pour les Radeon RDNA2/3/4, avec FSR 3/4 et la génération d'images FSR 3 (github.com/eikkapine/jaxe, GPL-3.0 ; tout le mérite est à eikkapine). mandy : ProjectLeonida/mandy, AMD et NVIDIA (DLSS).", "edupode: edupode's standard engine. jaxe (formerly victory-amd): eikkapine's fork tuned for Radeon RDNA2/3/4, with FSR 3/4 and FSR 3 frame generation (github.com/eikkapine/jaxe, GPL-3.0; all credit to eikkapine). mandy: ProjectLeonida/mandy, AMD and NVIDIA (DLSS).") });
             y += 60;
 
             y = SavesSection(page, X, y, W);
-            y = ReferencePcSection(page, X, y, W);
-            y = PlayersPcsSection(page, X, y, W);
-            page.Controls.Add(new Heading(L("Hardware sharing (only hardware)", "Partilha de hardware (so hardware)")) { Location = new Point(X, y), Width = W });
+            // Leonida Nights : nos rapports automatiques (AutoReport.cs), à la place des statistiques, du partage
+            // de matériel et des journaux de partie d'edupode.
+            page.Controls.Add(new Heading(T("Rapports automatiques", "Automatic reports")) { Location = new Point(X, y), Width = W });
             y += 32;
-            shareBox = new OptionCard { Text = L("Share my hardware with edupode", "Partilhar o meu hardware com o edupode"), Line = L("Off by default. Only the list below; never logs, options, paths, names or your IP.", "Desligado por defeito. So a lista em baixo; nunca logs, opcoes, caminhos, nomes nem o teu IP."),
-                Location = new Point(X, y), Size = new Size(W, 58), Checked = ReadSetting("share") == "1" };
-            shareBox.CheckedChanged += (s, e) => {
-                WriteSetting("share", shareBox.Checked ? "1" : "0");
-                if (shareBox.Checked) { WriteSetting("share_sent", ""); StartHardwareShare(); }
-                RefreshHardware();
-            };
+            shareBox = new OptionCard { Text = T("Envoyer mes rapports à Leonida Nights", "Send my reports to Leonida Nights"),
+                Line = T("Ta configuration une fois avec tes derniers journaux de jeu, puis les journaux quand un moteur s'arrête avec une erreur. Sur notre GitHub public, sans ton nom d'utilisateur ni le nom du PC.",
+                         "Your configuration once with your latest game logs, then the logs when an engine stops with an error. On our public GitHub, without your user name or PC name."),
+                Location = new Point(X, y), Size = new Size(W, 58), Checked = AutoReportOk };
+            shareBox.CheckedChanged += (s, e) => { WriteSetting("report_auto2", shareBox.Checked ? "1" : "0"); SaveSettings(); RefreshHardware(); };
             page.Controls.Add(shareBox);
             y += 66;
-            y = SessionLogsSection(page, X, y, W);
             shareStatus = new Label { Location = new Point(X, y), Size = new Size(W, 40), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f) };
             page.Controls.Add(shareStatus);
             y += 44;
-            page.Controls.Add(Small(L("Exactly what is sent:", "Exatamente o que e enviado:"), X, y, W));
+            page.Controls.Add(Small(T("Le résumé envoyé avec chaque rapport (les journaux de jeu suivent) :", "The summary sent with each report (the game logs follow):"), X, y, W));
             y += 22;
             // The text sits in a rounded card of the theme instead of a stock framed box.
             var jsonCard = new CardPanel { Location = new Point(X, y), Size = new Size(W, 300) };
@@ -1131,7 +1119,7 @@ namespace VIctoryLauncher
                         idLabel.Text = h.Id;
                         hwText.Text = string.Join("\r\n", new[] {
                             L("Graphics card ", "Placa grafica ") + ": " + h.Gpu + (h.Driver.Length > 0 ? "  (driver " + h.Driver + ")" : "") + "  ·  " + GpuKind(),
-                            "Resizable BAR : " + RebarText() + (probeAdapter.Length > 0 ? "  ·  " + L("VIctory runs on ", "o VIctory corre na ") + probeAdapter : ""),
+                            "Resizable BAR : " + RebarText() + (probeAdapter.Length > 0 ? "  ·  " + T("le jeu tourne sur ", "the game runs on ") + probeAdapter : ""),
                             L("Processor     ", "Processador   ") + ": " + h.Cpu + "  ·  " + h.Cores + L(" cores, ", " nucleos, ") + h.Threads + " threads",
                             "RAM           : " + h.RamGb + " GB",
                             L("Motherboard   ", "Placa-mae     ") + ": " + h.BoardMaker + " " + h.Board,
@@ -1141,11 +1129,10 @@ namespace VIctoryLauncher
                         });
                         GrowTo(hwText, hwText.Fit());
                         hwText.Invalidate();
-                        hwJson.Text = HardwareJson(h, FpsJson()).Replace("\n", "\r\n");
-                        shareStatus.Text = HardwareEndpoint.Length == 0
-                            ? L("The database is not online yet: nothing is sent, even with sharing on.", "A base de dados ainda nao esta online: nada e enviado, mesmo com a partilha ligada.")
-                            : !shareBox.Checked ? L("Off: nothing is sent.", "Desligado: nada e enviado.")
-                            : L("On: sent at most once a day, to a database only edupode can read. Turn it off any time.", "Ligado: enviado no maximo uma vez por dia, para uma base de dados que so o edupode le. Desliga quando quiseres.");
+                        hwJson.Text = HardwareSummary(h).Replace("\r\n", "\n").Replace("\n", "\r\n");
+                        shareStatus.Text = AutoReportOk
+                            ? T("Activé : ta configuration a été ou sera envoyée une fois, et les journaux le seront si un moteur s'arrête avec une erreur. R · Rapport pour signaler un problème.", "On: your configuration is sent once, and the logs if an engine stops with an error. R · Report to report a problem.")
+                            : T("Désactivé : rien n'est envoyé tout seul. R · Rapport ouvre une page GitHub à envoyer toi-même.", "Off: nothing is sent by itself. R · Report opens a GitHub page you send yourself.");
                     }));
                 }
                 catch (Exception) { }
