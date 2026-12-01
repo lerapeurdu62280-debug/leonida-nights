@@ -560,7 +560,7 @@ namespace VIctoryLauncher
                 Fix = FixPagefile,
             });
             steps.Add(new Step {
-                Title = L("Dedicated graphics card for VIctory", "Placa grafica dedicada para o VIctory"),
+                Title = L("Dedicated graphics card for the game", "Placa grafica dedicada para o jogo"),
                 Why = L("On a laptop with two graphics cards, Windows may give VIctory the slow built-in one. Sets 'High performance' for victory.exe (Windows > Graphics settings).",
                         "Num portatil com duas placas, o Windows pode dar ao VIctory a integrada, lenta. Poe 'Alto desempenho' para o victory.exe (Windows > Definicoes de graficos)."),
                 FixText = L("Set it", "Definir"),

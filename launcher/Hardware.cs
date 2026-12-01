@@ -114,7 +114,7 @@ namespace VIctoryLauncher
                         rebar = rebarHeap == 1;
                         UpdateBanner();
                         Refresh2();
-                        Log(string.Format(L("Graphics card for VIctory: {0}; Resizable BAR for the game: {1}.", "Placa grafica do VIctory: {0}; Resizable BAR para o jogo: {1}."),
+                        Log(string.Format(L("Graphics card for the game: {0}; Resizable BAR: {1}.", "Placa grafica do jogo: {0}; Resizable BAR: {1}."),
                             probeAdapter, rebarHeap == 1 ? L("yes", "sim") : rebarBios ? L("on in the BIOS, not offered by Windows (see Setup)", "ligado na BIOS, o Windows nao o oferece (ve o Preparar)") : L("no", "nao")));
                     }));
                 }

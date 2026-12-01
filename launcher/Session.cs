@@ -359,7 +359,7 @@ namespace VIctoryLauncher
             if (!pagefileOk) m.Add(L("virtual memory managed by Windows", "memoria virtual gerida pelo Windows"));
             if (!powerOk) m.Add(L("best performance power (plugged in)", "energia em melhor desempenho (ligado a corrente)"));
             if (RebarMissing()) m.Add("Resizable BAR");
-            if (!gpuPrefOk) m.Add(L("the dedicated graphics card for VIctory", "a placa grafica dedicada para o VIctory"));
+            if (!gpuPrefOk) m.Add(L("the dedicated graphics card for the game", "a placa grafica dedicada para o jogo"));
             if (!shadersOk) m.Add(L("prepared shaders", "shaders preparados"));
             return m;
         }
