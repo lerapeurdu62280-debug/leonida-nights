@@ -68,6 +68,7 @@ Mesurées en jeu le 1er décembre 2026 sur **Ryzen 5 3600 · Radeon RX 6600 8 Go
 
 | Configuration | Images par seconde | Images de plus de 100 ms | Image |
 |---|---|---|---|
+| **mandy + génération d'images FSR 3 x2** (Series S, FSR 3.1) | **15** réelles · **~30** affichées | **4,0 %** | ✅ nette · **notre réglage conseillé** |
 | mandy à jour (Series S, FSR 3.1) | **13,6** en moyenne | **8,2 %** | ✅ nette |
 | victory-amd, FSR 3 + génération d'images | ~14 réelles · ~28 affichées | 6 % | ⚠️ textures floues (mémoire vidéo saturée) |
 | victory-amd, FSR 3 seul | ~14 | 15 % | ⚠️ textures floues |
