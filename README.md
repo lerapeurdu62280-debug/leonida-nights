@@ -14,6 +14,10 @@
   On choisit son moteur, on règle l'image, on appuie sur <kbd>Entrée</kbd>. C'est tout.
 </p>
 
+<p align="center">
+  <img src="docs/capture.png" alt="Leonida Nights : page Jouer avec le moteur mandy" width="85%">
+</p>
+
 ---
 
 ## Sommaire
@@ -94,7 +98,7 @@ Sur cette machine, c'est le **processeur** qui limite (près de 50 ms pour prép
 | <kbd>Entrée</kbd> | **Jouer** avec le moteur et les réglages affichés |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Choisir une ligne de réglage |
 | <kbd>←</kbd> <kbd>→</kbd> | Changer la valeur (`‹ valeur ›`) |
-| <kbd>P</kbd> | Paramètres complets |
+| <kbd>P</kbd> | Préparer (shaders, vérifications) |
 | <kbd>M</kbd> | Mettre à jour mandy |
 | <kbd>Échap</kbd> | Retour |
 
