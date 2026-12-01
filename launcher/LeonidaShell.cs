@@ -241,6 +241,7 @@ namespace VIctoryLauncher
             else if (k == Keys.M && UseMandy) LeoUpdateMandy();
             else if (k == Keys.M && UseVamd) InstallJaxe();
             else if (k == Keys.C) CleanCaches();
+            else if (k == Keys.R) ReportMenu();
             else if (k == Keys.Escape) Close();
             else if (k == Keys.Up) leoRowSel = Math.Max(0, leoRowSel - 1);
             else if (k == Keys.Down) leoRowSel = Math.Min(leoRows.Length - 1, leoRowSel + 1);
@@ -340,6 +341,7 @@ namespace VIctoryLauncher
             if (UseMandy) list.Add(new[] { "M", T("METTRE À JOUR MANDY", "UPDATE MANDY") });
             if (UseVamd) list.Add(new[] { "M", File.Exists(Path.Combine(root, "jaxe", "jaxe.exe")) ? T("METTRE À JOUR JAXE", "UPDATE JAXE") : T("PASSER À JAXE", "GET JAXE") });
             list.Add(new[] { "C", T("CACHES", "CACHES") });
+            list.Add(new[] { "R", T("RAPPORT", "REPORT") });
             list.Add(new[] { T("ÉCHAP", "ESC"), T("QUITTER", "QUIT") });
             return list.ToArray();
         }
@@ -387,6 +389,7 @@ namespace VIctoryLauncher
             else if (hint == "P") PrepareEngine();
             else if (hint == "M") { if (UseVamd) InstallJaxe(); else LeoUpdateMandy(); }
             else if (hint == "C") CleanCaches();
+            else if (hint == "R") ReportMenu();
             else if (hint == T("ÉCHAP", "ESC")) Close();
             else if (leoThemeRect.Contains(p))
             {

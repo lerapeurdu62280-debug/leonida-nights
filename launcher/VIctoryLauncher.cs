@@ -397,7 +397,7 @@ namespace VIctoryLauncher
                 side.Controls.Add(b);
             }
             var report = new Pill { Text = L("Send errors (GitHub / Discord)", "Enviar erros (GitHub / Discord)"), Size = new Size(184, 34), Location = new Point(16, 0), BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
-            report.Click += (s, e) => ReportErrors();
+            report.Click += (s, e) => ReportToGithub();
             side.Controls.Add(report);
             // The language: a button with the current one's name that opens the list of every language there is
             // (English, Portuguese, French and each translation file, Languages.cs); a choice is saved and the
@@ -1405,7 +1405,7 @@ namespace VIctoryLauncher
             const int X = 40, W = 900;
             int y = PageTop(page, L("Help", "Ajuda", "Aide"), L("Help", "Ajuda", "Aide"), L("when you need it.", "quando precisares.", "quand il faut."), L("Everything the launcher does, and how to reach us when something breaks.", "Tudo o que o launcher faz, e como falar connosco quando algo avaria.", "Tout ce que fait le launcher, et comment nous joindre quand quelque chose casse."));
             var discord = new Pill { Main = true, Text = L("Send errors (GitHub / Discord)", "Enviar erros (GitHub / Discord)"), Location = new Point(X, y), Size = new Size(240, 38) };
-            discord.Click += (s, e) => ReportErrors();
+            discord.Click += (s, e) => ReportToGithub();
             page.Controls.Add(discord);
             var join = new Pill { Text = L("Join the Discord", "Entrar no Discord"), Location = new Point(X + 250, y), Size = new Size(170, 38) };
             join.Click += (s, e) => OpenUrl(DiscordInvite);
@@ -2547,6 +2547,7 @@ namespace VIctoryLauncher
             SaveSettings();
             StartLosslessScaling();
             var state = State();
+            if (state == GameState.None && !FirstLaunchWarning()) return; // TEMPORAIRE : voir FirstLaunchWarning (Mandy.cs)
             // Leonida Nights : mandy et victory-amd ont leur propre chemin, sans rien du moteur edupode
             // (partage vers edupode, pipelines et Smooth Motion de victory.exe, préréglages).
             if (UseMandy || UseVamd)

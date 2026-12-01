@@ -261,5 +261,29 @@ namespace VIctoryLauncher
                 Log(p.ExitCode == 0 ? T("Jeu fermé (mandy).", "Game closed (mandy).") : string.Format(T("mandy s'est arrêté avec le code {0}. Log : {1}", "mandy stopped with code {0}. Log: {1}"), p.ExitCode, log));
             }
         }
+        // TEMPORAIRE : prévention du premier lancement (latence, saccades, parfois 1 fps pendant que les shaders se font).
+        // Signalé par un joueur le 01/12/2026. À supprimer, ce bloc et son appel dans Play (VIctoryLauncher.cs), quand
+        // les moteurs ne ralentissent plus la première fois. Revient tant que les shaders du moteur ne sont pas prêts ;
+        // une fois prêts, une seule fois par moteur.
+        bool FirstLaunchWarning()
+        {
+            var key = "first_warned_" + EngineChoice;
+            bool prepared = ShadersReady();
+            if (prepared && ReadSetting(key) == "1") return true;
+            WriteSetting(key, "1"); SaveSettings();
+            var engine = UseMandy ? "mandy" : UseVamd ? VamdLabel : "edupode";
+            var msg = string.Format(T("Avant de jouer avec {0} :\r\n\r\n•  La première partie, et après chaque mise à jour du moteur, le jeu prépare ses shaders pendant que tu joues : grosse latence, saccades, parfois 1 fps pendant plusieurs minutes. Ce n'est pas ton PC qui est en panne.\r\n\r\n•  Pour l'éviter : « P · Tout préparer » d'abord (10 à 40 minutes, sans jouer), puis Entrée.\r\n\r\n",
+                                      "Before playing with {0}:\r\n\r\n•  The first game, and after each engine update, the game prepares its shaders while you play: heavy latency, stutters, sometimes 1 fps for several minutes. Your PC is not broken.\r\n\r\n•  To avoid it: 'P · Prepare all' first (10 to 40 minutes, without playing), then Enter.\r\n\r\n"), engine);
+            if (prepared)
+            {
+                MessageBox.Show(this, msg + T("Tes shaders sont déjà préparés : bonne partie !", "Your shaders are already prepared: have fun!"), T("Premier lancement", "First launch"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return true;
+            }
+            var r = MessageBox.Show(this, msg + T("Tes shaders ne sont pas encore préparés.\r\n\r\nOui : tout préparer maintenant (conseillé)\r\nNon : jouer quand même\r\nAnnuler : rien faire",
+                                                  "Your shaders are not prepared yet.\r\n\r\nYes: prepare all now (recommended)\r\nNo: play anyway\r\nCancel: do nothing"),
+                T("Premier lancement", "First launch"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
+            if (r == DialogResult.Yes) PrepareEngine();
+            return r == DialogResult.No;
+        }
     }
 }

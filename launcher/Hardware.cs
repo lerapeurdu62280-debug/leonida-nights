@@ -573,6 +573,18 @@ namespace VIctoryLauncher
             return "";
         }
 
+        // « SSD NVMe », « SSD SATA », « HDD »... : le disque physique qui porte la lettre `letter`.
+        static string DiskKind(char letter)
+        {
+            const string storage = @"\\.\root\Microsoft\Windows\Storage";
+            var n = WmiIn(storage, "SELECT DiskNumber FROM MSFT_Partition WHERE DriveLetter='" + char.ToUpperInvariant(letter) + "'", "DiskNumber");
+            if (string.IsNullOrEmpty(n)) return "?";
+            var media = WmiIn(storage, "SELECT MediaType FROM MSFT_PhysicalDisk WHERE DeviceId='" + n + "'", "MediaType");
+            var bus = WmiIn(storage, "SELECT BusType FROM MSFT_PhysicalDisk WHERE DeviceId='" + n + "'", "BusType");
+            var kind = media == "4" ? "SSD" : media == "3" ? "HDD" : "?";
+            return kind + (bus == "17" ? " NVMe" : bus == "11" ? " SATA" : bus == "7" ? " USB" : "");
+        }
+
         static string WmiIn(string scope, string query, string field)
         {
             try
@@ -612,8 +624,11 @@ namespace VIctoryLauncher
             h.Board = Wmi("SELECT Product FROM Win32_BaseBoard", "Product");
             h.Os = Wmi("SELECT Caption FROM Win32_OperatingSystem", "Caption") + " " + Wmi("SELECT BuildNumber FROM Win32_OperatingSystem", "BuildNumber");
             // The system drive's kind: 3 HDD, 4 SSD (Storage's MSFT_PhysicalDisk).
-            var media = WmiIn(@"\\.\root\Microsoft\Windows\Storage", "SELECT MediaType FROM MSFT_PhysicalDisk WHERE DeviceId='0'", "MediaType");
-            h.Disk = media == "4" ? "SSD" : media == "3" ? "HDD" : "unknown";
+            // Leonida Nights : le disque de Windows et celui du jeu, plus le disque 0 (sur un PC qui tourne sur deux NVMe,
+            // le disque 0 était un HDD de stockage et le rapport disait « HDD », 01/12/2026).
+            h.Disk = "Windows " + DiskKind('C');
+            var game = ReadSetting("game");
+            if (game.Length > 1 && game[1] == ':' && char.ToUpperInvariant(game[0]) != 'C') h.Disk += ", " + T("jeu ", "game ") + DiskKind(game[0]);
             var chassis = Wmi("SELECT ChassisTypes FROM Win32_SystemEnclosure", "ChassisTypes");
             try
             {

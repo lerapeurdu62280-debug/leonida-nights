@@ -148,7 +148,7 @@ namespace VIctoryLauncher
             var h = hw ?? ReadHardware();
             var stamp = DateTime.Now.ToString("yyyyMMdd-HHmm");
             var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            var name = "VI-" + (game ? "game" : "launcher") + "-errors-" + h.Id.Replace("VI-", "") + "-" + stamp;
+            var name = "Leonida-Nights-rapport-" + h.Id.Replace("VI-", "") + "-" + stamp;
             var dir = Path.Combine(desktop, name);
             Directory.CreateDirectory(dir);
             string activity = "", options = "";
@@ -158,7 +158,7 @@ namespace VIctoryLauncher
             }));
             var missing = Missing();
             var sb = new StringBuilder();
-            sb.AppendLine("Julia's Launcher error report");
+            sb.AppendLine("Leonida Nights report");
             sb.AppendLine("ID: " + h.Id);
             sb.AppendLine("Kind: " + (game ? "game errors" : "launcher errors"));
             sb.AppendLine("Launcher: v" + Updater.Version + "   Engine: " + EngineName + "   Preset: " + PresetKey);
@@ -198,6 +198,11 @@ namespace VIctoryLauncher
                 File.WriteAllText(Path.Combine(dir, "game-folder.txt"), listing);
                 if (OwnVictoryExe != null) File.WriteAllText(Path.Combine(dir, "victory-gpu.txt"), Scrub(RunCapture(OwnVictoryExe, "gpu")));
             }
+            // Leonida Nights : les 3 derniers journaux du moteur choisi (mandy : -Log de play-d3d12.ps1 ; jaxe/victory-amd : son dossier logs).
+            var engineLogs = UseMandy ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\logs") : UseVamd ? Path.Combine(VamdDir, "logs") : null;
+            if (engineLogs != null && Directory.Exists(engineLogs))
+                foreach (var p in Directory.GetFiles(engineLogs).OrderByDescending(File.GetLastWriteTime).Take(3))
+                    CopyScrubbed(p, Path.Combine(dir, "moteur-" + Path.GetFileName(p)));
             // The pictures the player kept (problem marks, files, the launcher), small JPEGs.
             int k = 0;
             foreach (var p in photos ?? new List<string>())
@@ -379,8 +384,77 @@ namespace VIctoryLauncher
             text.AppendLine("```text");
             text.AppendLine(summary.Length > 4500 ? summary.Substring(0, 4500) + "\n..." : summary.TrimEnd());
             text.AppendLine("```");
-            return "https://github.com/edupode/cold-project-vi/issues/new?labels=" + Uri.EscapeDataString(game ? "bug,game" : "bug,launcher")
+            return "https://github.com/lerapeurdu62280-debug/leonida-nights/issues/new?labels=" + Uri.EscapeDataString(game ? "bug,game" : "bug,launcher")
                 + "&title=" + Uri.EscapeDataString(title) + "&body=" + Uri.EscapeDataString(text.ToString());
+        }
+
+        // Leonida Nights : signaler un problème sur NOTRE dépôt (github.com/lerapeurdu62280-debug/leonida-nights).
+        // Le paquet (journaux du lanceur et du moteur choisi, réglages, matériel, sans le nom d'utilisateur Windows)
+        // va en zip sur le Bureau ; une issue s'ouvre remplie du résumé, le joueur y glisse le zip et l'envoie
+        // lui-même. Rien ne part tout seul, et plus rien ne va au serveur ni au GitHub d'edupode.
+        void ReportToGithub()
+        {
+            var said = Microsoft.VisualBasic.Interaction.InputBox(
+                T("Décris le problème en une phrase (par exemple : « mandy à 1 fps en ville »).\r\n\r\nLe lanceur prépare un zip de tes journaux sur le Bureau (sans ton nom d'utilisateur Windows), puis ouvre une page GitHub publique déjà remplie : glisse le zip dedans et envoie. Rien n'est envoyé sans toi.",
+                  "Describe the problem in one sentence (for example: 'mandy at 1 fps in the city').\r\n\r\nThe launcher makes a zip of your logs on the Desktop (without your Windows user name), then opens a public GitHub page already filled in: drag the zip into it and send. Nothing is sent without you."),
+                T("Signaler un problème", "Report a problem"), "").Trim();
+            if (said.Length == 0) return;
+            Log(T("Préparation du rapport (journaux, réglages, matériel)...", "Preparing the report (logs, settings, hardware)..."));
+            new Thread(() => {
+                try
+                {
+                    string summary;
+                    var zip = MakeReport(true, new List<string>(), said, null, out summary);
+                    var url = IssueUrl(true, new List<string>(), said, summary, Path.GetFileName(zip));
+                    Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }).Dispose();
+                    Process.Start("explorer.exe", "/select,\"" + zip + "\"").Dispose();
+                    Log(T("Rapport prêt : ", "Report ready: ") + Path.GetFileName(zip) + T(" est sur le Bureau. Glisse-le dans la page GitHub qui vient de s'ouvrir, puis « Create ».", " is on the Desktop. Drag it into the GitHub page that just opened, then 'Create'."));
+                }
+                catch (Exception e) { Log(T("Rapport impossible : ", "Report failed: ") + e.Message); }
+            }) { IsBackground = true }.Start();
+        }
+
+        // R : le menu des rapports pour notre dépôt GitHub (journaux d'un problème, ou matériel seulement).
+        void ReportMenu()
+        {
+            var m = new ContextMenuStrip();
+            m.Items.Add(T("Signaler un problème (journaux + matériel)", "Report a problem (logs + hardware)"), null, (s, e) => ReportToGithub());
+            m.Items.Add(T("Envoyer mon matériel seulement", "Send my hardware only"), null, (s, e) => ReportHardware());
+            m.Show(Cursor.Position);
+        }
+
+        // Le matériel et les réglages du moteur choisi, sans aucun fichier : une issue publique « matériel » à envoyer
+        // soi-même, pour savoir sur quels PC le lanceur tourne et régler les moteurs pour eux.
+        void ReportHardware()
+        {
+            Log(T("Lecture du matériel...", "Reading the hardware..."));
+            new Thread(() => {
+                try
+                {
+                    var h = hw ?? ReadHardware();
+                    var sb = new StringBuilder();
+                    sb.AppendLine("Leonida Nights v" + Updater.Version + "   ID: " + h.Id);
+                    sb.AppendLine("GPU: " + h.Gpu + " (" + h.VramMb / 1024 + " GB, driver " + h.Driver + ")   " + RebarText() + "   runs on: " + probeAdapter);
+                    sb.AppendLine("GPU type: " + (integratedOnly ? "integrated only" : "dedicated"));
+                    sb.AppendLine("CPU: " + h.Cpu + "   RAM: " + h.RamGb + " GB" + (h.Laptop ? "   laptop" : ""));
+                    sb.AppendLine("Windows: " + h.Os + "   Disk: " + h.Disk);
+                    sb.AppendLine("Engine: " + EngineName + (UseMandy
+                        ? "   upscaler=" + MandyFsr + " framegen=" + ReadSetting("mandy_fg") + " console=" + (MandySeriesS ? "Series S" : "Series X") + " frames=" + MandyFrames
+                        : UseVamd ? "   v" + VamdVersion + " Quality=" + VamdGet("Quality") + " Upscaler=" + VamdGet("Upscaler") + " Console=" + VamdGet("Console") + " FrameGen=" + VamdGet("FrameGen")
+                        : "   preset=" + PresetKey));
+                    var missing = Missing();
+                    sb.AppendLine("Shaders cached: " + shaderFiles + "   Missing: " + (missing.Count == 0 ? "nothing" : string.Join(", ", missing.ToArray())));
+                    var summary = Scrub(sb.ToString());
+                    var title = "[matériel] " + h.Gpu + " · " + h.Cpu;
+                    var body = T("Mon matériel, envoyé depuis Leonida Nights (touche R). FPS et ressenti en jeu (facultatif) :\n\n", "My hardware, sent from Leonida Nights (R key). FPS and how the game feels (optional):\n\n")
+                        + "\n```text\n" + summary.TrimEnd() + "\n```\n";
+                    var url = "https://github.com/lerapeurdu62280-debug/leonida-nights/issues/new?labels=" + Uri.EscapeDataString("matériel")
+                        + "&title=" + Uri.EscapeDataString(title.Length > 120 ? title.Substring(0, 120) : title) + "&body=" + Uri.EscapeDataString(body);
+                    Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }).Dispose();
+                    Log(T("Page GitHub ouverte : vérifie le texte, ajoute tes FPS si tu veux, puis « Create ».", "GitHub page opened: check the text, add your FPS if you like, then 'Create'."));
+                }
+                catch (Exception e) { Log(T("Rapport matériel impossible : ", "Hardware report failed: ") + e.Message); }
+            }) { IsBackground = true }.Start();
         }
 
         // Paths name the player (C:\Users\<name>): the name is taken out.
