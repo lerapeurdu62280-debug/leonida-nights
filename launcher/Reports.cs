@@ -476,7 +476,7 @@ namespace VIctoryLauncher
             // seulement dans les chemins), ainsi que tout ce qui ressemble à une clé GitHub.
             foreach (var who in new[] { Environment.UserName, Environment.MachineName })
                 if (!string.IsNullOrEmpty(who) && who.Length >= 3)
-                    t = System.Text.RegularExpressions.Regex.Replace(t, System.Text.RegularExpressions.Regex.Escape(who), "<hidden>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    t = System.Text.RegularExpressions.Regex.Replace(t, @"(?<![A-Za-z0-9])" + System.Text.RegularExpressions.Regex.Escape(who) + @"(?![A-Za-z0-9])", "<hidden>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             return System.Text.RegularExpressions.Regex.Replace(t, @"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", "<key>");
         }
 

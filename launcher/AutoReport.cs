@@ -68,7 +68,7 @@ namespace VIctoryLauncher
                         var sessions = Path.Combine(dataRoot, "logs");
                         if (dir != sessions && Directory.Exists(sessions)) files.AddRange(Directory.GetFiles(sessions, "session-*.log").OrderByDescending(File.GetLastWriteTime).Take(1));
                         foreach (var f in files)
-                            try { logs.Add(LogPart(Path.GetFileName(f), ReadShared(f))); } catch (Exception) { }
+                            try { var text = ReadShared(f); logs.Add(LogPart(Path.GetFileName(f), FpsLine(text) + text)); } catch (Exception) { }
                     }
                     var payload = new Dictionary<string, object> {
                         { "kind", kind }, { "said", said }, { "version", Updater.Version }, { "engine", EngineName },
@@ -110,9 +110,27 @@ namespace VIctoryLauncher
             }) { IsBackground = true }.Start();
         }
 
+        static readonly Regex Ansi = new Regex(@"\x1B\[[0-9;]*[A-Za-z]");
+
         static Dictionary<string, object> LogPart(string name, string text)
         {
-            return new Dictionary<string, object> { { "name", name }, { "text", Excerpt(Scrub(text ?? ""), 12000) } };
+            // Sans les codes de couleur du terminal ([2m, [32m...), illisibles dans une page web.
+            return new Dictionary<string, object> { { "name", name }, { "text", Excerpt(Scrub(Ansi.Replace(text ?? "", "")), 12000) } };
+        }
+
+        // Les images par seconde réelles d'une partie mandy : il écrit « frame presented ... frame=N » aux images 1, 2, 4...
+        // 512, 1024, 2048 (horodatées) ; les deux dernières donnent la cadence. Vide quand le journal n'en a pas deux.
+        static string FpsLine(string text)
+        {
+            var m = Regex.Matches(Ansi.Replace(text ?? "", ""), @"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+)Z[^\n]*frame presented[^\n]*\bframe=(\d+)");
+            if (m.Count < 2) return "";
+            var a = m[m.Count - 2]; var b = m[m.Count - 1];
+            DateTime ta, tb;
+            if (!DateTime.TryParse(a.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out ta)
+                || !DateTime.TryParse(b.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out tb)) return "";
+            double s = (tb - ta).TotalSeconds; long fa = long.Parse(a.Groups[2].Value), fb = long.Parse(b.Groups[2].Value);
+            if (s <= 0 || fb <= fa) return "";
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "== Images affichées par seconde (mesure) : {0:0.0} (images {1} à {2} en {3:0} s) ==\n", (fb - fa) / s, fa, fb, s);
         }
 
         // Un journal de jeu tient rarement entier (le relais prend 60 Ko) : son début (réglages, carte, moteur), toutes ses
