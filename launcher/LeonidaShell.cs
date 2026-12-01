@@ -233,11 +233,13 @@ namespace VIctoryLauncher
             if (k == Keys.Enter)
             {
                 if (UseMandy && EngineExe == null) InstallMandy();
+                else if (UseVamd && EngineExe == null) InstallJaxe();
                 else if (playButton.Enabled) Play();
                 else Log(T("Jouer pas disponible : ", "Play not available: ") + (playButton.Text ?? "").Replace("→", "").Trim());
             }
             else if (k == Keys.P) PrepareEngine();
             else if (k == Keys.M && UseMandy) LeoUpdateMandy();
+            else if (k == Keys.M && UseVamd) InstallJaxe();
             else if (k == Keys.C) CleanCaches();
             else if (k == Keys.Escape) Close();
             else if (k == Keys.Up) leoRowSel = Math.Max(0, leoRowSel - 1);
@@ -268,7 +270,7 @@ namespace VIctoryLauncher
                 int x = 150 + LeonidaArt.TxtW(g, "LEONIDA ", f);
                 LeonidaArt.Txt(g, "NIGHTS", f, LeonidaArt.Rose, x, 28);
             }
-            using (var f = LeonidaArt.Ui(9.75f, true)) LeonidaArt.Txt(g, T("NOTRE LANCEUR  ·  MOTEUR ", "OUR LAUNCHER  ·  ENGINE ") + (UseMandy ? "MANDY" : UseVamd ? "VICTORY-AMD" : "EDUPODE"), f, Color.FromArgb(230, 230, 236), 152, 92);
+            using (var f = LeonidaArt.Ui(9.75f, true)) LeonidaArt.Txt(g, T("NOTRE LANCEUR  ·  MOTEUR ", "OUR LAUNCHER  ·  ENGINE ") + (UseMandy ? "MANDY" : UseVamd ? VamdLabel.ToUpperInvariant() : "EDUPODE"), f, Color.FromArgb(230, 230, 236), 152, 92);
             // L'affichage tête haute, à droite, comme l'argent et l'heure en jeu.
             using (var big = LeonidaArt.Ui(21f, true)) LeonidaArt.Txt(g, DateTime.Now.ToString("HH:mm"), big, Color.White, w - 340, 24, 300, true);
             using (var f = LeonidaArt.Ui(13f, true))
@@ -306,7 +308,7 @@ namespace VIctoryLauncher
         string[][] LeoRows()
         {
             string engine = UseMandy ? T("mandy · notre version", "mandy · our build") + (EngineExe == null ? T(" · à installer", " · to install") : "")
-                : UseVamd ? "victory-amd · eikkapine" : "Standard · edupode";
+                : UseVamd ? VamdLabel + " · eikkapine" : "Standard · edupode";
             var folder = new[] { T("Dossier du jeu", "Game folder"), gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : T("à choisir", "choose it"), "1", "folder" };
             var eng = new[] { T("Moteur", "Engine"), engine, "1", "engine" };
             if (UseVamd)
@@ -336,6 +338,7 @@ namespace VIctoryLauncher
         {
             var list = new List<string[]> { new[] { T("ENTRÉE", "ENTER"), T("JOUER", "PLAY") }, new[] { "P", T("TOUT PRÉPARER", "PREPARE ALL") } };
             if (UseMandy) list.Add(new[] { "M", T("METTRE À JOUR MANDY", "UPDATE MANDY") });
+            if (UseVamd) list.Add(new[] { "M", File.Exists(Path.Combine(root, "jaxe", "jaxe.exe")) ? T("METTRE À JOUR JAXE", "UPDATE JAXE") : T("PASSER À JAXE", "GET JAXE") });
             list.Add(new[] { "C", T("CACHES", "CACHES") });
             list.Add(new[] { T("ÉCHAP", "ESC"), T("QUITTER", "QUIT") });
             return list.ToArray();
@@ -382,7 +385,7 @@ namespace VIctoryLauncher
             var hint = k >= 0 && k < LeoHintList().Length ? LeoHintList()[k][0] : null;
             if (hint == T("ENTRÉE", "ENTER")) LeoKey(Keys.Enter);
             else if (hint == "P") PrepareEngine();
-            else if (hint == "M") LeoUpdateMandy();
+            else if (hint == "M") { if (UseVamd) InstallJaxe(); else LeoUpdateMandy(); }
             else if (hint == "C") CleanCaches();
             else if (hint == T("ÉCHAP", "ESC")) Close();
             else if (leoThemeRect.Contains(p))
@@ -463,12 +466,12 @@ namespace VIctoryLauncher
                 }
                 // JOUER : l'état vient de l'ancien bouton (prêt, en cours, à compiler...).
                 leoPlayRect = new Rectangle(40, top + headH + 6 * rowH, listW, playH);
-                bool install = UseMandy && EngineExe == null;
+                bool install = (UseMandy || UseVamd) && EngineExe == null;
                 bool ready = playButton.Enabled || install;
                 using (var b = new LinearGradientBrush(leoPlayRect, ready ? LeonidaArt.Orange : Color.FromArgb(70, 70, 78), ready ? LeonidaArt.Rose : Color.FromArgb(50, 50, 58), 0f))
                     g.FillRectangle(b, leoPlayRect);
                 if (leoHot == 100 && ready) using (var b = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillRectangle(b, leoPlayRect);
-                string label = install ? T("INSTALLER MANDY", "INSTALL MANDY") : (playButton.Text ?? "").Replace("→", "").Trim().ToUpperInvariant();
+                string label = install ? (UseVamd ? T("INSTALLER JAXE", "INSTALL JAXE") : T("INSTALLER MANDY", "INSTALL MANDY")) : (playButton.Text ?? "").Replace("→", "").Trim().ToUpperInvariant();
                 using (var f = LeonidaArt.Titre(22f)) LeonidaArt.Txt(g, label, f, Color.White, leoPlayRect.X + 22, leoPlayRect.Y + 14);
                 if (ready) LeonidaArt.Txt(g, T("ENTRÉE ▶", "ENTER ▶"), small, Color.White, leoPlayRect.X, leoPlayRect.Y + 25, leoPlayRect.Width - 22, true);
 
@@ -489,7 +492,7 @@ namespace VIctoryLauncher
                         ? T("DLSS choisi, mais les fichiers NVIDIA manquent : lance une fois d3d12\\Get-NVIDIA-DLSS.cmd dans le dossier de mandy (environ 70 Mo), sinon l'image est simplement étirée.",
                             "DLSS is chosen but NVIDIA's files are missing: run d3d12\\Get-NVIDIA-DLSS.cmd once in mandy's folder (about 70 MB), else the picture is just stretched.")
                         : T("mandy de ProjectLeonida, avec DLSS ou FSR 3 selon ta carte (", "mandy by ProjectLeonida, with DLSS or FSR 3 depending on your card (") + gpuName + T("). P prépare tout sans jouer, M le met à jour.", "). P prepares everything without playing, M updates it."))
-                    : UseVamd ? T("victory-amd d'eikkapine (v", "victory-amd by eikkapine (v") + VamdVersion + T(") : le fork de VIctory réglé pour les Radeon RDNA2/3/4, FSR 3/4 et génération d'images FSR 3. Ses shaders sont préparés avant chaque lancement.",
+                    : UseVamd ? VamdLabel + T(" d'eikkapine (v", " by eikkapine (v") + VamdVersion + T(") : le fork de VIctory réglé pour les Radeon RDNA2/3/4, FSR 3/4 et génération d'images FSR 3. Ses shaders sont préparés avant chaque lancement.",
                                                                                      "): the VIctory fork tuned for Radeon RDNA2/3/4, FSR 3/4 and FSR 3 frame generation. Its shaders are prepared before each start.")
                     : T("Le moteur standard d'edupode, celui de Julia's Launcher.", "edupode's standard engine, the one of Julia's Launcher.");
                 using (var f = LeonidaArt.Ui(11f))

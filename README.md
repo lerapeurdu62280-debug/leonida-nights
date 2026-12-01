@@ -43,7 +43,7 @@ Les moteurs qui font tourner Leonida sur PC avancent vite, mais chacun arrive av
 | | |
 |---|---|
 | 🎮 **Une interface façon menu de jeu** | Grand titre, fond personnalisable, réglages en lignes `‹ valeur ›`, tout au clavier ou à la manette. |
-| 🔀 **Trois moteurs, un bouton** | mandy, victory-amd ou edupode : on change de moteur sans toucher à un script. |
+| 🔀 **Trois moteurs, un bouton** | mandy, jaxe (ex victory-amd) ou edupode : on change de moteur sans toucher à un script. |
 | 🛠️ **Mise à jour de mandy intégrée** | La touche <kbd>M</kbd> récupère mandy, y ajoute nos correctifs, compile et installe, en gardant l'ancienne version de côté. |
 | 🔒 **Aucune mise à jour forcée** | Le lanceur ne se remplace jamais tout seul depuis Internet : il se recompile depuis ses sources. |
 | 🇫🇷 **En français** | Interface, messages et documentation. |
@@ -55,7 +55,7 @@ Les moteurs qui font tourner Leonida sur PC avancent vite, mais chacun arrive av
 | Moteur | Auteur | Points forts | Limites connues |
 |---|---|---|---|
 | **mandy** | [ProjectLeonida/mandy](https://github.com/ProjectLeonida/mandy) | Meilleure image : textures nettes, éclairage cohérent jour comme nuit. Le plus actif. AMD **et NVIDIA** (DLSS). | Limité par le processeur sur les configurations moyennes. |
-| **victory-amd** | [eikkapine/victory-amd](https://github.com/eikkapine/victory-amd) | Fork de VIctory pour Radeon (**AMD uniquement**). FSR 3 et génération d'images : environ deux fois plus d'images affichées. | Sur les cartes 8 Go, la mémoire vidéo sature et les textures restent floues. Intérieurs sombres. |
+| **jaxe** (ex victory-amd) | [eikkapine/jaxe](https://github.com/eikkapine/jaxe) | Fork de VIctory pour Radeon (**AMD uniquement**). FSR 3 et génération d'images : environ deux fois plus d'images affichées. | Sur les cartes 8 Go, la mémoire vidéo sature et les textures restent floues. Intérieurs sombres. |
 | **edupode** | [edupode/cold-project-vi](https://github.com/edupode/cold-project-vi) | Le moteur d'origine du launcher de Julia. | Moins suivi dans ce lanceur. |
 
 **Notre conseil :** mandy pour profiter de l'image, victory-amd si la fluidité passe avant tout et que votre carte a plus de 8 Go.
@@ -125,7 +125,7 @@ La génération d'images DLSS n'existe que sur les RTX 40 et 50 : sur une RTX 30
 
 **Pour compiler le lanceur vous-même :** `launcher\build-launcher.cmd` (le compilateur C# de Windows suffit).
 
-**victory-amd** : son dossier `victory-amd` doit être à côté de l'exe (ex. `C:\Games\VI\victory-amd`).
+**jaxe** (le nouveau nom de victory-amd depuis le 01/12/2026) : rien à installer à la main. Choisissez-le puis Entrée (**INSTALLER JAXE**), ou **M** pour passer de victory-amd à jaxe ou le mettre à jour. Le lanceur télécharge la dernière release d'eikkapine, vérifie son SHA-256 et l'installe dans `C:\Games\VI\jaxe` en reprenant vos réglages et sauvegardes de victory-amd. Un ancien dossier `victory-amd` à côté de l'exe marche toujours.
 
 ---
 
@@ -235,12 +235,12 @@ Leonida Nights est une **version modifiée** du launcher de Julia, créé par **
 |---|---|
 | `Leonida.cs`, `LeonidaShell.cs`, `Widgets.cs` | Thème « Leonida » : fenêtre façon menu de jeu, logo, textes nets |
 | `Mandy.cs` | Moteur mandy |
-| `VictoryAmd.cs` | Moteur victory-amd |
+| `VictoryAmd.cs` | Moteur jaxe / victory-amd, et son installation depuis GitHub |
 | `Hardware.cs`, `Setup.cs`, `VIctoryLauncher.cs` | Choix du moteur, retrait de Belobug (dépôt disparu) |
 | `Updater.cs` | Mises à jour automatiques coupées |
 | `Mettre-a-jour-mandy.ps1` | Mise à jour de mandy avec nos correctifs |
 
-**Merci aussi** aux équipes de [mandy](https://github.com/ProjectLeonida/mandy) et de [victory-amd](https://github.com/eikkapine/victory-amd), dont les moteurs font tout le travail.
+**Merci aussi** aux équipes de [mandy](https://github.com/ProjectLeonida/mandy) et de [jaxe, ex victory-amd](https://github.com/eikkapine/jaxe), dont les moteurs font tout le travail.
 
 ---
 

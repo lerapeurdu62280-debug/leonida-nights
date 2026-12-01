@@ -40,7 +40,7 @@ namespace VIctoryLauncher
             }
             // (gameProc is set to null by another thread when the game ends: read once.)
             var gp = gameProc;
-            foreach (var p in Process.GetProcessesByName("victory"))
+            foreach (var p in Process.GetProcessesByName(UseVamd ? VamdExeName : "victory"))
             {
                 try
                 {
@@ -213,7 +213,7 @@ namespace VIctoryLauncher
         {
             var ids = new List<int>();
             var gp = gameProc; var aw = afterWarm;
-            foreach (var p in Process.GetProcessesByName("victory"))
+            foreach (var p in Process.GetProcessesByName(UseVamd ? VamdExeName : "victory"))
             {
                 try
                 {

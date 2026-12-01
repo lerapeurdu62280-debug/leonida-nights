@@ -25,7 +25,7 @@ namespace VIctoryLauncher
             get
             {
                 if (UseMandy) { var s = Path.Combine(MandyDir, "scripts", "play-d3d12.ps1"); return File.Exists(s) ? s : null; }
-                if (UseVamd) { var v = Path.Combine(VamdDir, "victory.exe"); return File.Exists(v) ? v : null; }
+                if (UseVamd) { var v = Path.Combine(VamdDir, VamdExeName + ".exe"); return File.Exists(v) ? v : null; }
                 return VictoryExe;
             }
         }
@@ -121,7 +121,7 @@ namespace VIctoryLauncher
             var caches = new List<Tuple<string, string, bool>>
             {
                 Tuple.Create("mandy", mandyNow, !UseMandy),
-                Tuple.Create("victory-amd", Path.Combine(VamdDir, "cache"), !UseVamd),
+                Tuple.Create(VamdLabel, Path.Combine(VamdDir, "cache"), !UseVamd),
                 Tuple.Create("edupode", cacheDir, UseMandy || UseVamd),
                 Tuple.Create(T("pilote AMD (pipelines compilés)", "AMD driver (compiled pipelines)"), Path.Combine(local, @"AMD\DxcCache"), false),
                 Tuple.Create(T("pilote NVIDIA (pipelines compilés)", "NVIDIA driver (compiled pipelines)"), Path.Combine(local, @"NVIDIA\DXCache"), false),
@@ -177,7 +177,7 @@ namespace VIctoryLauncher
             bool mandy = UseMandy;
             if (mandy) DropOldMandyCaches();
             var log = Path.Combine(dataRoot, "logs", "prepare-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
-            Log(T("Préparation de ", "Preparing ") + (mandy ? "mandy" : "victory-amd") + T(" : quelques secondes si tout est prêt, plusieurs minutes après une mise à jour. Log : ", ": seconds when all is ready, minutes after an update. Log: ") + log);
+            Log(T("Préparation de ", "Preparing ") + (mandy ? "mandy" : VamdLabel) + T(" : quelques secondes si tout est prêt, plusieurs minutes après une mise à jour. Log : ", ": seconds when all is ready, minutes after an update. Log: ") + log);
             Busy(true);
             new System.Threading.Thread(() => {
                 try
@@ -186,10 +186,10 @@ namespace VIctoryLauncher
                     else
                     {
                         VamdSet("GameDir", dir);
-                        var p = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(VamdDir, "VIctory.ps1") + "\" -Warm")
+                        var p = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(VamdDir, VamdJaxe ? "jaxe.ps1" : "VIctory.ps1") + "\" -Warm")
                             { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = VamdDir });
                         p.WaitForExit();
-                        Log(p.ExitCode == 0 ? T("victory-amd est prêt : appuie sur Entrée pour jouer.", "victory-amd is ready: press Enter to play.") : T("La préparation de victory-amd s'est arrêtée (code ", "victory-amd's preparation stopped (code ") + p.ExitCode + T(") : voir ", "): see ") + Path.Combine(VamdDir, "logs"));
+                        Log(p.ExitCode == 0 ? VamdLabel + T(" est prêt : appuie sur Entrée pour jouer.", " is ready: press Enter to play.") : T("La préparation de ", "") + VamdLabel + T(" s'est arrêtée (code ", "'s preparation stopped (code ") + p.ExitCode + T(") : voir ", "): see ") + Path.Combine(VamdDir, "logs"));
                     }
                 }
                 catch (Exception ex) { Log(T("Préparation : ", "Preparation: ") + ex.Message); }

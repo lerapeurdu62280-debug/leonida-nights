@@ -47,7 +47,7 @@ namespace VIctoryLauncher
 
         bool UseAmdEngine { get { return EngineChoice == "amd"; } }
 
-        string EngineName { get { return UseMandy ? "mandy · notre version" : UseVamd ? "victory-amd · eikkapine" : "edupode"; } }
+        string EngineName { get { return UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel + " · eikkapine" : "edupode"; } }
 
         // The graphics cards Windows lists (names only).
         void DetectCards()

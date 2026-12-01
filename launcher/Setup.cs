@@ -1054,7 +1054,8 @@ namespace VIctoryLauncher
             // with only the executable showed 12 as "ready", 27/11/2026). Counted folder by folder: one walk of
             // the whole tree ended at the first entry the game or the warm-up was writing or renaming, and the
             // step showed "not prepared" (and Fix it) on PCs with 25,000+ shaders.
-            return CountUpTo(Path.Combine(ActiveCacheDir, "shaders"), 1000) >= 1000;
+            // Leonida Nights : le cache du moteur choisi (mandy, jaxe/victory-amd ou edupode), pas toujours celui d'edupode.
+            return CountUpTo(Path.Combine(EngineCacheDir, "shaders"), 1000) >= 1000;
         }
 
         static int CountUpTo(string dir, int most)

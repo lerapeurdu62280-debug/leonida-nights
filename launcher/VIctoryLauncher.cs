@@ -1734,13 +1734,13 @@ namespace VIctoryLauncher
                 : state == GameState.Stuck ? L("Close and play  →", "Fechar e jogar  →", "Fermer et jouer  →")
                 : setupBusy ? L("Setup is working...", "O Preparar esta a trabalhar...", "La préparation travaille...")
                 : !game ? L("Choose the game first", "Escolhe o jogo primeiro", "Choisis le jeu d'abord")
-                : exe == null ? (UseMandy ? T("Installer mandy", "Install mandy") : UseVamd ? T("Installe victory-amd d'abord", "Install victory-amd first") : L("Build VIctory first", "Compila o VIctory primeiro", "Compile VIctory d'abord"))
+                : exe == null ? (UseMandy ? T("Installer mandy", "Install mandy") : UseVamd ? T("Installe jaxe d'abord", "Install jaxe first") : L("Build VIctory first", "Compila o VIctory primeiro", "Compile VIctory d'abord"))
                 : L("Play  →", "Jogar  →", "Jouer  →");
             closeButton.Visible = state != GameState.None;
             closeButton.Text = state == GameState.Stuck ? L("Close stuck game", "Fechar jogo preso") : L("Close game", "Fechar o jogo");
             if (tips == null) tips = new ToolTip();
             string why = ready ? "" : !game ? L("Choose the game folder first (Auto-detect).", "Escolhe primeiro a pasta do jogo (Detetar).")
-                : exe == null ? (UseMandy ? T("mandy n'est pas installé : appuie sur Entrée pour l'installer.", "mandy is not installed: press Enter to install it.") : UseVamd ? T("victory-amd introuvable : son dossier doit être à côté du lanceur.", "victory-amd not found: its folder must be beside the launcher.") : L("Build VIctory first (Setup).", "Compila o VIctory primeiro (Preparar)."))
+                : exe == null ? (UseMandy ? T("mandy n'est pas installé : appuie sur Entrée pour l'installer.", "mandy is not installed: press Enter to install it.") : UseVamd ? T("jaxe (ex victory-amd) introuvable : son dossier « jaxe » ou « victory-amd » doit être à côté du lanceur.", "jaxe (formerly victory-amd) not found: its 'jaxe' or 'victory-amd' folder must be beside the launcher.") : L("Build VIctory first (Setup).", "Compila o VIctory primeiro (Preparar)."))
                 : state == GameState.Running ? L("The game is already running ('Close game' ends it).", "O jogo ja esta a correr ('Fechar o jogo' termina-o).")
                 : L("Wait for the current task to finish.", "Espera que a tarefa atual acabe.");
             tips.SetToolTip(playButton, state == GameState.Stuck ? L("A VIctory session stopped answering: PLAY closes it and starts again.", "Uma sessao do VIctory deixou de responder: JOGAR fecha-a e arranca de novo.") : why);
@@ -1855,7 +1855,7 @@ namespace VIctoryLauncher
             var fgText = FrameGenChip();
             foreach (var pre in new[] { "Frame gen ", "Geracao de frames " }) if (fgText.StartsWith(pre)) fgText = fgText.Substring(pre.Length);
             fact(L("Frame generation", "Geracao de frames", "Génération d'images"), fgText, Theme.Muted);
-            fact(L("Engine", "Motor", "Moteur"), UseMandy ? "mandy · notre version" : UseVamd ? "victory-amd" : L("Standard", "Padrao", "Standard"), UseVamd || UseMandy ? Theme.Cyan : Theme.Muted);
+            fact(L("Engine", "Motor", "Moteur"), UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel : L("Standard", "Padrao", "Standard"), UseVamd || UseMandy ? Theme.Cyan : Theme.Muted);
             var fg = smoothBox as OptionCard;
             if (fg != null) { fg.Text = FgTitle(); fg.Line = FrameGenLine(); fg.Enabled = FrameGenAvailable; fg.Invalidate(); }
             banner.FactLabels = labels.ToArray();
@@ -2553,7 +2553,7 @@ namespace VIctoryLauncher
             {
                 if (state != GameState.None)
                 {
-                    Log((UseMandy ? "mandy" : "victory-amd") + T(" tourne déjà (jeu ou préparation des shaders, parfois plusieurs minutes sans fenêtre) : attends ou ferme-le d'abord.", " is already running (game, or shader preparation that can take minutes with no window): wait or close it first."));
+                    Log((UseMandy ? "mandy" : VamdLabel) + T(" tourne déjà (jeu ou préparation des shaders, parfois plusieurs minutes sans fenêtre) : attends ou ferme-le d'abord.", " is already running (game, or shader preparation that can take minutes with no window): wait or close it first."));
                     return;
                 }
                 if (exeProblem != null) { MessageBox.Show(this, exeProblem, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
@@ -2561,7 +2561,7 @@ namespace VIctoryLauncher
                 var dir = gameBox.Text.Trim();
                 bool mandy = UseMandy;
                 BackupSavesBeforePlay(); // la copie de sécurité des sauvegardes de CE moteur
-                Log(T("Démarrage de ", "Starting ") + (mandy ? "mandy" : "victory-amd") + (mandy ? T(" : la première fois après une mise à jour, les shaders se préparent quelques minutes sans fenêtre.", ": the first time after an update, shaders are prepared for a few minutes with no window.") : ".") + " Log : " + elog);
+                Log(T("Démarrage de ", "Starting ") + (mandy ? "mandy" : VamdLabel) + (mandy ? T(" : la première fois après une mise à jour, les shaders se préparent quelques minutes sans fenêtre.", ": the first time after an update, shaders are prepared for a few minutes with no window.") : ".") + " Log : " + elog);
                 Busy(true);
                 new Thread(() => {
                     try { if (mandy) PlayMandy(dir, elog); else PlayVamd(dir, elog); }
