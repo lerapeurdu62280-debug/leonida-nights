@@ -213,7 +213,8 @@ namespace VIctoryLauncher
             // DLSS : rien à passer, mandy le prend tout seul en Series S quand les fichiers NVIDIA sont là.
             // FSR ou aucun sur une NVIDIA : -NoDlss, sinon DLSS passerait devant (sur AMD il n'est jamais là).
             var flags = MandySeriesS ? " -SeriesS" : "";
-            if (hasNvidia && MandyFsr != "dlss") flags += " -NoDlss";
+            if (hasNvidia && !MandyDlss) flags += " -NoDlss";
+            else if (MandyDlss && MandyFsr != "dlss") flags += " -Dlss " + MandyFsr.Substring(5); // balanced, performance, ultra
             if (MandyFg == "fsr") flags += " -FsrFrameGen";
             else if (MandyFg == "dlss") flags += " -FrameGen 2";
             else if (hasNvidia) flags += " -NoFrameGen"; // sinon mandy l'allume seul sur RTX 40/50

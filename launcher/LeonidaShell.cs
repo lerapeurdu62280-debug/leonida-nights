@@ -169,8 +169,23 @@ namespace VIctoryLauncher
 
         // Les réglages du moteur mandy (launcher.ini), lus par PlayMandy.
         // Upscaler de mandy : "dlss" (cartes RTX, par défaut chez elles), "3.1" (FSR, toutes les cartes) ou "off".
-        string MandyFsr { get { var v = ReadSetting("mandy_fsr"); return v == "off" || v == "3.1" || (v == "dlss" && anyRtx) ? v : anyRtx ? "dlss" : "3.1"; } }
-        string[] MandyUpscalers { get { return anyRtx ? new[] { "dlss", "3.1", "off" } : new[] { "3.1", "off" }; } }
+        // DLSS a quatre modes (-Dlss de mandy) : « dlss » = qualité (Series S rend déjà aux 2/3), puis équilibré (0,6),
+        // performance (la moitié des lignes) et ultra performance (le tiers) quand c'est la carte qui freine (RTX 3050, 12 fps).
+        static readonly string[] DlssModes = { "dlss", "dlss-balanced", "dlss-performance", "dlss-ultra" };
+        bool MandyDlss { get { return MandyFsr.StartsWith("dlss"); } }
+        string MandyFsr { get { var v = ReadSetting("mandy_fsr"); return v == "off" || v == "3.1" || (Array.IndexOf(DlssModes, v) >= 0 && anyRtx) ? v : anyRtx ? "dlss" : "3.1"; } }
+        string[] MandyUpscalers { get { return anyRtx ? new[] { "dlss", "dlss-balanced", "dlss-performance", "dlss-ultra", "3.1", "off" } : new[] { "3.1", "off" }; } }
+        string MandyUpscalerLabel
+        {
+            get
+            {
+                if (MandyFsr == "off") return T("Aucun", "Off");
+                if (!MandyDlss) return "FSR 3.1";
+                if (!DlssFilesThere) return T("DLSS · fichiers manquants", "DLSS · files missing");
+                return MandyFsr == "dlss-balanced" ? T("DLSS · équilibré", "DLSS · balanced") : MandyFsr == "dlss-performance" ? T("DLSS · performance", "DLSS · performance")
+                     : MandyFsr == "dlss-ultra" ? T("DLSS · ultra perf.", "DLSS · ultra perf.") : T("DLSS · qualité", "DLSS · quality");
+            }
+        }
         // Génération d'images de mandy : "fsr" (FSR 3, toutes les cartes), "dlss" (RTX 40 et 50 seulement) ou "off".
         bool DlssFrameGenOk { get { return anyRtx && !olderRtx; } }
         string MandyFg { get { var v = ReadSetting("mandy_fg"); return v == "fsr" || (v == "dlss" && DlssFrameGenOk) ? v : "off"; } }
@@ -329,7 +344,7 @@ namespace VIctoryLauncher
             return new[] {
                 eng,
                 new[] { T("Génération d'images", "Frame generation"), MandyFg == "fsr" ? "FSR 3 · x2" : MandyFg == "dlss" ? "DLSS · x2" : T("Aucune", "Off"), "1", "framegen" },
-                new[] { "Upscaler", MandyFsr == "off" ? T("Aucun", "Off") : MandyFsr == "dlss" ? (DlssFilesThere ? "DLSS" : T("DLSS · fichiers manquants", "DLSS · files missing")) : "FSR 3.1", "1", "upscaler" },
+                new[] { "Upscaler", MandyUpscalerLabel, "1", "upscaler" },
                 new[] { T("Console simulée", "Console profile"), MandySeriesS ? "Series S" : "Series X", "1", "console" },
                 new[] { T("Images d'avance", "Frames ahead"), MandyFrames == "0" ? T("0 · moins de latence", "0 · lowest latency") : MandyFrames, "1", "frames" },
                 folder,
@@ -495,7 +510,7 @@ namespace VIctoryLauncher
                     ? (EngineExe == null
                         ? T("mandy n'est pas encore installé. Appuie sur Entrée : Leonida Nights installe tout (Rust, outils Microsoft, mandy, DLSS ou FSR 3), compile et prépare les shaders. De 30 min à 1 h la 1re fois.",
                             "mandy is not installed yet. Press Enter: Leonida Nights installs everything (Rust, Microsoft build tools, mandy, DLSS or FSR 3), builds it and prepares the shaders. 30 min to 1 h the first time.")
-                        : MandyFsr == "dlss" && !DlssFilesThere
+                        : MandyDlss && !DlssFilesThere
                         ? T("DLSS choisi, mais les fichiers NVIDIA manquent : lance une fois d3d12\\Get-NVIDIA-DLSS.cmd dans le dossier de mandy (environ 70 Mo), sinon l'image est simplement étirée.",
                             "DLSS is chosen but NVIDIA's files are missing: run d3d12\\Get-NVIDIA-DLSS.cmd once in mandy's folder (about 70 MB), else the picture is just stretched.")
                         : T("mandy de ProjectLeonida, avec DLSS ou FSR 3 selon ta carte (", "mandy by ProjectLeonida, with DLSS or FSR 3 depending on your card (") + gpuName + T("). P prépare tout sans jouer, M le met à jour.", "). P prepares everything without playing, M updates it."))
