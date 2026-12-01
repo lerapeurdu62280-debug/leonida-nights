@@ -420,7 +420,7 @@ namespace VIctoryLauncher
         {
             var m = new ContextMenuStrip();
             m.Items.Add(T("Signaler un problème (journaux + matériel)", "Report a problem (logs + hardware)"), null, (s, e) => { if (AutoReportOk) ReportProblemNow(); else ReportToGithub(); });
-            m.Items.Add(T("Envoyer mon matériel seulement", "Send my hardware only"), null, (s, e) => { if (AutoReportOk) SendReport("hardware", "", true, true); else ReportHardware(); });
+            m.Items.Add(T("Envoyer mon matériel (avec mes derniers journaux de jeu)", "Send my hardware (with my latest game logs)"), null, (s, e) => { if (AutoReportOk) SendReport("hardware", "", true, true); else ReportHardware(); });
             m.Show(Cursor.Position);
         }
 

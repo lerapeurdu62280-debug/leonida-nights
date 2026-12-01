@@ -1,5 +1,5 @@
 // Leonida Nights : l'envoi automatique des rapports, avec l'accord du joueur (demandé une fois, gardé dans
-// launcher.ini : report_auto=1 ou 0). Le lanceur poste un JSON au relais (relay/worker.js sur Cloudflare), qui
+// launcher.ini : report_auto2=1 ou 0 ; « 2 » : l'accord qui annonce les journaux de jeu, redemandé à tous). Le lanceur poste un JSON au relais (relay/worker.js sur Cloudflare), qui
 // seul a la clé GitHub et crée l'issue sur notre dépôt. Envoyés tout seuls : le matériel une fois, et un rapport
 // quand le moteur s'arrête avec une erreur. Le nom d'utilisateur Windows est retiré de tout (Scrub).
 using System;
@@ -19,16 +19,16 @@ namespace VIctoryLauncher
     {
         const string RelayUrl = "https://leonida-nights-relay.lerapeurdu62280.workers.dev/report";
 
-        bool AutoReportOk { get { return ReadSetting("report_auto") == "1"; } }
+        bool AutoReportOk { get { return ReadSetting("report_auto2") == "1"; } }
 
         void AskAutoReportOnce()
         {
-            if (!string.IsNullOrEmpty(ReadSetting("report_auto"))) return;
+            if (!string.IsNullOrEmpty(ReadSetting("report_auto2"))) return;
             var r = MessageBox.Show(this,
-                T("Aider à améliorer Leonida Nights ?\r\n\r\nSi tu acceptes, le lanceur envoie tout seul sur notre GitHub (page publique) :\r\n\r\n•  une fois, ta configuration : carte graphique, processeur, mémoire, Windows, disque, moteur et réglages ;\r\n•  quand un moteur s'arrête avec une erreur : ses derniers journaux.\r\n\r\nTon nom d'utilisateur Windows est retiré, aucun fichier du jeu ni sauvegarde n'est envoyé. Tu peux changer d'avis à tout moment avec R · Rapport.",
-                  "Help improve Leonida Nights?\r\n\r\nIf you accept, the launcher sends by itself to our GitHub (public page):\r\n\r\n•  once, your configuration: graphics card, CPU, memory, Windows, disk, engine and settings;\r\n•  when an engine stops with an error: its latest logs.\r\n\r\nYour Windows user name is removed, no game file or save is sent. You can change your mind at any time with R · Report."),
+                T("Aider à améliorer Leonida Nights ?\r\n\r\nSi tu acceptes, le lanceur envoie tout seul sur notre GitHub (page publique) :\r\n\r\n•  une fois, ta configuration (carte graphique, processeur, mémoire, Windows, disque, moteur et réglages) avec tes derniers journaux de jeu ;\r\n•  quand un moteur s'arrête avec une erreur : ses derniers journaux.\r\n\r\nTon nom d'utilisateur Windows est retiré, aucun fichier du jeu ni sauvegarde n'est envoyé. Tu peux changer d'avis à tout moment avec R · Rapport.",
+                  "Help improve Leonida Nights?\r\n\r\nIf you accept, the launcher sends by itself to our GitHub (public page):\r\n\r\n•  once, your configuration (graphics card, CPU, memory, Windows, disk, engine and settings) with your latest game logs;\r\n•  when an engine stops with an error: its latest logs.\r\n\r\nYour Windows user name is removed, no game file or save is sent. You can change your mind at any time with R · Report."),
                 T("Rapports automatiques", "Automatic reports"), MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            WriteSetting("report_auto", r == DialogResult.Yes ? "1" : "0");
+            WriteSetting("report_auto2", r == DialogResult.Yes ? "1" : "0");
             SaveSettings();
             if (r == DialogResult.Yes) SendReport("hardware", "", true, false);
         }
