@@ -1,41 +1,186 @@
-# Leonida Nights
+<p align="center">
+  <img src="docs/banniere.svg" alt="Leonida Nights" width="100%">
+</p>
 
-Un lanceur Windows pour Leonida, avec un habillage façon menu de jeu et trois moteurs au choix :
+<p align="center">
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1a0b2e?style=for-the-badge&logo=windows&logoColor=white">
+  <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-ff4fa3?style=for-the-badge">
+  <img alt="Moteurs" src="https://img.shields.io/badge/moteurs-mandy%20%C2%B7%20victory--amd%20%C2%B7%20edupode-5b2dff?style=for-the-badge">
+  <img alt="Testé sur RX 6600" src="https://img.shields.io/badge/test%C3%A9%20sur-RX%206600%208%20Go-ffb347?style=for-the-badge&logo=amd&logoColor=white">
+</p>
 
-- **mandy** ([ProjectLeonida/mandy](https://github.com/ProjectLeonida/mandy)) — la meilleure image ;
-- **victory-amd** ([eikkapine/victory-amd](https://github.com/eikkapine/victory-amd)) — le fork de VIctory pour cartes Radeon ;
-- **edupode** — le moteur d'origine du launcher de Julia.
-
-Raccourcis : `Entrée` jouer, `P` paramètres, `M` mettre à jour mandy, `Échap` retour.
-
-## D'où vient ce code
-
-Leonida Nights est une **version modifiée** du launcher de Julia, par **edupode** :
-[edupode/cold-project-vi](https://github.com/edupode/cold-project-vi), dossier `launcher/`,
-au commit `8439c60c0332bcebfee0044a41fa5837e6e6c01f` (version 0.3.56). Merci à lui.
-
-Ce qui a changé par rapport à l'original :
-
-- nouveau thème « Leonida » (fenêtre façon menu de jeu, logo, textes nets) : `Leonida.cs`, `LeonidaShell.cs`, `Widgets.cs` ;
-- moteurs **mandy** (`Mandy.cs`) et **victory-amd** (`VictoryAmd.cs`) ajoutés ;
-- moteur Belobug retiré (son dépôt n'existe plus) ;
-- mises à jour automatiques depuis GitHub coupées : le lanceur se recompile depuis ses sources ;
-- script `Mettre-a-jour-mandy.ps1` : récupère mandy, y applique nos correctifs, le compile et l'installe.
-
-## Compiler
-
-Windows avec .NET Framework 4 (le compilateur `csc.exe` est fourni avec Windows) :
-
-```
-launcher\build-launcher.cmd
-```
-
-Image de fond : placez votre propre capture du jeu dans `Notre lanceur\fond.png` (aucune n'est fournie).
-
-## Licence
-
-GPL-3.0, comme l'original (voir `LICENSE`). Ce projet n'est ni affilié à Rockstar Games ni approuvé par eux.
+<p align="center">
+  <b>Un seul lanceur, trois moteurs, une interface pensée comme un menu de jeu.</b><br>
+  On choisit son moteur, on règle l'image, on appuie sur <kbd>Entrée</kbd>. C'est tout.
+</p>
 
 ---
 
-EI S.O.S INFO LUDO
+## Sommaire
+
+- [Pourquoi Leonida Nights](#pourquoi-leonida-nights)
+- [Les trois moteurs](#les-trois-moteurs)
+- [Nos mesures](#nos-mesures)
+- [Installation](#installation)
+- [Utilisation](#utilisation)
+- [Mettre à jour mandy](#mettre-à-jour-mandy)
+- [Dépannage](#dépannage)
+- [D'où vient ce code](#doù-vient-ce-code)
+- [Licence](#licence)
+
+---
+
+## Pourquoi Leonida Nights
+
+Les moteurs qui font tourner Leonida sur PC avancent vite, mais chacun arrive avec son propre lanceur, ses scripts et ses réglages cachés dans des variables d'environnement. Leonida Nights les rassemble :
+
+| | |
+|---|---|
+| 🎮 **Une interface façon menu de jeu** | Grand titre, fond personnalisable, réglages en lignes `‹ valeur ›`, tout au clavier ou à la manette. |
+| 🔀 **Trois moteurs, un bouton** | mandy, victory-amd ou edupode : on change de moteur sans toucher à un script. |
+| 🛠️ **Mise à jour de mandy intégrée** | La touche <kbd>M</kbd> récupère mandy, y ajoute nos correctifs, compile et installe, en gardant l'ancienne version de côté. |
+| 🔒 **Aucune mise à jour forcée** | Le lanceur ne se remplace jamais tout seul depuis Internet : il se recompile depuis ses sources. |
+| 🇫🇷 **En français** | Interface, messages et documentation. |
+
+---
+
+## Les trois moteurs
+
+| Moteur | Auteur | Points forts | Limites connues |
+|---|---|---|---|
+| **mandy** | [ProjectLeonida/mandy](https://github.com/ProjectLeonida/mandy) | Meilleure image : textures nettes, éclairage cohérent jour comme nuit. Le plus actif. | Limité par le processeur sur les configurations moyennes. |
+| **victory-amd** | [eikkapine/victory-amd](https://github.com/eikkapine/victory-amd) | Fork de VIctory pour Radeon. FSR 3 et génération d'images : environ deux fois plus d'images affichées. | Sur les cartes 8 Go, la mémoire vidéo sature et les textures restent floues. Intérieurs sombres. |
+| **edupode** | [edupode/cold-project-vi](https://github.com/edupode/cold-project-vi) | Le moteur d'origine du launcher de Julia. | Moins suivi dans ce lanceur. |
+
+**Notre conseil :** mandy pour profiter de l'image, victory-amd si la fluidité passe avant tout et que votre carte a plus de 8 Go.
+
+---
+
+## Nos mesures
+
+Mesurées en jeu le 1er décembre 2026 sur **Ryzen 5 3600 · Radeon RX 6600 8 Go · 32 Go de RAM**, à partir des journaux des moteurs.
+
+| Configuration | Images par seconde | Images de plus de 100 ms | Image |
+|---|---|---|---|
+| mandy à jour (Series S, FSR 3.1) | **13,6** en moyenne | **8,2 %** | ✅ nette |
+| victory-amd, FSR 3 + génération d'images | ~14 réelles · ~28 affichées | 6 % | ⚠️ textures floues (mémoire vidéo saturée) |
+| victory-amd, FSR 3 seul | ~14 | 15 % | ⚠️ textures floues |
+
+Sur cette machine, c'est le **processeur** qui limite (près de 50 ms pour préparer chaque image), pas la carte graphique.
+
+---
+
+## Installation
+
+1. **Le jeu** doit être déjà installé (par exemple dans `G:\Jeux\leonida`).
+2. **Téléchargez** ce dépôt (`Code` → `Download ZIP`) ou clonez-le :
+   ```
+   git clone https://github.com/lerapeurdu62280-debug/leonida-nights.git
+   ```
+3. **Compilez** le lanceur. Aucun outil à installer : le compilateur C# fourni avec Windows (.NET Framework 4) suffit.
+   ```
+   launcher\build-launcher.cmd
+   ```
+   Le lanceur est créé dans `C:\Games\VI\Notre lanceur.exe` (modifiable avec la variable `OUT`).
+4. **Le fond d'écran (facultatif) :** placez votre propre capture du jeu dans `C:\Games\VI\Notre lanceur\fond.png`. Aucune image n'est fournie, pour respecter les droits du jeu.
+5. **Les moteurs :** installez mandy et/ou victory-amd en suivant leurs propres instructions. Leonida Nights les détecte et les lance.
+
+---
+
+## Utilisation
+
+| Touche | Action |
+|---|---|
+| <kbd>Entrée</kbd> | **Jouer** avec le moteur et les réglages affichés |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Choisir une ligne de réglage |
+| <kbd>←</kbd> <kbd>→</kbd> | Changer la valeur (`‹ valeur ›`) |
+| <kbd>P</kbd> | Paramètres complets |
+| <kbd>M</kbd> | Mettre à jour mandy |
+| <kbd>Échap</kbd> | Retour |
+
+**Réglages proposés selon le moteur :**
+
+- **mandy** : upscaler (FSR 3.1 ou aucun), console simulée (Series S ou Series X), images d'avance.
+- **victory-amd** : qualité, upscaler, console simulée, génération d'images. Les réglages avancés passent par la ligne `Extra=` de `victory.ini`.
+
+**Réglage conseillé pour victory-amd sur carte 8 Go**, qui éclaircit les ombres trop noires :
+
+```ini
+Upscaler=FSR 3
+FrameGen=FSR 3 FG
+Extra=VICTORY_PRESENT_PACE=1;VICTORY_AMBIENT=constant:0.35
+```
+
+---
+
+## Mettre à jour mandy
+
+La touche <kbd>M</kbd> (ou `Mettre-a-jour-mandy.cmd`) :
+
+1. récupère la dernière version de mandy ;
+2. y fusionne nos correctifs (conflits de documentation résolus automatiquement) ;
+3. compile `leonida.exe` ;
+4. l'installe, **en gardant l'ancien exe de côté** (`leonida.exe.avant-maj-AAAAMMJJ-HHMM`).
+
+Le journal de la dernière mise à jour se trouve dans `maj-mandy.log`.
+
+> ℹ️ Le script compile dans `G:\Depots\mandy-notre` : adaptez la variable `$wt` en haut de `Mettre-a-jour-mandy.ps1` à votre machine.
+
+---
+
+## Dépannage
+
+<details>
+<summary><b>J'appuie sur Entrée et rien ne s'affiche</b></summary>
+
+Après une mise à jour, mandy prépare d'abord ses shaders, **sans fenêtre**, pendant plusieurs minutes (environ 8 min sur un Ryzen 5 3600). **N'appuyez pas une deuxième fois sur Entrée** : chaque appui lance une préparation de plus et elles se gênent. Les lancements suivants sont immédiats.
+</details>
+
+<details>
+<summary><b>victory-amd : textures floues ou en gros pixels</b></summary>
+
+C'est la mémoire vidéo saturée sur les cartes 8 Go : le moteur charge les textures en version réduite et ne les remet jamais en pleine qualité. Aucun réglage ne corrige ce problème pour l'instant. Il est suivi chez victory-amd (issue #101). Préférez mandy sur ces cartes.
+</details>
+
+<details>
+<summary><b>victory-amd : intérieurs très sombres, rambardes noires</b></summary>
+
+Il manque au moteur une partie de la lumière indirecte. `VICTORY_AMBIENT=constant:0.35` dans la ligne `Extra=` aide nettement en extérieur. En dessous de 0,35, les ombres redeviennent noires.
+</details>
+
+<details>
+<summary><b>Le jeu tourne dans une fenêtre</b></summary>
+
+Essayez <kbd>Alt</kbd>+<kbd>Entrée</kbd>.
+</details>
+
+---
+
+## D'où vient ce code
+
+Leonida Nights est une **version modifiée** du launcher de Julia, créé par **edupode** :
+[edupode/cold-project-vi](https://github.com/edupode/cold-project-vi), dossier `launcher/`, version 0.3.56
+(commit `8439c60c0332bcebfee0044a41fa5837e6e6c01f`). Un grand merci à lui : tout le socle vient de son travail.
+
+**Nos modifications :**
+
+| Fichier | Changement |
+|---|---|
+| `Leonida.cs`, `LeonidaShell.cs`, `Widgets.cs` | Thème « Leonida » : fenêtre façon menu de jeu, logo, textes nets |
+| `Mandy.cs` | Moteur mandy |
+| `VictoryAmd.cs` | Moteur victory-amd |
+| `Hardware.cs`, `Setup.cs`, `VIctoryLauncher.cs` | Choix du moteur, retrait de Belobug (dépôt disparu) |
+| `Updater.cs` | Mises à jour automatiques coupées |
+| `Mettre-a-jour-mandy.ps1` | Mise à jour de mandy avec nos correctifs |
+
+**Merci aussi** aux équipes de [mandy](https://github.com/ProjectLeonida/mandy) et de [victory-amd](https://github.com/eikkapine/victory-amd), dont les moteurs font tout le travail.
+
+---
+
+## Licence
+
+Distribué sous **GPL-3.0**, comme le projet d'origine. Voir [`LICENSE`](LICENSE).
+
+Leonida Nights est un projet de fans, **ni affilié à Rockstar Games ni approuvé par eux**. Aucun fichier du jeu n'est inclus.
+
+<p align="center"><sub>EI S.O.S INFO LUDO</sub></p>
