@@ -468,7 +468,9 @@ namespace VIctoryLauncher
         static string Scrub(string text)
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var t = (text ?? "").Replace(home, "%USERPROFILE%");
+            // Les clés d'abord : masquer un nom avant pourrait couper une clé qui le contient et la laisser passer.
+            var t = System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", "<key>");
+            t = t.Replace(home, "%USERPROFILE%");
             // Other spellings of the profile path (C:/Users/<name>, a short name); a bare word is left
             // alone (the name may be part of other words).
             t = System.Text.RegularExpressions.Regex.Replace(t, @"(?i)([\\/]Users[\\/])[^\\/\r\n""']+", "$1<user>");
@@ -477,7 +479,7 @@ namespace VIctoryLauncher
             foreach (var who in new[] { Environment.UserName, Environment.MachineName })
                 if (!string.IsNullOrEmpty(who) && who.Length >= 3)
                     t = System.Text.RegularExpressions.Regex.Replace(t, System.Text.RegularExpressions.Regex.Escape(who), "<hidden>", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            return System.Text.RegularExpressions.Regex.Replace(t, @"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", "<key>");
+            return t;
         }
 
         // At most the last 20 MB of a log, scrubbed.
