@@ -68,7 +68,7 @@ namespace VIctoryLauncher
         {
             if (State() != GameState.None || busyNow || setupBusy)
             {
-                MessageBox.Show(this, L("Close the game and wait for the current task first.", "Fecha o jogo e espera pela tarefa atual primeiro.", "Ferme le jeu et attends la fin de la tâche en cours."), "Julia's Launcher");
+                MessageBox.Show(this, L("Close the game and wait for the current task first.", "Fecha o jogo e espera pela tarefa atual primeiro.", "Ferme le jeu et attends la fin de la tâche en cours."), "Leonida Nights");
                 return;
             }
             string target;
@@ -81,7 +81,7 @@ namespace VIctoryLauncher
             // The engine and its tools take plain paths only (accented ones broke the cache, 26/11/2026).
             if (!target.All(c => c < 128))
             {
-                MessageBox.Show(this, L("Pick a folder whose path has no accents or symbols, for example D:\\Games.", "Escolhe uma pasta cujo caminho nao tenha acentos nem simbolos, por exemplo D:\\Games.", "Choisis un dossier dont le chemin n'a ni accents ni symboles, par exemple D:\\Games."), "Julia's Launcher");
+                MessageBox.Show(this, L("Pick a folder whose path has no accents or symbols, for example D:\\Games.", "Escolhe uma pasta cujo caminho nao tenha acentos nem simbolos, por exemplo D:\\Games.", "Choisis un dossier dont le chemin n'a ni accents ni symboles, par exemple D:\\Games."), "Leonida Nights");
                 return;
             }
             var from = new[] {
@@ -92,16 +92,16 @@ namespace VIctoryLauncher
             long bytes = 0;
             foreach (var t in from) bytes += FolderBytes(t.Item1);
             long free = -1;
-            try { Directory.CreateDirectory(target); free = new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace; } catch (Exception e) { MessageBox.Show(this, e.Message, "Julia's Launcher"); return; }
+            try { Directory.CreateDirectory(target); free = new DriveInfo(Path.GetPathRoot(target)).AvailableFreeSpace; } catch (Exception e) { MessageBox.Show(this, e.Message, "Leonida Nights"); return; }
             if (free >= 0 && free < bytes + (2L << 30))
             {
-                MessageBox.Show(this, string.Format(L("That drive has {0:0.0} GB free; VIctory's files take {1:0.0} GB. Free some space or pick another drive.", "Esse disco tem {0:0.0} GB livres; os ficheiros do VIctory ocupam {1:0.0} GB. Liberta espaco ou escolhe outro disco.", "Ce disque a {0:0.0} Go libres ; les fichiers de VIctory font {1:0.0} Go. Libère de la place ou choisis un autre disque."), free / 1073741824.0, bytes / 1073741824.0), "Julia's Launcher");
+                MessageBox.Show(this, string.Format(L("That drive has {0:0.0} GB free; VIctory's files take {1:0.0} GB. Free some space or pick another drive.", "Esse disco tem {0:0.0} GB livres; os ficheiros do VIctory ocupam {1:0.0} GB. Liberta espaco ou escolhe outro disco.", "Ce disque a {0:0.0} Go libres ; les fichiers de VIctory font {1:0.0} Go. Libère de la place ou choisis un autre disque."), free / 1073741824.0, bytes / 1073741824.0), "Leonida Nights");
                 return;
             }
             if (MessageBox.Show(this, string.Format(L("Move VIctory's files ({0:0.0} GB: shader cache, game data and saves, AMD engine) to {1}?\r\n\r\nYour saves are copied first and removed from the old place only when the copy is complete.",
                                                        "Mover os ficheiros do VIctory ({0:0.0} GB: cache de shaders, dados e saves do jogo, motor AMD) para {1}?\r\n\r\nOs saves sao copiados primeiro e so saem do sitio antigo quando a copia estiver completa.",
                                                        "Déplacer les fichiers de VIctory ({0:0.0} Go : cache de shaders, données et sauvegardes du jeu, moteur AMD) vers {1} ?\r\n\r\nLes sauvegardes sont d'abord copiées et ne quittent l'ancien emplacement qu'une fois la copie terminée."), bytes / 1073741824.0, target),
-                "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             Busy(true);
             new Thread(() => {
                 bool ok = true;

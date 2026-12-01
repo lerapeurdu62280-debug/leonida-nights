@@ -121,7 +121,9 @@ La génération d'images DLSS n'existe que sur les RTX 40 et 50 : sur une RTX 30
 
 > ⚠️ mandy est un projet de fans en développement, non affilié à Rockstar Games. Il faut votre propre copie du jeu. Rien n'est garanti : le jeu peut planter.
 
-**R · Rapport :** *Signaler un problème* prépare un zip de vos journaux (lanceur et moteur choisi, sans votre nom d'utilisateur Windows) sur le Bureau et ouvre une issue remplie sur ce dépôt : glissez-y le zip puis *Create*. *Envoyer mon matériel seulement* ouvre une issue « matériel » avec votre configuration, sans fichier. Rien ne part sans votre clic.
+**R · Rapport :** au premier lancement, le lanceur demande une fois si vous acceptez les **rapports automatiques**. Si oui, il envoie tout seul sur ce dépôt, sans votre nom d'utilisateur Windows : votre configuration une fois, et les derniers journaux quand un moteur s'arrête avec une erreur. R permet aussi de signaler un problème ou d'envoyer son matériel à tout moment. Les envois passent par notre relais (`relay/`), qui seul détient la clé GitHub et limite les abus. Rien n'est jamais envoyé aux serveurs d'edupode.
+
+**S · Arrêter le jeu :** pendant une partie, copie les sauvegardes puis ferme le jeu normalement (forcé seulement s'il ne répond plus après 20 secondes). Pendant le jeu, les sauvegardes sont aussi copiées toutes les 5 minutes si elles ont changé (les 15 dernières copies sont gardées, par moteur).
 
 **Premier lancement :** tant que les shaders du moteur ne sont pas préparés, Entrée prévient d'abord (latence, saccades, parfois 1 fps pendant plusieurs minutes) et propose *Tout préparer*.
 

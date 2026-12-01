@@ -33,7 +33,7 @@ namespace VIctoryLauncher
             { ": built.", " : compilé." },
             { "\r\n\r\nApply it and play with Custom?", "\r\n\r\nL'appliquer et jouer en Personnalisé ?" },
             { "\r\n\r\nClose the game now?", "\r\n\r\nFermer le jeu maintenant ?" },
-            { "\r\n\r\nHelp > Send errors to Discord makes a package with it.", "\r\n\r\nAide > Envoyer les erreurs sur Discord en fait un paquet." },
+            { "\r\n\r\nR · Report sends it to us.", "\r\n\r\nR · Rapport nous l'envoie." },
             { "\r\n\r\nYes: play anyway.   No: open Setup to fix them.", "\r\n\r\nOui : jouer quand même.   Non : ouvrir Installation pour corriger." },
             { "\r\nNeeds an RTX 40 or 50 series card and driver 571.86 or newer.", "\r\nNécessite une carte RTX 40 ou 50 et le pilote 571.86 ou plus récent." },
             { "{0:N0} shaders cached", "{0:N0} shaders en cache" },

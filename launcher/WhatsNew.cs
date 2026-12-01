@@ -7,10 +7,10 @@ using System.Reflection;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Notre lanceur")]
-[assembly: AssemblyDescription("Launcher for the VIctory emulator. Open source: github.com/felicienradio/cold-project-vi")]
-[assembly: AssemblyCompany("edupode and felicienradio (open source)")]
+[assembly: AssemblyDescription("Leonida Nights - lanceur pour Leonida (mandy, jaxe, edupode). GPL-3.0 : github.com/lerapeurdu62280-debug/leonida-nights")]
+[assembly: AssemblyCompany("EI S.O.S INFO LUDO")]
 [assembly: AssemblyProduct("Notre lanceur")]
-[assembly: AssemblyCopyright("Open source, github.com/felicienradio/cold-project-vi")]
+[assembly: AssemblyCopyright("GPL-3.0, github.com/lerapeurdu62280-debug/leonida-nights")]
 [assembly: AssemblyInformationalVersion(VIctoryLauncher.Updater.Version)]
 [assembly: AssemblyFileVersion(VIctoryLauncher.Updater.Version)]
 

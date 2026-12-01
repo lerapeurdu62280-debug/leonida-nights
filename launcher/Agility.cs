@@ -55,7 +55,7 @@ namespace VIctoryLauncher
             ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
             using (var web = new WebClient())
             {
-                web.Headers[HttpRequestHeader.UserAgent] = "Julias-Launcher";
+                web.Headers[HttpRequestHeader.UserAgent] = "Leonida-Nights";
                 web.DownloadFile(AgilityUrl, part);
             }
             if (Sha256(part) != AgilitySha256) { File.Delete(part); return null; }

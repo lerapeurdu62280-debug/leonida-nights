@@ -94,8 +94,8 @@ namespace VIctoryLauncher
 
         void ShareSave()
         {
-            if (UseMandy || UseVamd) return;
-            if (!HasFiles(SavesDir)) { MessageBox.Show(this, L("There is no save yet: play until the game saves once.", "Ainda nao ha save: joga ate o jogo gravar uma vez.", "Pas encore de sauvegarde : joue jusqu'à ce que le jeu sauvegarde une fois."), "Julia's Launcher"); return; }
+            return; // Leonida Nights : plus de galerie, aucune sauvegarde envoyée au serveur d'edupode
+            if (!HasFiles(SavesDir)) { MessageBox.Show(this, L("There is no save yet: play until the game saves once.", "Ainda nao ha save: joga ate o jogo gravar uma vez.", "Pas encore de sauvegarde : joue jusqu'à ce que le jeu sauvegarde une fois."), "Leonida Nights"); return; }
             string title, note;
             using (var f = Dialog(L("Share in the gallery", "Partilhar na galeria", "Partager dans la galerie"), 580, 400))
             {
@@ -140,14 +140,14 @@ namespace VIctoryLauncher
                 var data = File.ReadAllBytes(zip);
                 if (data.Length > MaxSaveUpload)
                 {
-                    MessageBox.Show(this, L("This save is too big for the gallery (over 1 MB).", "Este save e grande demais para a galeria (mais de 1 MB).", "Cette sauvegarde est trop grosse pour la galerie (plus de 1 Mo)."), "Julia's Launcher");
+                    MessageBox.Show(this, L("This save is too big for the gallery (over 1 MB).", "Este save e grande demais para a galeria (mais de 1 MB).", "Cette sauvegarde est trop grosse pour la galerie (plus de 1 Mo)."), "Leonida Nights");
                     return;
                 }
                 System.Net.ServicePointManager.SecurityProtocol |= (System.Net.SecurityProtocolType)3072;
                 var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(GalleryEndpoint);
                 req.Method = "POST";
                 req.ContentType = "application/zip";
-                req.UserAgent = "Julias-Launcher";
+                req.UserAgent = "Leonida-Nights";
                 req.Timeout = 60000;
                 req.Headers["X-VI-Id"] = (hw ?? ReadHardware()).Id;
                 req.Headers["X-VI-Title"] = Uri.EscapeDataString(title);
@@ -156,16 +156,16 @@ namespace VIctoryLauncher
                 using (var s = req.GetRequestStream()) s.Write(data, 0, data.Length);
                 using (var r = (System.Net.HttpWebResponse)req.GetResponse()) { }
                 Log(L("Save shared: it shows in the gallery once approved.", "Save partilhado: aparece na galeria depois de aprovado.", "Sauvegarde partagée : elle apparaîtra dans la galerie une fois validée."));
-                MessageBox.Show(this, L("Save shared: it shows in the gallery once approved.", "Save partilhado: aparece na galeria depois de aprovado.", "Sauvegarde partagée : elle apparaîtra dans la galerie une fois validée."), "Julia's Launcher");
+                MessageBox.Show(this, L("Save shared: it shows in the gallery once approved.", "Save partilhado: aparece na galeria depois de aprovado.", "Sauvegarde partagée : elle apparaîtra dans la galerie une fois validée."), "Leonida Nights");
             }
             catch (System.Net.WebException e)
             {
                 var r = e.Response as System.Net.HttpWebResponse;
                 MessageBox.Show(this, r != null && (int)r.StatusCode == 429
                     ? L("Too many saves shared this hour: try again later.", "Demasiados saves partilhados nesta hora: tenta mais tarde.", "Trop de sauvegardes partagées cette heure-ci : réessaie plus tard.")
-                    : L("The save could not be shared: ", "Nao deu para partilhar o save: ", "Impossible de partager la sauvegarde : ") + e.Message, "Julia's Launcher");
+                    : L("The save could not be shared: ", "Nao deu para partilhar o save: ", "Impossible de partager la sauvegarde : ") + e.Message, "Leonida Nights");
             }
-            catch (Exception ex) { MessageBox.Show(this, L("The save could not be shared: ", "Nao deu para partilhar o save: ", "Impossible de partager la sauvegarde : ") + ex.Message, "Julia's Launcher"); }
+            catch (Exception ex) { MessageBox.Show(this, L("The save could not be shared: ", "Nao deu para partilhar o save: ", "Impossible de partager la sauvegarde : ") + ex.Message, "Leonida Nights"); }
             finally { try { File.Delete(zip); } catch (Exception) { } }
         }
 
@@ -216,7 +216,7 @@ namespace VIctoryLauncher
 
         void ExportSave()
         {
-            if (!HasFiles(SavesDir)) { MessageBox.Show(this, L("There is no save yet: play until the game saves once.", "Ainda nao ha save: joga ate o jogo gravar uma vez.", "Pas encore de sauvegarde : joue jusqu'à ce que le jeu sauvegarde une fois."), "Julia's Launcher"); return; }
+            if (!HasFiles(SavesDir)) { MessageBox.Show(this, L("There is no save yet: play until the game saves once.", "Ainda nao ha save: joga ate o jogo gravar uma vez.", "Pas encore de sauvegarde : joue jusqu'à ce que le jeu sauvegarde une fois."), "Leonida Nights"); return; }
             var zip = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "VI-save-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".zip");
             try
             {
@@ -237,16 +237,16 @@ namespace VIctoryLauncher
                     var e = z.CreateEntry(SaveHashes);
                     using (var w = new StreamWriter(e.Open())) w.Write(hashes.ToString());
                 }
-                if (n == 0) { File.Delete(zip); MessageBox.Show(this, L("There is no save yet: play until the game saves once.", "Ainda nao ha save: joga ate o jogo gravar uma vez.", "Pas encore de sauvegarde : joue jusqu'à ce que le jeu sauvegarde une fois."), "Julia's Launcher"); return; }
+                if (n == 0) { File.Delete(zip); MessageBox.Show(this, L("There is no save yet: play until the game saves once.", "Ainda nao ha save: joga ate o jogo gravar uma vez.", "Pas encore de sauvegarde : joue jusqu'à ce que le jeu sauvegarde une fois."), "Leonida Nights"); return; }
                 Log(L("Save exported: ", "Save exportado: ", "Sauvegarde exportée : ") + zip);
                 try { Process.Start("explorer.exe", "/select,\"" + zip + "\""); } catch (Exception) { }
             }
-            catch (Exception ex) { MessageBox.Show(this, L("The save could not be exported: ", "Nao deu para exportar o save: ", "Impossible d'exporter la sauvegarde : ") + ex.Message, "Julia's Launcher"); }
+            catch (Exception ex) { MessageBox.Show(this, L("The save could not be exported: ", "Nao deu para exportar o save: ", "Impossible d'exporter la sauvegarde : ") + ex.Message, "Leonida Nights"); }
         }
 
         void ImportSave()
         {
-            if (State() != GameState.None) { MessageBox.Show(this, L("Close the game first.", "Fecha o jogo primeiro.", "Ferme d'abord le jeu."), "Julia's Launcher"); return; }
+            if (State() != GameState.None) { MessageBox.Show(this, L("Close the game first.", "Fecha o jogo primeiro.", "Ferme d'abord le jeu."), "Leonida Nights"); return; }
             string zip;
             using (var d = new OpenFileDialog { Filter = "Zip (*.zip)|*.zip", Title = L("A save exported by the launcher", "Um save exportado pelo launcher", "Une sauvegarde exportée par le launcher") })
             {
@@ -304,11 +304,11 @@ namespace VIctoryLauncher
                     try { if (Directory.Exists(incoming)) Directory.Delete(incoming, true); } catch (Exception) { }
                     Log(L("Save refused: ", "Save recusado: ", "Sauvegarde refusée : ") + refused);
                     MessageBox.Show(this, L("This zip was refused, nothing was changed: ", "Este zip foi recusado, nada foi mudado: ", "Ce zip a été refusé, rien n'a changé : ") + refused + ".\r\n\r\n"
-                        + L("Only saves exported by Julia's Launcher are taken.", "So sao aceites saves exportados pelo Julia's Launcher.", "Seules les sauvegardes exportées par Julia's Launcher sont acceptées."), "Julia's Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        + L("Only saves exported by Leonida Nights are taken.", "So sao aceites saves exportados pelo Leonida Nights.", "Seules les sauvegardes exportées par Leonida Nights sont acceptées."), "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 var ask = L("Replace your saves with this one? Yours are kept in a backup first (", "Substituir os teus saves por este? Os teus ficam primeiro numa copia de seguranca (", "Remplacer tes sauvegardes par celle-ci ? Les tiennes sont d'abord gardées dans une copie de sécurité (") + SaveBackups + ").";
-                if (MessageBox.Show(this, ask, "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { Directory.Delete(incoming, true); return; }
+                if (MessageBox.Show(this, ask, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { Directory.Delete(incoming, true); return; }
                 if (HasFiles(SavesDir))
                 {
                     var backup = Path.Combine(SaveBackups, "saves-before-import-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip");
@@ -319,12 +319,12 @@ namespace VIctoryLauncher
                 Directory.CreateDirectory(Path.GetDirectoryName(SavesDir));
                 Directory.Move(incoming, SavesDir);
                 Log(L("Save imported. Press PLAY and load it from the game's menu.", "Save importado. Carrega em JOGAR e abre-o no menu do jogo.", "Sauvegarde importée. Appuie sur PLAY et charge-la depuis le menu du jeu."));
-                MessageBox.Show(this, L("Save imported. Press PLAY and load it from the game's menu.", "Save importado. Carrega em JOGAR e abre-o no menu do jogo.", "Sauvegarde importée. Appuie sur PLAY et charge-la depuis le menu du jeu."), "Julia's Launcher");
+                MessageBox.Show(this, L("Save imported. Press PLAY and load it from the game's menu.", "Save importado. Carrega em JOGAR e abre-o no menu do jogo.", "Sauvegarde importée. Appuie sur PLAY et charge-la depuis le menu du jeu."), "Leonida Nights");
             }
             catch (Exception ex)
             {
                 try { if (Directory.Exists(incoming)) Directory.Delete(incoming, true); } catch (Exception) { }
-                MessageBox.Show(this, L("The save could not be imported: ", "Nao deu para importar o save: ", "Impossible d'importer la sauvegarde : ") + ex.Message, "Julia's Launcher");
+                MessageBox.Show(this, L("The save could not be imported: ", "Nao deu para importar o save: ", "Impossible d'importer la sauvegarde : ") + ex.Message, "Leonida Nights");
             }
         }
 
@@ -354,9 +354,9 @@ namespace VIctoryLauncher
 
         void RestoreBackup()
         {
-            if (State() != GameState.None) { MessageBox.Show(this, L("Close the game first.", "Fecha o jogo primeiro.", "Ferme d'abord le jeu."), "Julia's Launcher"); return; }
+            if (State() != GameState.None) { MessageBox.Show(this, L("Close the game first.", "Fecha o jogo primeiro.", "Ferme d'abord le jeu."), "Leonida Nights"); return; }
             var backups = Directory.Exists(SaveBackups) ? new DirectoryInfo(SaveBackups).EnumerateFiles("*.zip").OrderByDescending(f => f.LastWriteTime).ToList() : new List<FileInfo>();
-            if (backups.Count == 0) { MessageBox.Show(this, L("There is no backup yet: one is made before every game.", "Ainda nao ha copias: e feita uma antes de cada jogo.", "Pas encore de copie : une est faite avant chaque partie."), "Julia's Launcher"); return; }
+            if (backups.Count == 0) { MessageBox.Show(this, L("There is no backup yet: one is made before every game.", "Ainda nao ha copias: e feita uma antes de cada jogo.", "Pas encore de copie : une est faite avant chaque partie."), "Leonida Nights"); return; }
             using (var f = Dialog(L("Restore a backup", "Restaurar uma copia", "Restaurer une copie"), 580, 520))
             {
                 const int pad = 24, fw = 532;
@@ -392,9 +392,9 @@ namespace VIctoryLauncher
                     Directory.CreateDirectory(SavesDir);
                     ZipFile.ExtractToDirectory(chosen, SavesDir);
                     Log(L("Saves restored from ", "Saves restaurados de ", "Sauvegardes restaurées depuis ") + Path.GetFileName(chosen));
-                    MessageBox.Show(this, L("Saves restored. Press PLAY and load from the game's menu.", "Saves restaurados. Carrega em JOGAR e abre-os no menu do jogo.", "Sauvegardes restaurées. Appuie sur PLAY et charge-les depuis le menu du jeu."), "Julia's Launcher");
+                    MessageBox.Show(this, L("Saves restored. Press PLAY and load from the game's menu.", "Saves restaurados. Carrega em JOGAR e abre-os no menu do jogo.", "Sauvegardes restaurées. Appuie sur PLAY et charge-les depuis le menu du jeu."), "Leonida Nights");
                 }
-                catch (Exception ex) { MessageBox.Show(this, L("The backup could not be restored: ", "Nao deu para restaurar a copia: ", "Impossible de restaurer la copie : ") + ex.Message, "Julia's Launcher"); }
+                catch (Exception ex) { MessageBox.Show(this, L("The backup could not be restored: ", "Nao deu para restaurar a copia: ", "Impossible de restaurer la copie : ") + ex.Message, "Leonida Nights"); }
             }
         }
     }

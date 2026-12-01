@@ -1,0 +1,9 @@
+# Leonida Nights : le relais des rapports (worker.js). Publier : npx wrangler deploy (dans ce dossier).
+# La clé GitHub n'est jamais ici : npx wrangler secret put GITHUB_TOKEN
+name = "leonida-nights-relay"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "b10f379422914a1bad7b936f29922bfb"

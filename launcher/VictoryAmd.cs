@@ -94,6 +94,7 @@ namespace VIctoryLauncher
             Busy(false);
             game.WaitForExit();
             int code = 0; try { code = game.ExitCode; } catch (Exception) { }
+            if (code != 0) SendReport("crash", VamdLabel + " : code " + code, true, false);
             Log(code == 0 ? T("Jeu fermé (", "Game closed (") + VamdLabel + ")." : string.Format(VamdLabel + T(" s'est arrêté avec le code {0}. Logs : {1}", " stopped with code {0}. Logs: {1}"), code, Path.Combine(VamdDir, "logs")));
         }
         // jaxe depuis sa release GitHub (eikkapine/jaxe) : dans C:\Games\VI\jaxe, en gardant ses réglages, son cache et

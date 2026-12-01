@@ -25,6 +25,6 @@ set RES=!RES! "/resource:%~dp0installer-mandy.ps1,installer-mandy.ps1"
   /reference:System.Core.dll /reference:System.Data.dll /reference:System.Management.dll /reference:System.Web.Extensions.dll ^
   /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll !RES! ^
   "%~dp0VIctoryLauncher.cs" "%~dp0Widgets.cs" "%~dp0SmoothMotion.cs" "%~dp0AmdFluidMotion.cs" "%~dp0Gpus.cs" "%~dp0Saves.cs" "%~dp0Setup.cs" "%~dp0Session.cs" ^
-  "%~dp0Hardware.cs" "%~dp0Updater.cs" "%~dp0ReleaseKey.cs" "%~dp0Reports.cs" "%~dp0Custom.cs" "%~dp0ShadersPage.cs" "%~dp0SessionLogs.cs" "%~dp0WhatsNew.cs" "%~dp0HardwareStats.cs" "%~dp0Cleanup.cs" "%~dp0Storage.cs" "%~dp0Agility.cs" "%~dp0French.cs" "%~dp0Languages.cs" "%~dp0PcTest.cs" "%~dp0Mandy.cs" "%~dp0Leonida.cs" "%~dp0LeonidaShell.cs" "%~dp0VictoryAmd.cs"
+  "%~dp0Hardware.cs" "%~dp0Updater.cs" "%~dp0ReleaseKey.cs" "%~dp0Reports.cs" "%~dp0Custom.cs" "%~dp0ShadersPage.cs" "%~dp0SessionLogs.cs" "%~dp0WhatsNew.cs" "%~dp0HardwareStats.cs" "%~dp0Cleanup.cs" "%~dp0Storage.cs" "%~dp0Agility.cs" "%~dp0French.cs" "%~dp0Languages.cs" "%~dp0PcTest.cs" "%~dp0Mandy.cs" "%~dp0Leonida.cs" "%~dp0LeonidaShell.cs" "%~dp0VictoryAmd.cs" "%~dp0AutoReport.cs" "%~dp0GameStop.cs"
 if errorlevel 1 exit /b 1
 echo Built: "%OUT%"

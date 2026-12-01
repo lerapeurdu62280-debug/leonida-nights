@@ -121,7 +121,7 @@ namespace VIctoryLauncher
             var text = L("Shaders are still being prepared by another launcher window (or one that was closed). Two at once run slowly and can damage the cache.\r\n\r\nStop it and go on? Nothing is lost: what is already translated stays in the cache.",
                          "Os shaders ainda estao a ser preparados por outra janela do launcher (ou uma que foi fechada). Dois ao mesmo tempo correm devagar e podem estragar a cache.\r\n\r\nParar e continuar? Nada se perde: o que ja foi traduzido fica na cache.",
                          "Les shaders sont encore en préparation par une autre fenêtre du launcher (ou une fenêtre fermée). Deux à la fois sont lents et peuvent abîmer le cache.\r\n\r\nL'arrêter et continuer ? Rien n'est perdu : ce qui est déjà traduit reste dans le cache.");
-            if (MessageBox.Show(this, text, "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
+            if (MessageBox.Show(this, text, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return false;
             // The question may have stood open for minutes: only what is still the same kind of process is stopped
             // (a number freed in the meantime may belong to something else now).
             var still = OtherPreparations();
@@ -143,7 +143,7 @@ namespace VIctoryLauncher
                 MessageBox.Show(this, L("Shaders or pipelines are still being prepared. Stop and close? It carries on where it stopped next time.",
                                         "Os shaders ou as pipelines ainda estao a ser preparados. Parar e fechar? Continua onde parou da proxima vez.",
                                         "Les shaders ou les pipelines sont encore en préparation. Arrêter et fermer ? Ça reprend là où ça s'est arrêté la prochaine fois."),
-                    "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { e.Cancel = true; return; }
+                    "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { e.Cancel = true; return; }
             foreach (var t in running)
                 try { if (!t.HasExited) RunWait("taskkill", "/PID " + t.Id + " /T /F", false); } catch (Exception) { }
         }
@@ -176,7 +176,7 @@ namespace VIctoryLauncher
                                   + "  1.  Joue 5-10 minutes dans le monde, puis ferme le jeu.\r\n"
                                   + "  2.  Attends que l'Activité dise « Terminé » (le launcher les fait).\r\n"
                                   + "  3.  Relance le jeu."),
-                "Julia's Launcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         // Apps that hold a lot of RAM and are easy to close for a game (browsers, chat, music).
@@ -205,7 +205,7 @@ namespace VIctoryLauncher
                                       "So ha {0:0.0} GB de RAM livre e o jogo usa cerca de 20 GB no mundo. Sem RAM, o Windows usa o disco e as texturas carregam devagar.\r\n\r\nEstas apps ocupam memoria:\r\n{1}\r\n\r\nFecha-as primeiro para um jogo mais fluido. Jogar na mesma?",
                                       "Seulement {0:0.0} Go de RAM libre, et le jeu en utilise environ 20 Go dans le monde. À court de RAM, Windows passe par le disque et les textures arrivent lentement.\r\n\r\nCes applis occupent de la mémoire :\r\n{1}\r\n\r\nFerme-les d'abord pour un jeu plus fluide. Jouer quand même ?"),
                 freeGb, list);
-            return MessageBox.Show(this, ask, "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+            return MessageBox.Show(this, ask, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
         }
 
         // Ends every game (and what it started) and the pipelines being made after a session.
@@ -427,7 +427,7 @@ namespace VIctoryLauncher
                                       "•  Fecha apps (pagina Desempenho: o que ocupa memoria).\r\n•  Deixa o Windows gerir a memoria virtual (Preparar) e reinicia o PC.\r\n\r\nJogar na mesma?",
                                       "Windows ne peut garantir que {0:0.0} Go de mémoire en plus (RAM et mémoire virtuelle) ; le jeu a besoin d'environ {1:0} Go au démarrage. Avec moins, sa fenêtre reste blanche.\r\n\r\n" +
                                       "•  Ferme des applis (page Performances : ce qui occupe la mémoire).\r\n•  Laisse Windows gérer la mémoire virtuelle (Installation), puis redémarre le PC.\r\n\r\nJouer quand même ?"), free, need);
-            return MessageBox.Show(this, ask, "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+            return MessageBox.Show(this, ask, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
         }
 
         // Whether the game ended because Windows had no more memory to give (RAM plus virtual memory): the
@@ -489,7 +489,7 @@ namespace VIctoryLauncher
                             bool gone;
                             try { gone = game.HasExited; } catch (Exception) { gone = true; }
                             if (gone) return;
-                            if (MessageBox.Show(this, why + L("\r\n\r\nClose the game now?", "\r\n\r\nFechar o jogo agora?"), "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes)
+                            if (MessageBox.Show(this, why + L("\r\n\r\nClose the game now?", "\r\n\r\nFechar o jogo agora?"), "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Error) == DialogResult.Yes)
                             {
                                 CloseGames();
                                 Refresh2();

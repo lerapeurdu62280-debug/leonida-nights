@@ -242,6 +242,7 @@ namespace VIctoryLauncher
             else if (k == Keys.M && UseMandy) LeoUpdateMandy();
             else if (k == Keys.M && UseVamd) InstallJaxe();
             else if (k == Keys.C) CleanCaches();
+            else if (k == Keys.S) StopGameCleanly();
             else if (k == Keys.R) ReportMenu();
             else if (k == Keys.Escape) Close();
             else if (k == Keys.Up) leoRowSel = Math.Max(0, leoRowSel - 1);
@@ -341,6 +342,7 @@ namespace VIctoryLauncher
             var list = new List<string[]> { new[] { T("ENTRÉE", "ENTER"), T("JOUER", "PLAY") }, new[] { "P", T("TOUT PRÉPARER", "PREPARE ALL") } };
             if (UseMandy) list.Add(new[] { "M", T("METTRE À JOUR MANDY", "UPDATE MANDY") });
             if (UseVamd) list.Add(new[] { "M", File.Exists(Path.Combine(root, "jaxe", "jaxe.exe")) ? T("METTRE À JOUR JAXE", "UPDATE JAXE") : T("PASSER À JAXE", "GET JAXE") });
+            if (State() != GameState.None) list.Add(new[] { "S", T("ARRÊTER LE JEU", "STOP THE GAME") });
             list.Add(new[] { "C", T("CACHES", "CACHES") });
             list.Add(new[] { "R", T("RAPPORT", "REPORT") });
             list.Add(new[] { T("ÉCHAP", "ESC"), T("QUITTER", "QUIT") });
@@ -390,6 +392,7 @@ namespace VIctoryLauncher
             else if (hint == "P") PrepareEngine();
             else if (hint == "M") { if (UseVamd) InstallJaxe(); else LeoUpdateMandy(); }
             else if (hint == "C") CleanCaches();
+            else if (hint == "S") StopGameCleanly();
             else if (hint == "R") ReportMenu();
             else if (hint == T("ÉCHAP", "ESC")) Close();
             else if (leoThemeRect.Contains(p))
@@ -498,7 +501,7 @@ namespace VIctoryLauncher
                         : T("mandy de ProjectLeonida, avec DLSS ou FSR 3 selon ta carte (", "mandy by ProjectLeonida, with DLSS or FSR 3 depending on your card (") + gpuName + T("). P prépare tout sans jouer, M le met à jour.", "). P prepares everything without playing, M updates it."))
                     : UseVamd ? VamdLabel + T(" d'eikkapine (v", " by eikkapine (v") + VamdVersion + T(") : le fork de VIctory réglé pour les Radeon RDNA2/3/4, FSR 3/4 et génération d'images FSR 3. Ses shaders sont préparés avant chaque lancement.",
                                                                                      "): the VIctory fork tuned for Radeon RDNA2/3/4, FSR 3/4 and FSR 3 frame generation. Its shaders are prepared before each start.")
-                    : T("Le moteur standard d'edupode, celui de Julia's Launcher.", "edupode's standard engine, the one of Julia's Launcher.");
+                    : T("Le moteur standard d'edupode.", "edupode's standard engine.");
                 using (var f = LeonidaArt.Ui(11f))
                     TextRenderer.DrawText(g, about, f, new Rectangle(fx + 24, y, fw - 48, 60), Color.FromArgb(212, 212, 220), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
                 y += 66;

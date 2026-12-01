@@ -130,7 +130,7 @@ namespace VIctoryLauncher
                     {
                         BeginInvoke(new Action(() => {
                             try { if (!f.IsDisposed) f.Close(); } catch (Exception) { }
-                            if (zip == null) { MessageBox.Show(this, L("The report could not be made: ", "Nao deu para criar o relatorio: ", "Le rapport n'a pas pu être fait : ") + error, "Julia's Launcher"); return; }
+                            if (zip == null) { MessageBox.Show(this, L("The report could not be made: ", "Nao deu para criar o relatorio: ", "Le rapport n'a pas pu être fait : ") + error, "Leonida Nights"); return; }
                             SendReport(zip, game, pub);
                         }));
                     }
@@ -162,7 +162,7 @@ namespace VIctoryLauncher
             sb.AppendLine("ID: " + h.Id);
             sb.AppendLine("Kind: " + (game ? "game errors" : "launcher errors"));
             sb.AppendLine("Launcher: v" + Updater.Version + "   Engine: " + EngineName + "   Preset: " + PresetKey);
-            sb.AppendLine("GPU: " + h.Gpu + " (" + h.VramMb / 1024 + " GB, driver " + h.Driver + ")   " + RebarText() + "   VIctory runs on: " + probeAdapter);
+            sb.AppendLine("GPU: " + h.Gpu + " (" + (h.VramMb + 512) / 1024 + " GB" + (string.IsNullOrEmpty(h.Driver) ? "" : ", driver " + h.Driver) + ")   " + RebarText() + "   VIctory runs on: " + probeAdapter);
             sb.AppendLine("GPU type: " + (integratedOnly ? "integrated only" : "dedicated") + "   Adapters: " + string.Join("; ", adapters.ConvertAll(a => a.VendorName + " " + a.Name + " (" + a.DedicatedMb + " MB own, " + a.SharedMb + " MB shared" + (a.Integrated ? ", integrated" : "") + ")").ToArray()));
             sb.AppendLine("CPU: " + h.Cpu + "   RAM: " + h.RamGb + " GB   Board: " + h.BoardMaker + " " + h.Board);
             sb.AppendLine("Windows: " + h.Os + "   Disk: " + h.Disk + (h.Laptop ? "   laptop" : ""));
@@ -275,13 +275,14 @@ namespace VIctoryLauncher
             return sb.ToString();
         }
 
-        public const string ReportEndpoint = "https://vi-hardware.edupodept.workers.dev/v1/report";
+        public const string ReportEndpoint = ""; // Leonida Nights : jamais vers edupode (nos rapports : AutoReport.cs)
         const int MaxUpload = 1800 * 1024;
 
         // A compact copy of the package (text files whole, the last part of each log) sent to the
         // Worker, which keeps it for edupode only. Says the report's number, or why it failed.
         void SendReport(string zip, bool game, bool open)
         {
+            if (ReportEndpoint.Length == 0) return;
             var dir = zip.Substring(0, zip.Length - 4);
             var hwNow = hw;
             new Thread(() => {
@@ -301,7 +302,7 @@ namespace VIctoryLauncher
                     var req = (HttpWebRequest)WebRequest.Create(ReportEndpoint);
                     req.Method = "POST";
                     req.ContentType = "application/zip";
-                    req.UserAgent = "Julias-Launcher";
+                    req.UserAgent = "Leonida-Nights";
                     req.Timeout = 60000;
                     req.Headers["X-VI-Id"] = viId;
                     req.Headers["X-VI-Kind"] = game ? "game" : "launcher";
@@ -339,12 +340,12 @@ namespace VIctoryLauncher
                         if (sent) { try { Clipboard.SetText(viId); } catch (Exception) { } }
                         if (sent && issue != null)
                         {
-                            if (MessageBox.Show(this, said + L("\r\n\r\nOpen it now?", "\r\n\r\nAbrir agora?", "\r\n\r\nL'ouvrir maintenant ?"), "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                            if (MessageBox.Show(this, said + L("\r\n\r\nOpen it now?", "\r\n\r\nAbrir agora?", "\r\n\r\nL'ouvrir maintenant ?"), "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                                 OpenUrl(issue);
                         }
-                        else if (sent && MessageBox.Show(this, said + L("\r\n\r\nOpen Discord now?", "\r\n\r\nAbrir o Discord agora?"), "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                        else if (sent && MessageBox.Show(this, said + L("\r\n\r\nOpen Discord now?", "\r\n\r\nAbrir o Discord agora?"), "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                             OpenUrl(DiscordInvite);
-                        else if (!sent) MessageBox.Show(this, said, "Julia's Launcher");
+                        else if (!sent) MessageBox.Show(this, said, "Leonida Nights");
                     }));
                 }
                 catch (Exception) { }
@@ -418,8 +419,8 @@ namespace VIctoryLauncher
         void ReportMenu()
         {
             var m = new ContextMenuStrip();
-            m.Items.Add(T("Signaler un problème (journaux + matériel)", "Report a problem (logs + hardware)"), null, (s, e) => ReportToGithub());
-            m.Items.Add(T("Envoyer mon matériel seulement", "Send my hardware only"), null, (s, e) => ReportHardware());
+            m.Items.Add(T("Signaler un problème (journaux + matériel)", "Report a problem (logs + hardware)"), null, (s, e) => { if (AutoReportOk) ReportProblemNow(); else ReportToGithub(); });
+            m.Items.Add(T("Envoyer mon matériel seulement", "Send my hardware only"), null, (s, e) => { if (AutoReportOk) SendReport("hardware", "", false, true); else ReportHardware(); });
             m.Show(Cursor.Position);
         }
 
@@ -432,19 +433,7 @@ namespace VIctoryLauncher
                 try
                 {
                     var h = hw ?? ReadHardware();
-                    var sb = new StringBuilder();
-                    sb.AppendLine("Leonida Nights v" + Updater.Version + "   ID: " + h.Id);
-                    sb.AppendLine("GPU: " + h.Gpu + " (" + h.VramMb / 1024 + " GB, driver " + h.Driver + ")   " + RebarText() + "   runs on: " + probeAdapter);
-                    sb.AppendLine("GPU type: " + (integratedOnly ? "integrated only" : "dedicated"));
-                    sb.AppendLine("CPU: " + h.Cpu + "   RAM: " + h.RamGb + " GB" + (h.Laptop ? "   laptop" : ""));
-                    sb.AppendLine("Windows: " + h.Os + "   Disk: " + h.Disk);
-                    sb.AppendLine("Engine: " + EngineName + (UseMandy
-                        ? "   upscaler=" + MandyFsr + " framegen=" + ReadSetting("mandy_fg") + " console=" + (MandySeriesS ? "Series S" : "Series X") + " frames=" + MandyFrames
-                        : UseVamd ? "   v" + VamdVersion + " Quality=" + VamdGet("Quality") + " Upscaler=" + VamdGet("Upscaler") + " Console=" + VamdGet("Console") + " FrameGen=" + VamdGet("FrameGen")
-                        : "   preset=" + PresetKey));
-                    var missing = Missing();
-                    sb.AppendLine("Shaders cached: " + shaderFiles + "   Missing: " + (missing.Count == 0 ? "nothing" : string.Join(", ", missing.ToArray())));
-                    var summary = Scrub(sb.ToString());
+                    var summary = HardwareSummary(h);
                     var title = "[matériel] " + h.Gpu + " · " + h.Cpu;
                     var body = T("Mon matériel, envoyé depuis Leonida Nights (touche R). FPS et ressenti en jeu (facultatif) :\n\n", "My hardware, sent from Leonida Nights (R key). FPS and how the game feels (optional):\n\n")
                         + "\n```text\n" + summary.TrimEnd() + "\n```\n";
@@ -455,6 +444,24 @@ namespace VIctoryLauncher
                 }
                 catch (Exception e) { Log(T("Rapport matériel impossible : ", "Hardware report failed: ") + e.Message); }
             }) { IsBackground = true }.Start();
+        }
+
+        // Le matériel et les réglages du moteur choisi, en quelques lignes, sans le nom d'utilisateur.
+        string HardwareSummary(HardwareInfo h)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("Leonida Nights v" + Updater.Version + "   ID: " + h.Id);
+            sb.AppendLine("GPU: " + h.Gpu + " (" + (h.VramMb + 512) / 1024 + " GB" + (string.IsNullOrEmpty(h.Driver) ? "" : ", driver " + h.Driver) + ")   " + RebarText() + "   runs on: " + probeAdapter);
+            sb.AppendLine("GPU type: " + (integratedOnly ? "integrated only" : "dedicated"));
+            sb.AppendLine("CPU: " + h.Cpu + "   RAM: " + h.RamGb + " GB" + (h.Laptop ? "   laptop" : ""));
+            sb.AppendLine("Windows: " + h.Os + "   Disk: " + h.Disk);
+            sb.AppendLine("Engine: " + EngineName + (UseMandy
+                ? "   upscaler=" + MandyFsr + " framegen=" + ReadSetting("mandy_fg") + " console=" + (MandySeriesS ? "Series S" : "Series X") + " frames=" + MandyFrames
+                : UseVamd ? "   v" + VamdVersion + " Quality=" + VamdGet("Quality") + " Upscaler=" + VamdGet("Upscaler") + " Console=" + VamdGet("Console") + " FrameGen=" + VamdGet("FrameGen")
+                : "   preset=" + PresetKey));
+            var missing = Missing();
+            sb.AppendLine("Shaders cached: " + shaderFiles + "   Missing: " + (missing.Count == 0 ? "nothing" : string.Join(", ", missing.ToArray())));
+            return Scrub(sb.ToString());
         }
 
         // Paths name the player (C:\Users\<name>): the name is taken out.

@@ -263,6 +263,7 @@ namespace VIctoryLauncher
                 Busy(false);
                 p.WaitForExit();
                 Log(p.ExitCode == 0 ? T("Jeu fermé (mandy).", "Game closed (mandy).") : string.Format(T("mandy s'est arrêté avec le code {0}. Log : {1}", "mandy stopped with code {0}. Log: {1}"), p.ExitCode, log));
+                if (p.ExitCode != 0) SendReport("crash", "mandy : code " + p.ExitCode, true, false);
             }
         }
         // TEMPORAIRE : prévention du premier lancement (latence, saccades, parfois 1 fps pendant que les shaders se font).

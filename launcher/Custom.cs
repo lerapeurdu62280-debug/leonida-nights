@@ -336,7 +336,7 @@ namespace VIctoryLauncher
         {
             string why;
             var p = CustomProfile.FromCode(pasteBox.Text, out why);
-            if (p == null) { MessageBox.Show(this, L("This code cannot be used: ", "Este codigo nao serve: ") + why + ".", "Julia's Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            if (p == null) { MessageBox.Show(this, L("This code cannot be used: ", "Este codigo nao serve: ") + why + ".", "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             var changes = new List<string>();
             Action<string, string, string> diff = (what, a, b) => { if (a != b) changes.Add("  •  " + what + ": " + a + "  →  " + b); };
             diff(L("World resolution", "Resolucao do mundo"), custom.Scale, p.Scale);
@@ -352,9 +352,9 @@ namespace VIctoryLauncher
             diff(L("Detail distance", "Distancia do detalhe", "Distance des détails"), game(custom.Lod), game(p.Lod));
             diff(L("Small objects far away", "Objetos pequenos ao longe", "Petits objets au loin"), game(custom.Cull), game(p.Cull));
             diff(L("Light in the air", "Luz no ar", "Lumière dans l'air"), game(custom.Volumetric), game(p.Volumetric));
-            if (changes.Count == 0) { MessageBox.Show(this, L("This profile is the same as yours.", "Este perfil e igual ao teu."), "Julia's Launcher"); return; }
+            if (changes.Count == 0) { MessageBox.Show(this, L("This profile is the same as yours.", "Este perfil e igual ao teu."), "Leonida Nights"); return; }
             var ask = L("This code changes:\r\n\r\n", "Este codigo muda:\r\n\r\n") + string.Join("\r\n", changes.ToArray()) + L("\r\n\r\nApply it and play with Custom?", "\r\n\r\nAplicar e jogar com Personalizado?");
-            if (MessageBox.Show(this, ask, "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (MessageBox.Show(this, ask, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             custom = p;
             SaveCustom();
             RefreshCustom();

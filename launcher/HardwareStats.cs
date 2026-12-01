@@ -306,7 +306,7 @@ namespace VIctoryLauncher
         // The players' PCs: a summary line, the graphics cards as a table, and charts. Filled when GitHub answers.
         int PlayersPcsSection(Panel page, int X, int y, int W)
         {
-            page.Controls.Add(new Heading(L("edupode engine · Players' PCs of Julia's Launcher (updated every 6 hours)", "PCs dos jogadores (atualizado de 6 em 6 horas)", "Moteur edupode · PC des joueurs du launcher de Julia (mis à jour toutes les 6 heures)")) { Location = new Point(X, y), Width = W });
+            page.Controls.Add(new Heading(L("edupode engine · Players' PCs of the edupode engine (updated every 6 hours)", "PCs dos jogadores (atualizado de 6 em 6 horas)", "Moteur edupode · PC des joueurs du launcher de Julia (mis à jour toutes les 6 heures)")) { Location = new Point(X, y), Width = W });
             y += 32;
             var head = new Label { Location = new Point(X, y), Size = new Size(W - 170, 40), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
                 Text = L("Reading the averages from GitHub...", "A ler as medias do GitHub...", "Lecture des moyennes sur GitHub...") };
@@ -348,7 +348,7 @@ namespace VIctoryLauncher
                         ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
                         using (var web = new WebClient())
                         {
-                            web.Headers[HttpRequestHeader.UserAgent] = "Julias-Launcher";
+                            web.Headers[HttpRequestHeader.UserAgent] = "Leonida-Nights";
                             s = new JavaScriptSerializer().DeserializeObject(Encoding.UTF8.GetString(web.DownloadData(StatsJsonUrl))) as Dictionary<string, object>;
                         }
                     }

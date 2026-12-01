@@ -848,7 +848,7 @@ namespace VIctoryLauncher
             try
             {
                 System.Net.ServicePointManager.SecurityProtocol |= (System.Net.SecurityProtocolType)3072;
-                using (var web = new System.Net.WebClient()) { web.Headers["User-Agent"] = "Julias-Launcher"; web.DownloadFile(url, zip); }
+                using (var web = new System.Net.WebClient()) { web.Headers["User-Agent"] = "Leonida-Nights"; web.DownloadFile(url, zip); }
                 var tmp = to + ".new";
                 if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
                 System.IO.Compression.ZipFile.ExtractToDirectory(zip, tmp);
@@ -925,7 +925,7 @@ namespace VIctoryLauncher
                     writer.Flush();
                     TellErrors(log, 0);
                     BeginInvoke(new Action(() => MessageBox.Show(this, L("The build failed. The reason is in the Activity box and in ", "A compilacao falhou. O motivo esta na caixa Atividade e em ") + log
-                        + L("\r\n\r\nHelp > Send errors to Discord makes a package with it.", "\r\n\r\nAjuda > Enviar erros no Discord faz um pacote com isto."), "Julia's Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning)));
+                        + L("\r\n\r\nR · Report sends it to us.", "\r\n\r\nR · Rapport nous l'envoie."), "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning)));
                 }
                 return p.ExitCode == 0;
             }

@@ -30,7 +30,7 @@ namespace VIctoryLauncher
             };
             Application.ThreadException += (s, e) => {
                 try { File.AppendAllText(ErrorFile, DateTime.Now + "  " + e.Exception + Environment.NewLine); } catch (Exception) { }
-                MessageBox.Show("Julia's Launcher: " + e.Exception.Message + "\r\n\r\n(Help > Send errors to Discord)", "Julia's Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Leonida Nights : " + e.Exception.Message + "\r\n\r\n(R · Rapport pour nous le signaler)", "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Error);
             };
             // The installer's one administrator step (installer\VI.iss): Windows settings, then out.
             if (args.Contains("--admin-setup")) return AdminTasks.Run(args);
@@ -302,9 +302,10 @@ namespace VIctoryLauncher
             // Once the window is up: the notices of new things to try (Hardware.cs).
             var later = new System.Windows.Forms.Timer { Interval = 1500 };
             // Leonida Nights : pas les Nouveautés de Julia (ce ne sont pas les nôtres). Older copies of the launcher to remove, then the notices.
-            later.Tick += (s, a) => { later.Stop(); later.Dispose(); CleanupOldLaunchers(); if (!setupBusy) ShowNotices(); };
+            later.Tick += (s, a) => { later.Stop(); later.Dispose(); CleanupOldLaunchers(); AskAutoReportOnce(); if (!setupBusy) ShowNotices(); };
             later.Start();
             StartUpdates();
+            StartSaveGuard();
             StartHardwareShare();
             RepairEngine();
         }
@@ -516,7 +517,7 @@ namespace VIctoryLauncher
             closeButton = new Pill { Text = L("Close game", "Fechar o jogo"), Size = new Size(160, 44), Visible = false };
             closeButton.Click += (s, e) => {
                 if (State() == GameState.Running && MessageBox.Show(this, L("Close the game now? What was not saved is lost.", "Fechar o jogo agora? O que nao foi guardado perde-se."),
-                    "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                    "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 CloseGames();
                 Refresh2();
             };
@@ -1153,7 +1154,7 @@ namespace VIctoryLauncher
             "dwm", "csrss", "explorer", "System", "Idle", "svchost", "winlogon", "services", "lsass", "smss", "wininit",
             "fontdrvhost", "sihost", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "TextInputHost",
             "ctfmon", "RuntimeBroker", "audiodg", "Memory Compression", "Registry", "victory", "victory-ferramenta",
-            "edu-launcher", "Edu's Remake", "Julia's Launcher", "MsMpEng", "NVDisplay.Container", "nvcontainer", "claude", "msedgewebview2", "conhost",
+            "edu-launcher", "Edu's Remake", "Leonida Nights", "MsMpEng", "NVDisplay.Container", "nvcontainer", "claude", "msedgewebview2", "conhost",
             "powershell", "pwsh", "cmd", "WindowsTerminal", "OpenConsole", "ApplicationFrameHost", "LockApp",
             "SecurityHealthSystray", "Taskmgr", "PredatorSense", "Secure System", "LsaIso", "spoolsv", "dllhost",
         };
@@ -1266,7 +1267,7 @@ namespace VIctoryLauncher
             var names = vramList.CheckedItems.Cast<ListViewItem>().Select(i => i.Tag as MemoryUser).Where(u => u != null && !u.Protected).Select(u => u.Name).ToList();
             if (names.Count == 0) { MessageBox.Show(this, L("Check the apps to close first.", "Marca primeiro as apps a fechar.")); return; }
             var ask = L("Close these apps? Unsaved work in them is lost.\r\n\r\n", "Fechar estas apps? O que nao estiver guardado nelas perde-se.\r\n\r\n") + string.Join("\r\n", names);
-            if (MessageBox.Show(this, ask, "Julia's Launcher", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+            if (MessageBox.Show(this, ask, "Leonida Nights", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
             foreach (var n in names)
                 foreach (var p in Process.GetProcessesByName(n))
                 {
@@ -1302,7 +1303,7 @@ namespace VIctoryLauncher
                     if (err != null) Log("Smooth Motion: " + err);
                     else Log(on ? L("Smooth Motion is on for victory.exe (driver profile).", "Smooth Motion ligado para o victory.exe (perfil do driver).")
                                 : L("Smooth Motion is off for victory.exe.", "Smooth Motion desligado para o victory.exe."));
-                    if (loud && err != null) MessageBox.Show(this, "Smooth Motion: " + err, "Julia's Launcher");
+                    if (loud && err != null) MessageBox.Show(this, "Smooth Motion: " + err, "Leonida Nights");
                 }));
             }) { IsBackground = true }.Start();
         }
@@ -2540,7 +2541,7 @@ namespace VIctoryLauncher
             if (setupBusy)
             {
                 MessageBox.Show(this, L("Setup is still working (building VIctory or preparing shaders). PLAY opens when it finishes.",
-                                        "O Preparar ainda esta a trabalhar (a compilar o VIctory ou a preparar shaders). O JOGAR abre quando acabar."), "Julia's Launcher");
+                                        "O Preparar ainda esta a trabalhar (a compilar o VIctory ou a preparar shaders). O JOGAR abre quando acabar."), "Leonida Nights");
                 return;
             }
             if (!ClearOtherPreparations()) return;
@@ -2574,7 +2575,7 @@ namespace VIctoryLauncher
             if (state == GameState.Running)
             {
                 if (MessageBox.Show(this, L("VIctory is already running. Close it and start again?", "O VIctory ja esta a correr. Fechar e arrancar de novo?"),
-                    "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                    "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 CloseGames();
             }
             else if (state == GameState.Stuck)
@@ -2590,13 +2591,13 @@ namespace VIctoryLauncher
             // instead of VIctory's "malformed image".
             if (exeProblem != null)
             {
-                MessageBox.Show(this, exeProblem, "Julia's Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, exeProblem, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             // An incomplete copy of the game: asked every time, the player may still try.
             var incomplete = dumpWarning;
             if (incomplete != null && MessageBox.Show(this, incomplete + L("\r\n\r\nPlay anyway?", "\r\n\r\nJogar mesmo assim?", "\r\n\r\nJouer quand même ?"),
-                    "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 return;
             // What is missing (virtual memory, power, Resizable BAR...): asked once per launcher session.
             var missing = Missing();
@@ -2605,7 +2606,7 @@ namespace VIctoryLauncher
                 var ask = L("The game will run worse (or close) without these:\r\n\r\n", "O jogo vai correr pior (ou fechar) sem isto:\r\n\r\n")
                     + string.Join("\r\n", missing.Select(x => "  •  " + x).ToArray())
                     + L("\r\n\r\nYes: play anyway.   No: open Setup to fix them.", "\r\n\r\nSim: jogar na mesma.   Nao: abrir o Preparar para corrigir.");
-                if (MessageBox.Show(this, ask, "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) { Show(PageSetup); return; }
+                if (MessageBox.Show(this, ask, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) { Show(PageSetup); return; }
                 warnedThisSession = true;
             }
             // Too little memory to promise: the window would stay white (Session.cs).

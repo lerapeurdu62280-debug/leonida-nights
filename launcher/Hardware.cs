@@ -556,7 +556,8 @@ namespace VIctoryLauncher
 
         // Where the hardware report goes (server\hardware-worker). Empty: the database is not online
         // yet, and nothing is sent.
-        public const string HardwareEndpoint = "https://vi-hardware.edupodept.workers.dev/v1/hw";
+        // Leonida Nights : plus rien n'est envoyé au serveur d'edupode (vide = ni question, ni envoi). Nos rapports : AutoReport.cs.
+        public const string HardwareEndpoint = "";
 
         static string Wmi(string query, string field)
         {
@@ -627,7 +628,7 @@ namespace VIctoryLauncher
             // Leonida Nights : le disque de Windows et celui du jeu, plus le disque 0 (sur un PC qui tourne sur deux NVMe,
             // le disque 0 était un HDD de stockage et le rapport disait « HDD », 01/12/2026).
             h.Disk = "Windows " + DiskKind('C');
-            var game = ReadSetting("game");
+            var game = ReadSetting("game") ?? "";
             if (game.Length > 1 && game[1] == ':' && char.ToUpperInvariant(game[0]) != 'C') h.Disk += ", " + T("jeu ", "game ") + DiskKind(game[0]);
             var chassis = Wmi("SELECT ChassisTypes FROM Win32_SystemEnclosure", "ChassisTypes");
             try
@@ -824,7 +825,7 @@ namespace VIctoryLauncher
                     var req = (HttpWebRequest)WebRequest.Create(HardwareEndpoint);
                     req.Method = "POST";
                     req.ContentType = "application/json";
-                    req.UserAgent = "Julias-Launcher";
+                    req.UserAgent = "Leonida-Nights";
                     req.Timeout = 15000;
                     req.Headers["X-VI-Secret"] = secret;
                     var body = Encoding.UTF8.GetBytes(HardwareJson(h, FpsJson()));
@@ -857,7 +858,7 @@ namespace VIctoryLauncher
             f.Controls.Add(new Heading(L("Share your hardware?", "Partilhar o teu hardware?")) { Location = new Point(20, 16), Width = 620 });
             var text = new Label { Location = new Point(20, 50), Size = new Size(620, 390), Font = f.Font, ForeColor = Theme.Text, BackColor = Theme.Back };
             text.Text = string.Join("\r\n", Pt ? new[] {
-                "Podes deixar o Julia's Launcher enviar o hardware do teu PC ao edupode?",
+                "Podes deixar o Leonida Nights enviar o hardware do teu PC ao edupode?",
                 "",
                 "PORQUE AJUDA",
                 "   Vemos em que placas graficas, processadores e quantidades de memoria as pessoas jogam de verdade.",
@@ -878,7 +879,7 @@ namespace VIctoryLauncher
                 "",
                 "Podes desligar quando quiseres em Hardware e ID.",
             } : Fr ? new[] {
-                "Julia's Launcher peut-il envoyer le matériel de ton PC à edupode ?",
+                "Leonida Nights peut-il envoyer le matériel de ton PC à edupode ?",
                 "",
                 "POURQUOI ÇA AIDE",
                 "   On voit sur quelles cartes graphiques, quels processeurs et quelles quantités de mémoire les gens jouent vraiment.",
@@ -899,7 +900,7 @@ namespace VIctoryLauncher
                 "",
                 "Tu peux le désactiver à tout moment dans Matériel et ID.",
             } : new[] {
-                "Can Julia's Launcher send your PC's hardware to edupode?",
+                "Can Leonida Nights send your PC's hardware to edupode?",
                 "",
                 "WHY IT HELPS",
                 "   We see which graphics cards, processors and amounts of memory people really play on. That decides",
@@ -951,7 +952,7 @@ namespace VIctoryLauncher
             {
                 WriteSetting("notice_fg", "1");
                 var body = string.Join("\r\n", Pt ? new[] {
-                    "A tua placa (" + gpuName + ") nao tem o NVIDIA Smooth Motion. Agora o Julia's Launcher tem a sua",
+                    "A tua placa (" + gpuName + ") nao tem o NVIDIA Smooth Motion. Agora o Leonida Nights tem a sua",
                     "propria geracao de frames: cria um frame entre cada dois do jogo, so a partir das imagens.",
                     "",
                     "O QUE MUDA",
@@ -966,7 +967,7 @@ namespace VIctoryLauncher
                     "",
                     "Se correr mal, desliga a opcao e fica tudo como antes.",
                 } : Fr ? new[] {
-                    "Ta carte (" + gpuName + ") n'a pas NVIDIA Smooth Motion. Julia's Launcher a maintenant sa propre",
+                    "Ta carte (" + gpuName + ") n'a pas NVIDIA Smooth Motion. Leonida Nights a maintenant sa propre",
                     "génération d'images : il crée une image entre chaque paire d'images du jeu, à partir des images seules.",
                     "",
                     "CE QUI CHANGE",
@@ -981,7 +982,7 @@ namespace VIctoryLauncher
                     "",
                     "Si ça se passe mal, désactive l'option et tout redevient comme avant.",
                 } : new[] {
-                    "Your card (" + gpuName + ") has no NVIDIA Smooth Motion. Julia's Launcher now has its own",
+                    "Your card (" + gpuName + ") has no NVIDIA Smooth Motion. Leonida Nights now has its own",
                     "frame generation: it makes a frame between each two of the game's, from the pictures alone.",
                     "",
                     "WHAT CHANGES",
@@ -1079,7 +1080,7 @@ namespace VIctoryLauncher
             page.Controls.Add(hwStd); page.Controls.Add(hwAmd); page.Controls.Add(hwMandy);
             y += 46;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 52), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
-                Text = T("edupode : le moteur standard de Julia. victory-amd : le fork d'eikkapine réglé pour les Radeon RDNA2/3/4, avec FSR 3/4 et la génération d'images FSR 3 (github.com/eikkapine/victory-amd, GPL-3.0 ; tout le mérite est à eikkapine). mandy : ProjectLeonida/mandy, AMD et NVIDIA (DLSS).", "edupode: Julia's standard engine. victory-amd: eikkapine's fork tuned for Radeon RDNA2/3/4, with FSR 3/4 and FSR 3 frame generation (github.com/eikkapine/victory-amd, GPL-3.0; all credit to eikkapine). mandy: ProjectLeonida/mandy, AMD and NVIDIA (DLSS).") });
+                Text = T("edupode : le moteur standard d'edupode. jaxe (ex victory-amd) : le fork d'eikkapine réglé pour les Radeon RDNA2/3/4, avec FSR 3/4 et la génération d'images FSR 3 (github.com/eikkapine/victory-amd, GPL-3.0 ; tout le mérite est à eikkapine). mandy : ProjectLeonida/mandy, AMD et NVIDIA (DLSS).", "edupode: edupode's standard engine. jaxe (formerly victory-amd): eikkapine's fork tuned for Radeon RDNA2/3/4, with FSR 3/4 and FSR 3 frame generation (github.com/eikkapine/victory-amd, GPL-3.0; all credit to eikkapine). mandy: ProjectLeonida/mandy, AMD and NVIDIA (DLSS).") });
             y += 60;
 
             y = SavesSection(page, X, y, W);

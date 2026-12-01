@@ -196,14 +196,14 @@ namespace VIctoryLauncher
         // the whole cache goes first.
         void RepairShaders(bool all)
         {
-            if (State() != GameState.None) { MessageBox.Show(this, L("Close the game first.", "Fecha o jogo primeiro."), "Julia's Launcher"); return; }
+            if (State() != GameState.None) { MessageBox.Show(this, L("Close the game first.", "Fecha o jogo primeiro."), "Leonida Nights"); return; }
             var cache = ActiveCacheDir;
             try
             {
                 if (all)
                 {
                     if (MessageBox.Show(this, L("Delete the shader cache and prepare it again (about 5 minutes)?", "Apagar a cache de shaders e prepara-la de novo (cerca de 5 minutos)?"),
-                        "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                        "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                     foreach (var d in new[] { "shaders", "pipelines" })
                     {
                         var p = Path.Combine(cache, d);

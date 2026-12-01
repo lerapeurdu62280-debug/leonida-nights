@@ -39,6 +39,7 @@ namespace VIctoryLauncher
         // Once, before a game: the logs are on, what is sent and why; keep them on or turn them off.
         void AskSessionLogs()
         {
+            if (ReportEndpoint.Length == 0) return; // Leonida Nights : jamais demandé, rien n'est envoyé à edupode
             if (ReadSetting("share_logs") == "0" || ReadSetting("share_logs_v") == LogsConsent) return;
             var f = LogsWindow(L("Game logs", "Logs do jogo", "Logs du jeu"), 470, Icon);
             f.Controls.Add(new Heading(L("Game logs are on: they make the game better for everyone", "As logs do jogo estao ligadas: tornam o jogo melhor para todos", "Les logs du jeu sont activés : ils rendent le jeu meilleur pour tous")) { Location = new Point(20, 16), Width = 620 });
@@ -274,6 +275,7 @@ namespace VIctoryLauncher
         // After a game: the package, sent in the background. Nothing is shown unless it was asked for.
         void SendSessionLog(string log, int code, DateTime started, DateTime ended)
         {
+            if (ReportEndpoint.Length == 0) return; // Leonida Nights : aucun journal de partie envoyé à edupode
             if (!SessionLogsOn) return;
             string summary;
             try { summary = SessionSummary(code, started, ended, log); }
@@ -311,7 +313,7 @@ namespace VIctoryLauncher
                         var req = (HttpWebRequest)WebRequest.Create(ReportEndpoint);
                         req.Method = "POST";
                         req.ContentType = "application/zip";
-                        req.UserAgent = "Julias-Launcher";
+                        req.UserAgent = "Leonida-Nights";
                         req.Timeout = 60000;
                         req.Headers["X-VI-Id"] = viId;
                         req.Headers["X-VI-Kind"] = "session";
