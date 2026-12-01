@@ -173,8 +173,19 @@ namespace VIctoryLauncher
         // performance (la moitié des lignes) et ultra performance (le tiers) quand c'est la carte qui freine (RTX 3050, 12 fps).
         static readonly string[] DlssModes = { "dlss", "dlss-balanced", "dlss-performance", "dlss-ultra" };
         bool MandyDlss { get { return MandyFsr.StartsWith("dlss"); } }
-        string MandyFsr { get { var v = ReadSetting("mandy_fsr"); return v == "off" || v == "3.1" || (Array.IndexOf(DlssModes, v) >= 0 && anyRtx) ? v : anyRtx ? "dlss" : "3.1"; } }
-        string[] MandyUpscalers { get { return anyRtx ? new[] { "dlss", "dlss-balanced", "dlss-performance", "dlss-ultra", "3.1", "off" } : new[] { "3.1", "off" }; } }
+        // En Series S, le jeu n'accepte que 1280x720 (DLSS qualité) ou 1920x1080 de rendu : à 960x540 (performance) son FSR
+        // refuse la taille (« maxRenderSize must be 1280x720 ... received 960x540 ») et le jeu plante au chargement de la
+        // scène (rapports #7 et #8, RTX 3050, 02/12/2026). Les autres modes DLSS seulement en Series X (performance = 1080p de 4K).
+        string MandyFsr
+        {
+            get
+            {
+                var v = ReadSetting("mandy_fsr");
+                if (v != null && v.StartsWith("dlss-") && MandySeriesS) v = "dlss";
+                return v == "off" || v == "3.1" || (Array.IndexOf(DlssModes, v) >= 0 && anyRtx) ? v : anyRtx ? "dlss" : "3.1";
+            }
+        }
+        string[] MandyUpscalers { get { return !anyRtx ? new[] { "3.1", "off" } : MandySeriesS ? new[] { "dlss", "3.1", "off" } : new[] { "dlss", "dlss-balanced", "dlss-performance", "dlss-ultra", "3.1", "off" }; } }
         string MandyUpscalerLabel
         {
             get
