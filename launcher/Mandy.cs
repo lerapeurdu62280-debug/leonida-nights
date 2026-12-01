@@ -1,0 +1,56 @@
+// Notre lanceur : le 3e moteur, mandy (ProjectLeonida/mandy, GPL-3.0), avec nos correctifs locaux.
+// Il démarre le jeu comme le raccourci Bureau « Leonida mandy FSR.cmd » : play-d3d12.ps1 de mandy,
+// Series S, FSR 3.1 d'AMD, aucune image d'avance (LEONIDA_SUBMIT_FRAMES=0).
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+
+namespace VIctoryLauncher
+{
+    partial class LauncherForm
+    {
+        // Le clone de mandy où notre leonida.exe patché est compilé (#2670, unjitter, FSR).
+        static string MandyDir { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmericasLauncher", "sources", "mandy"); } }
+
+        bool UseMandy { get { return EngineChoice == "mandy"; } }
+
+        // Démarre le jeu avec mandy et attend sa fin ; la sortie du script va dans le log de la session.
+        // shortcut: le lanceur ne voit pas leonida.exe comme « jeu en cours » (State() cherche victory.exe), à brancher si on lance deux fois par erreur.
+        void PlayMandy(string gameDir, string log)
+        {
+            var script = Path.Combine(MandyDir, "scripts", "play-d3d12.ps1");
+            if (!File.Exists(script))
+            {
+                Log("mandy introuvable : " + script);
+                return;
+            }
+            var fsr = Path.Combine(MandyDir, "d3d12", "amd-sdk", "FidelityFX", "bin", "amd_fidelityfx_upscaler_dx12.dll");
+            // Les réglages de la page Jouer (thème Leonida) : upscaler, console simulée, images d'avance.
+            var more = "LEONIDA_SUBMIT_FRAMES='" + MandyFrames + "'";
+            if (MandyFsr != "off") more += string.Format("; LEONIDA_FSR_DLL='{0}'; LEONIDA_FSR_VERSION='{1}'", fsr.Replace("'", "''"), MandyFsr);
+            var command = string.Format("& '{0}' -Game '{1}'{2} -Log -More @{{{3}}}",
+                script.Replace("'", "''"), gameDir.Replace("'", "''"), MandySeriesS ? " -SeriesS" : "", more);
+            var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + command + "\"")
+            {
+                UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = MandyDir,
+            };
+            Directory.CreateDirectory(Path.GetDirectoryName(log));
+            using (var writer = new StreamWriter(log, true, new UTF8Encoding(false)) { AutoFlush = true })
+            {
+                var gate = new object();
+                DataReceivedEventHandler keep = (s, e) => { if (e.Data != null) lock (gate) writer.WriteLine(e.Data); };
+                Log("Moteur mandy : " + script);
+                var p = new Process { StartInfo = psi };
+                p.OutputDataReceived += keep;
+                p.ErrorDataReceived += keep;
+                p.Start();
+                p.BeginOutputReadLine();
+                p.BeginErrorReadLine();
+                Busy(false);
+                p.WaitForExit();
+                Log(p.ExitCode == 0 ? "Jeu fermé (mandy)." : string.Format("mandy s'est arrêté avec le code {0}. Log : {1}", p.ExitCode, log));
+            }
+        }
+    }
+}

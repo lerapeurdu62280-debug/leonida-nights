@@ -1,0 +1,75 @@
+﻿# Notre lanceur : met mandy à jour avec nos correctifs par-dessus, recompile leonida.exe et le met en place.
+#   Mettre-a-jour-mandy.ps1               récupère main de ProjectLeonida/mandy + nos correctifs, compile, installe
+#   Mettre-a-jour-mandy.ps1 -SansInstaller compile seulement (l'exe en place ne change pas)
+# Un correctif qui ne s'applique plus (conflit) arrête tout : l'exe en place reste celui d'avant.
+param([switch]$SansInstaller)
+$ErrorActionPreference = 'Stop'
+
+$repo = Join-Path $env:LOCALAPPDATA 'AmericasLauncher\sources\mandy'   # le clone que le jeu utilise (play-d3d12.ps1)
+$wt   = 'G:\Depots\mandy-notre'                                        # notre copie de travail, compilée ici
+$dest = Join-Path $repo 'd3d12\target\diag\leonida.exe'
+$journal = Join-Path $PSScriptRoot 'maj-mandy.log'
+
+# Nos correctifs, dans l'ordre. merge = branche suivie à jour à chaque fois ; pick = commit figé.
+$correctifs = @(
+    @{ Nom = '#2670 segment aperture RDNA2 (device lost)'; Type = 'merge'; Ref = 'refs/remotes/pr/2670' }
+    @{ Nom = 'unjitter (image qui tremble)';             Type = 'merge'; Ref = 'refs/remotes/fork/d3d12/stretch-unjitter' }
+    @{ Nom = '#2774 dossier pipelines au 1er lancement';  Type = 'merge'; Ref = 'refs/remotes/fork/fix/warm-first-run-pipelines-dir' }
+    # Les 3 commits FSR, remis sur main le 01/12 (conflit resource.rs résolu) : branche locale notre/fsr.
+    @{ Nom = 'FSR 3.1 (redirection FidelityFX + LEONIDA_FSR_VERSION)'; Type = 'merge'; Ref = 'refs/heads/notre/fsr' }
+)
+
+function Dire($t) { $l = "{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $t; Write-Host $l; Add-Content -Path $journal -Value $l -Encoding utf8 }
+# (PowerShell 5.1 fait d'une ligne de git sur stderr une erreur fatale sous Stop : Continue le temps de l'appel.)
+function G { $ErrorActionPreference = 'Continue'; & git -C $wt -c user.name='Notre lanceur' -c user.email='notre-lanceur@localhost' @args 2>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8; if ($LASTEXITCODE -ne 0) { throw "git $args : code $LASTEXITCODE" } }
+function Essai { $ErrorActionPreference = 'Continue'; & git -C $wt -c user.name='Notre lanceur' -c user.email='notre-lanceur@localhost' @args 2>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8; return $LASTEXITCODE -eq 0 }
+function Recuperer { $ErrorActionPreference = 'Continue'; & git -C $repo fetch -q @args 2>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8; if ($LASTEXITCODE -ne 0) { throw "fetch $args impossible (internet ?)" } }
+
+Dire '--- mise à jour de mandy'
+Recuperer origin main '+refs/pull/2670/head:refs/remotes/pr/2670'
+Recuperer fork
+
+if (-not (Test-Path $wt)) { $ErrorActionPreference = 'Continue'; & git -C $repo worktree add -q --detach $wt origin/main 2>&1 | Out-Null; $ErrorActionPreference = 'Stop'; if (-not (Test-Path $wt)) { throw 'worktree impossible' } }
+# La copie de travail repart de zéro sur main à chaque fois (rien d'autre ne doit y vivre).
+Essai merge --abort | Out-Null; Essai cherry-pick --abort | Out-Null
+G reset -q --hard
+G clean -qfd -e target
+G checkout -q -B notre/build origin/main
+Dire ("main = {0}" -f (& git -C $wt log -1 --format='%h %cd' --date=format:'%d/%m %H:%M'))
+
+# Un conflit seulement dans des .md (la doc, pas compilée) : on garde notre version et on continue.
+function DocSeulement($suite) {
+    $ErrorActionPreference = 'Continue'
+    $fichiers = @(& git -C $wt diff --name-only --diff-filter=U)
+    if ($fichiers.Count -eq 0 -or @($fichiers | Where-Object { $_ -notlike '*.md' }).Count -gt 0) { return $false }
+    if (-not (Essai checkout --ours -- @fichiers)) { return $false }
+    if (-not (Essai add -- @fichiers)) { return $false }
+    Dire ("    conflit de doc seulement ({0}) : version d'avant gardée" -f ($fichiers -join ', '))
+    return (Essai -c core.editor=true @suite)
+}
+
+foreach ($c in $correctifs) {
+    if (Essai merge-base --is-ancestor $c.Ref origin/main) { Dire ("  déjà dans main : {0}" -f $c.Nom); continue }
+    if ($c.Type -eq 'merge') {
+        if (-not (Essai merge -q --no-edit $c.Ref) -and -not (DocSeulement @('commit', '--no-edit'))) { Essai merge --abort | Out-Null; Dire ("  CONFLIT : {0} ({1}). Rien n'est installé." -f $c.Nom, $c.Ref); exit 2 }
+    } else {
+        # --empty=drop : un correctif déjà repris dans main (sous un autre commit) est sauté.
+        if (-not (Essai cherry-pick --empty=drop $c.Ref) -and -not (DocSeulement @('cherry-pick', '--continue'))) { Essai cherry-pick --abort | Out-Null; Dire ("  CONFLIT : {0} ({1}). Rien n'est installé." -f $c.Nom, $c.Ref); exit 2 }
+    }
+    Dire ("  appliqué : {0}" -f $c.Nom)
+}
+
+Dire 'compilation (plusieurs minutes)...'
+$ErrorActionPreference = 'Continue'
+& (Join-Path $wt 'd3d12\scripts\build-nvidia.ps1') *>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8
+$ErrorActionPreference = 'Stop'
+$neuf = Join-Path $wt 'd3d12\target\diag\leonida.exe'
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $neuf)) { Dire "ÉCHEC de la compilation (voir $journal). Rien n'est installé."; exit 3 }
+Dire "compilé : $neuf"
+
+if ($SansInstaller) { Dire 'installation sautée (-SansInstaller).'; exit 0 }
+if (Get-Process leonida -ErrorAction SilentlyContinue) { Dire 'Le jeu tourne : ferme-le puis relance ce script.'; exit 4 }
+$copie = "$dest.avant-maj-{0:yyyyMMdd-HHmm}" -f (Get-Date)
+if (Test-Path $dest) { Copy-Item $dest $copie }
+Copy-Item $neuf $dest -Force
+Dire "installé. L'ancien exe est gardé : $copie"
