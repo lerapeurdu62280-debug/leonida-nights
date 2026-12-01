@@ -1734,13 +1734,13 @@ namespace VIctoryLauncher
                 : state == GameState.Stuck ? L("Close and play  →", "Fechar e jogar  →", "Fermer et jouer  →")
                 : setupBusy ? L("Setup is working...", "O Preparar esta a trabalhar...", "La préparation travaille...")
                 : !game ? L("Choose the game first", "Escolhe o jogo primeiro", "Choisis le jeu d'abord")
-                : exe == null ? (UseMandy ? "Installe mandy d'abord" : UseVamd ? "Installe victory-amd d'abord" : L("Build VIctory first", "Compila o VIctory primeiro", "Compile VIctory d'abord"))
+                : exe == null ? (UseMandy ? T("Installer mandy", "Install mandy") : UseVamd ? T("Installe victory-amd d'abord", "Install victory-amd first") : L("Build VIctory first", "Compila o VIctory primeiro", "Compile VIctory d'abord"))
                 : L("Play  →", "Jogar  →", "Jouer  →");
             closeButton.Visible = state != GameState.None;
             closeButton.Text = state == GameState.Stuck ? L("Close stuck game", "Fechar jogo preso") : L("Close game", "Fechar o jogo");
             if (tips == null) tips = new ToolTip();
             string why = ready ? "" : !game ? L("Choose the game folder first (Auto-detect).", "Escolhe primeiro a pasta do jogo (Detetar).")
-                : exe == null ? (UseMandy ? "mandy introuvable : installe-le (voir le README)." : UseVamd ? "victory-amd introuvable : son dossier doit être à côté du lanceur." : L("Build VIctory first (Setup).", "Compila o VIctory primeiro (Preparar)."))
+                : exe == null ? (UseMandy ? T("mandy n'est pas installé : appuie sur Entrée pour l'installer.", "mandy is not installed: press Enter to install it.") : UseVamd ? T("victory-amd introuvable : son dossier doit être à côté du lanceur.", "victory-amd not found: its folder must be beside the launcher.") : L("Build VIctory first (Setup).", "Compila o VIctory primeiro (Preparar)."))
                 : state == GameState.Running ? L("The game is already running ('Close game' ends it).", "O jogo ja esta a correr ('Fechar o jogo' termina-o).")
                 : L("Wait for the current task to finish.", "Espera que a tarefa atual acabe.");
             tips.SetToolTip(playButton, state == GameState.Stuck ? L("A VIctory session stopped answering: PLAY closes it and starts again.", "Uma sessao do VIctory deixou de responder: JOGAR fecha-a e arranca de novo.") : why);
@@ -1773,7 +1773,7 @@ namespace VIctoryLauncher
             // The foot: state, preset, engine and hardware as tiny labels; a PLAY that cannot be pressed says why.
             Color stateColor = state == GameState.Running ? Theme.Cyan : state == GameState.Stuck ? Theme.Warn : busyNow ? Theme.Cyan : ready ? Theme.Good : Theme.Warn;
             string stateText = state == GameState.Running ? L("Running", "A correr", "En cours") : state == GameState.Stuck ? L("Stuck", "Preso", "Bloqué") : busyNow ? L("Working", "A trabalhar", "En cours de travail") : ready ? L("Ready", "Pronto", "Prêt") : L("Not ready", "Nao esta pronto", "Pas prêt");
-            footMeta.Set(stateText, stateColor, UseMandy ? (MandySeriesS ? "Series S" : "Series X") + " · " + (MandyFsr == "dlss" ? "DLSS" : MandyFsr == "off" ? "sans upscaler" : "FSR 3.1") + (MandyFg == "off" ? "" : " · génération x2") : UseVamd ? "victory-amd · " + VamdGet("Quality") : string.Format("{0} ({1})", Selected.Name, Selected.Custom ? CustomTag() : Selected.Tag), EngineName,
+            footMeta.Set(stateText, stateColor, UseMandy ? (MandySeriesS ? "Series S" : "Series X") + " · " + (MandyFsr == "dlss" ? "DLSS" : MandyFsr == "off" ? T("sans upscaler", "no upscaler") : "FSR 3.1") + (MandyFg == "off" ? "" : T(" · génération x2", " · frame gen x2")) : UseVamd ? "victory-amd · " + VamdGet("Quality") : string.Format("{0} ({1})", Selected.Name, Selected.Custom ? CustomTag() : Selected.Tag), EngineName,
                 string.Format("{0:0} GB VRAM  ·  {1:0} GB RAM", vramGb, ramGb), !ready && why.Length > 0 && state != GameState.Running ? why : "");
             // The poster: the headline, the sentence, the steps on the rings, the second button.
             bool stepsOk = statusStrip.States.All(v => v == 1);
@@ -2553,7 +2553,7 @@ namespace VIctoryLauncher
             {
                 if (state != GameState.None)
                 {
-                    Log((UseMandy ? "mandy" : "victory-amd") + " tourne déjà (jeu ou préparation des shaders, parfois plusieurs minutes sans fenêtre) : attends ou ferme-le d'abord.");
+                    Log((UseMandy ? "mandy" : "victory-amd") + T(" tourne déjà (jeu ou préparation des shaders, parfois plusieurs minutes sans fenêtre) : attends ou ferme-le d'abord.", " is already running (game, or shader preparation that can take minutes with no window): wait or close it first."));
                     return;
                 }
                 if (exeProblem != null) { MessageBox.Show(this, exeProblem, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
@@ -2561,11 +2561,11 @@ namespace VIctoryLauncher
                 var dir = gameBox.Text.Trim();
                 bool mandy = UseMandy;
                 BackupSavesBeforePlay(); // la copie de sécurité des sauvegardes de CE moteur
-                Log("Démarrage de " + (mandy ? "mandy" : "victory-amd") + (mandy ? " : la première fois après une mise à jour, les shaders se préparent quelques minutes sans fenêtre." : ".") + " Log : " + elog);
+                Log(T("Démarrage de ", "Starting ") + (mandy ? "mandy" : "victory-amd") + (mandy ? T(" : la première fois après une mise à jour, les shaders se préparent quelques minutes sans fenêtre.", ": the first time after an update, shaders are prepared for a few minutes with no window.") : ".") + " Log : " + elog);
                 Busy(true);
                 new Thread(() => {
                     try { if (mandy) PlayMandy(dir, elog); else PlayVamd(dir, elog); }
-                    catch (Exception ex) { Log("Pas démarré : " + ex.Message); }
+                    catch (Exception ex) { Log(T("Pas démarré : ", "Not started: ") + ex.Message); }
                     finally { try { if (busyNow) Busy(false); } catch (Exception) { } Post(Refresh2); }
                 }) { IsBackground = true }.Start();
                 return;

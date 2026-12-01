@@ -107,18 +107,25 @@ La génération d'images DLSS n'existe que sur les RTX 40 et 50 : sur une RTX 30
 
 ## Installation
 
-1. **Le jeu** doit être déjà installé (par exemple dans `G:\Jeux\leonida`).
-2. **Téléchargez** ce dépôt (`Code` → `Download ZIP`) ou clonez-le :
-   ```
-   git clone https://github.com/lerapeurdu62280-debug/leonida-nights.git
-   ```
-3. **Compilez** le lanceur. Aucun outil à installer : le compilateur C# fourni avec Windows (.NET Framework 4) suffit.
-   ```
-   launcher\build-launcher.cmd
-   ```
-   Le lanceur est créé dans `C:\Games\VI\Notre lanceur.exe` (modifiable avec la variable `OUT`).
-4. **Le fond d'écran (facultatif) :** placez votre propre capture du jeu dans `C:\Games\VI\Notre lanceur\fond.png`. Aucune image n'est fournie, pour respecter les droits du jeu.
-5. **Les moteurs :** installez mandy et/ou victory-amd en suivant leurs propres instructions. Leonida Nights les détecte et les lance.
+**Pour un débutant : rien à installer à la main.**
+
+1. Téléchargez `Leonida-Nights-vX.Y.Z.zip` dans les [Releases](https://github.com/lerapeurdu62280-debug/leonida-nights/releases/latest) et dézippez-le, par exemple dans `C:\Games\VI`.
+2. Lancez `Leonida Nights.exe`. Choisissez le **dossier du jeu** (celui qui contient `game_scarlett_master.exe`, votre propre copie, version Xbox Series 1.0.2.1).
+3. Moteur **mandy** → appuyez sur <kbd>Entrée</kbd> (le bouton affiche **INSTALLER MANDY**). Une fenêtre explique chaque étape et installe tout :
+   - Rust et les outils de compilation C++ de Microsoft (s'ils manquent ; Windows demande une autorisation) ;
+   - mandy, depuis GitHub ;
+   - les fichiers DLSS de NVIDIA (cartes NVIDIA) ou Direct3D 12 récent (Windows 10) ;
+   - FSR 3 d'AMD (génération d'images), vérifié par empreinte SHA-256.
+4. Le lanceur enchaîne seul : compilation de mandy puis préparation des shaders (**30 min à 1 h la première fois**, sans fenêtre de jeu).
+5. <kbd>Entrée</kbd> pour jouer.
+
+> ⚠️ mandy est un projet de fans en développement, non affilié à Rockstar Games. Il faut votre propre copie du jeu. Rien n'est garanti : le jeu peut planter.
+
+**Langue :** français ou anglais, dans le menu en bas à gauche (*thème · langue*).
+
+**Pour compiler le lanceur vous-même :** `launcher\build-launcher.cmd` (le compilateur C# de Windows suffit).
+
+**victory-amd** : son dossier `victory-amd` doit être à côté de l'exe (ex. `C:\Games\VI\victory-amd`).
 
 ---
 
@@ -131,6 +138,7 @@ La génération d'images DLSS n'existe que sur les RTX 40 et 50 : sur une RTX 30
 | <kbd>←</kbd> <kbd>→</kbd> | Changer la valeur (`‹ valeur ›`) |
 | <kbd>P</kbd> | **Tout préparer** pour le moteur choisi (compilation, shaders, pipelines), sans lancer la partie |
 | <kbd>M</kbd> | Mettre à jour mandy (seulement avec mandy) |
+| <kbd>C</kbd> | **Caches** : la taille de chaque cache, avec une notice, puis (après un avertissement) la suppression de ceux des moteurs non choisis. Jamais celui du moteur choisi ni celui du pilote |
 | <kbd>Échap</kbd> | Retour |
 
 **Chaque moteur a son propre lanceur, sans mélange :**

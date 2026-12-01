@@ -1064,7 +1064,7 @@ namespace VIctoryLauncher
             page.Controls.Add(hwStd); page.Controls.Add(hwAmd); page.Controls.Add(hwMandy);
             y += 46;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 52), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
-                Text = "edupode : le moteur standard de Julia. victory-amd : le fork d'eikkapine réglé pour les Radeon RDNA2/3/4, avec FSR 3/4 et la génération d'images FSR 3 (github.com/eikkapine/victory-amd, GPL-3.0 ; tout le mérite est à eikkapine). mandy : ProjectLeonida/mandy avec nos correctifs, AMD et NVIDIA (DLSS)." });
+                Text = T("edupode : le moteur standard de Julia. victory-amd : le fork d'eikkapine réglé pour les Radeon RDNA2/3/4, avec FSR 3/4 et la génération d'images FSR 3 (github.com/eikkapine/victory-amd, GPL-3.0 ; tout le mérite est à eikkapine). mandy : ProjectLeonida/mandy, AMD et NVIDIA (DLSS).", "edupode: Julia's standard engine. victory-amd: eikkapine's fork tuned for Radeon RDNA2/3/4, with FSR 3/4 and FSR 3 frame generation (github.com/eikkapine/victory-amd, GPL-3.0; all credit to eikkapine). mandy: ProjectLeonida/mandy, AMD and NVIDIA (DLSS).") });
             y += 60;
 
             y = SavesSection(page, X, y, W);

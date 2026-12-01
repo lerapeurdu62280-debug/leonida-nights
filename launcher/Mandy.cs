@@ -3,9 +3,11 @@
 // Series S, FSR 3.1 d'AMD (ou DLSS sur les RTX), aucune image d'avance (LEONIDA_SUBMIT_FRAMES=0).
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Windows.Forms;
 
 namespace VIctoryLauncher
 {
@@ -41,18 +43,141 @@ namespace VIctoryLauncher
         }
 
         // Démarre le jeu avec mandy et attend sa fin ; la sortie du script va dans le log de la session.
+        // Entrée quand mandy manque : installe tout (Rust, outils Microsoft, mandy, DLSS ou FSR 3) dans une
+        // fenêtre qui explique chaque étape (installer-mandy.ps1, dans l'exe), puis enchaîne sur « Tout préparer ».
+        bool installingMandy;
+        void InstallMandy()
+        {
+            if (installingMandy) { Log(T("L'installation de mandy est déjà en cours (sa fenêtre est ouverte).", "mandy's installation is already running (its window is open).")); return; }
+            var ask = T("mandy n'est pas encore installé sur ce PC. Leonida Nights peut tout installer pour toi :\r\n\r\n", "mandy is not installed on this PC yet. Leonida Nights can install everything for you:\r\n\r\n")
+                + T("  •  Rust et les outils de compilation de Microsoft (s'ils manquent, plusieurs Go)\r\n", "  •  Rust and Microsoft's build tools (when missing, several GB)\r\n")
+                + T("  •  mandy, depuis github.com/ProjectLeonida/mandy\r\n", "  •  mandy, from github.com/ProjectLeonida/mandy\r\n")
+                + (hasNvidia ? T("  •  les fichiers DLSS de NVIDIA\r\n", "  •  NVIDIA's DLSS files\r\n") : "")
+                + T("  •  FSR 3 d'AMD (génération d'images)\r\n\r\n", "  •  AMD's FSR 3 (frame generation)\r\n\r\n")
+                + T("Puis il compile mandy et prépare les shaders. Compte de 30 minutes à 1 h la première fois. Windows te demandera une autorisation pour les outils Microsoft.\r\n\r\n",
+                    "Then it builds mandy and prepares the shaders. Allow 30 minutes to 1 hour the first time. Windows will ask for permission for Microsoft's tools.\r\n\r\n")
+                + T("⚠  Avertissement : mandy est un projet de fans en développement, non affilié à Rockstar Games. Il te faut ta propre copie du jeu (version Xbox Series 1.0.2.1). Rien n'est garanti : le jeu peut planter.\r\n\r\nOn y va ?",
+                    "⚠  Warning: mandy is a fan project in development, not affiliated with Rockstar Games. You need your own copy of the game (Xbox Series version 1.0.2.1). Nothing is guaranteed: the game may crash.\r\n\r\nGo ahead?");
+            if (MessageBox.Show(this, ask, T("Installer mandy", "Install mandy"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            string script;
+            try
+            {
+                script = Path.Combine(Path.GetTempPath(), "leonida-nights-installer-mandy.ps1");
+                using (var s = typeof(LauncherForm).Assembly.GetManifestResourceStream("installer-mandy.ps1"))
+                using (var f = File.Create(script)) s.CopyTo(f);
+                // PowerShell 5.1 lit un .ps1 sans BOM comme de l'ANSI : on le réécrit en UTF-8 avec BOM pour les accents.
+                File.WriteAllText(script, File.ReadAllText(script, Encoding.UTF8), new UTF8Encoding(true));
+            }
+            catch (Exception e) { Log(T("Installation de mandy impossible : ", "mandy cannot be installed: ") + e.Message); return; }
+            bool win10 = Environment.OSVersion.Version.Build < 22000;
+            var args = string.Format("-NoProfile -ExecutionPolicy Bypass -File \"{0}\" -Dest \"{1}\"{2}{3}{4}", script, MandyDir, hasNvidia ? " -Nvidia" : "", win10 ? " -Win10" : "", Fr ? "" : " -En");
+            installingMandy = true;
+            Log(T("Installation de mandy : suis les étapes dans sa fenêtre.", "Installing mandy: follow the steps in its window."));
+            new System.Threading.Thread(() => {
+                try
+                {
+                    var p = Process.Start(new ProcessStartInfo("powershell.exe", args) { UseShellExecute = true });
+                    p.WaitForExit();
+                    if (p.ExitCode == 0 && EngineExe != null) { Log(T("mandy est installé : préparation (compilation et shaders).", "mandy is installed: preparing (build and shaders).")); Post(PrepareEngine); }
+                    else Log(T("L'installation de mandy ne s'est pas terminée : appuie sur Entrée pour la reprendre (ce qui est fait est gardé).", "mandy's installation did not finish: press Enter to resume it (what is done is kept)."));
+                }
+                catch (Exception e) { Log(T("Installation de mandy : ", "mandy installation: ") + e.Message); }
+                finally { installingMandy = false; Post(Refresh2); }
+            }) { IsBackground = true }.Start();
+        }
+
+        // mandy change de dossier de cache quand son format change (cache-2, cache-3...) : les anciens ne servent plus.
+        // Seulement ceux-là : jamais le cache du pilote (AMD\DxcCache, NVIDIA\DXCache) ni ceux des autres moteurs.
+        void DropOldMandyCaches()
+        {
+            try
+            {
+                var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\d3d12");
+                if (!Directory.Exists(root)) return;
+                // « cache » sans numéro = l'ancien format (avant cache-2, play-d3d12.ps1 : « does not fit its pipelines »).
+                Func<string, int> version = d => { var name = Path.GetFileName(d); int v; return name == "cache" ? 1 : name.StartsWith("cache-") && int.TryParse(name.Substring(6), out v) ? v : 0; };
+                var numbered = Directory.GetDirectories(root, "cache*").Where(d => version(d) > 0).OrderBy(version).ToList();
+                foreach (var old in numbered.Take(Math.Max(0, numbered.Count - 1)))
+                {
+                    Directory.Delete(old, true);
+                    Log(T("Ancien cache de mandy supprimé (plus utilisé) : ", "Old mandy cache removed (no longer used): ") + old);
+                }
+            }
+            catch (Exception e) { Log(T("Anciens caches de mandy : ", "Old mandy caches: ") + e.Message); }
+        }
+
+        bool mandyRebuild;
+
+        // C « Caches » : une notice sur chaque cache, puis (après confirmation) la suppression de ceux des moteurs
+        // NON choisis et des anciens caches de mandy. Jamais celui du moteur choisi, jamais celui du pilote.
+        void CleanCaches()
+        {
+            if (busyNow || State() != GameState.None) { Log(T("Ferme d'abord le jeu (ou attends la fin de la préparation).", "Close the game first (or wait for the preparation to end).")); return; }
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var mandyRoot = Path.Combine(local, @"Leonida\d3d12");
+            string mandyNow = null;
+            try { mandyNow = Directory.GetDirectories(mandyRoot, "cache-*").OrderByDescending(Directory.GetLastWriteTime).FirstOrDefault(); } catch (Exception) { }
+            // nom, dossier, supprimable
+            var caches = new List<Tuple<string, string, bool>>
+            {
+                Tuple.Create("mandy", mandyNow, !UseMandy),
+                Tuple.Create("victory-amd", Path.Combine(VamdDir, "cache"), !UseVamd),
+                Tuple.Create("edupode", cacheDir, UseMandy || UseVamd),
+                Tuple.Create(T("pilote AMD (pipelines compilés)", "AMD driver (compiled pipelines)"), Path.Combine(local, @"AMD\DxcCache"), false),
+                Tuple.Create(T("pilote NVIDIA (pipelines compilés)", "NVIDIA driver (compiled pipelines)"), Path.Combine(local, @"NVIDIA\DXCache"), false),
+            };
+            Log(T("Calcul de la taille des caches...", "Measuring the caches..."));
+            new System.Threading.Thread(() => {
+                Func<string, long> size = d => { try { return d != null && Directory.Exists(d) ? new DirectoryInfo(d).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length) : 0; } catch (Exception) { return 0; } };
+                var sizes = caches.Select(c => size(c.Item2)).ToArray();
+                Post(() => {
+                    var sb = new StringBuilder(T("Chaque moteur ne lit QUE son propre cache : supprimer ceux des autres libère de la place, mais ne rend pas le jeu plus fluide.\r\n\r\n",
+                                                 "Each engine reads ONLY its own cache: removing the others frees disk space, but does not make the game smoother.\r\n\r\n"));
+                    long freed = 0;
+                    for (int i = 0; i < caches.Count; i++)
+                    {
+                        if (sizes[i] == 0) continue;
+                        bool drop = caches[i].Item3;
+                        if (drop) freed += sizes[i];
+                        sb.AppendFormat("  {0}  {1,6:N1} {2}  ·  {3}\r\n", drop ? "✗" : "✓", sizes[i] / 1073741824.0, T("Go", "GB"), caches[i].Item1)
+                          .Append(drop ? T("        supprimé : ce moteur n'est pas celui choisi\r\n", "        removed: not the chosen engine\r\n")
+                                       : T("        gardé\r\n", "        kept\r\n"));
+                    }
+                    if (freed == 0) { MessageBox.Show(this, sb + T("Rien à supprimer.", "Nothing to remove."), T("Caches", "Caches"), MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                    sb.Append(T("\r\n⚠  Avertissement : un moteur nettoyé refera sa préparation (plusieurs minutes, parfois plus) la prochaine fois que tu le choisiras. Le cache du pilote n'est jamais touché : le vider ramènerait des saccades.\r\n\r\nSupprimer ",
+                                "\r\n⚠  Warning: a cleaned engine prepares again (minutes, sometimes more) the next time you choose it. The driver's cache is never touched: emptying it would bring stutters back.\r\n\r\nRemove "))
+                      .AppendFormat("{0:N1} {1} ?", freed / 1073741824.0, T("Go", "GB"));
+                    if (MessageBox.Show(this, sb.ToString(), T("Nettoyer les caches", "Clean the caches"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                    foreach (var c in caches.Where(c => c.Item3 && c.Item2 != null && Directory.Exists(c.Item2)))
+                        try { Directory.Delete(c.Item2, true); Log(T("Cache supprimé : ", "Cache removed: ") + c.Item2); }
+                        catch (Exception e) { Log(T("Cache non supprimé (", "Cache not removed (") + c.Item1 + ") : " + e.Message); }
+                    DropOldMandyCaches();
+                    Refresh2();
+                });
+            }) { IsBackground = true }.Start();
+        }
+
+        // Rust fraîchement installé n'est pas encore dans le PATH du lanceur : on l'ajoute pour mandy (sa compilation).
+        static void WithCargo(ProcessStartInfo psi)
+        {
+            var cargo = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cargo", "bin");
+            var path = psi.EnvironmentVariables["PATH"] ?? "";
+            if (Directory.Exists(cargo) && path.IndexOf(cargo, StringComparison.OrdinalIgnoreCase) < 0) psi.EnvironmentVariables["PATH"] = cargo + ";" + path;
+        }
+
         // P « Tout préparer », pour le moteur choisi seulement : rien d'un autre moteur n'est touché.
         // edupode : sa page Installation. mandy : son script (compilation si besoin, shaders, pipelines),
         // arrêté dès que la fenêtre du jeu s'ouvre. victory-amd : son propre mode -Warm.
         void PrepareEngine()
         {
             if (!UseMandy && !UseVamd) { Show(PageSetup); return; }
-            if (busyNow || State() != GameState.None) { Log("Le moteur travaille déjà (jeu ou préparation) : attends la fin."); return; }
+            if (busyNow || State() != GameState.None) { Log(T("Le moteur travaille déjà (jeu ou préparation) : attends la fin.", "The engine is already working (game or preparation): wait for it to finish.")); return; }
             var dir = gameBox.Text.Trim();
-            if (!File.Exists(GameExe)) { Log("Choisis d'abord le dossier du jeu."); return; }
+            if (!File.Exists(GameExe)) { Log(T("Choisis d'abord le dossier du jeu.", "Choose the game folder first.")); return; }
             bool mandy = UseMandy;
+            if (mandy) DropOldMandyCaches();
             var log = Path.Combine(dataRoot, "logs", "prepare-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
-            Log("Préparation de " + (mandy ? "mandy" : "victory-amd") + " : quelques secondes si tout est prêt, plusieurs minutes après une mise à jour. Log : " + log);
+            Log(T("Préparation de ", "Preparing ") + (mandy ? "mandy" : "victory-amd") + T(" : quelques secondes si tout est prêt, plusieurs minutes après une mise à jour. Log : ", ": seconds when all is ready, minutes after an update. Log: ") + log);
             Busy(true);
             new System.Threading.Thread(() => {
                 try
@@ -64,10 +189,10 @@ namespace VIctoryLauncher
                         var p = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(VamdDir, "VIctory.ps1") + "\" -Warm")
                             { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = VamdDir });
                         p.WaitForExit();
-                        Log(p.ExitCode == 0 ? "victory-amd est prêt : appuie sur Entrée pour jouer." : "La préparation de victory-amd s'est arrêtée (code " + p.ExitCode + ") : voir " + Path.Combine(VamdDir, "logs"));
+                        Log(p.ExitCode == 0 ? T("victory-amd est prêt : appuie sur Entrée pour jouer.", "victory-amd is ready: press Enter to play.") : T("La préparation de victory-amd s'est arrêtée (code ", "victory-amd's preparation stopped (code ") + p.ExitCode + T(") : voir ", "): see ") + Path.Combine(VamdDir, "logs"));
                     }
                 }
-                catch (Exception ex) { Log("Préparation : " + ex.Message); }
+                catch (Exception ex) { Log(T("Préparation : ", "Preparation: ") + ex.Message); }
                 finally { try { if (busyNow) Busy(false); } catch (Exception) { } Post(Refresh2); }
             }) { IsBackground = true }.Start();
         }
@@ -77,13 +202,14 @@ namespace VIctoryLauncher
             var script = Path.Combine(MandyDir, "scripts", "play-d3d12.ps1");
             if (!File.Exists(script))
             {
-                Log("mandy introuvable : " + script);
+                Log(T("mandy introuvable : ", "mandy not found: ") + script);
                 return;
             }
             var fsr = Path.Combine(MandyDir, "d3d12", "amd-sdk", "FidelityFX", "bin", "amd_fidelityfx_upscaler_dx12.dll");
             // Les réglages de la page Jouer (thème Leonida) : upscaler, console simulée, images d'avance.
             var more = "LEONIDA_SUBMIT_FRAMES='" + MandyFrames + "'";
-            if (MandyFsr == "3.1") more += string.Format("; LEONIDA_FSR_DLL='{0}'; LEONIDA_FSR_VERSION='{1}'", fsr.Replace("'", "''"), MandyFsr);
+            // FSR 3.1 PC : seulement si sa DLL est là (une installation neuve de mandy ne l'a pas).
+            if (MandyFsr == "3.1" && File.Exists(fsr)) more += string.Format("; LEONIDA_FSR_DLL='{0}'; LEONIDA_FSR_VERSION='{1}'", fsr.Replace("'", "''"), MandyFsr);
             // DLSS : rien à passer, mandy le prend tout seul en Series S quand les fichiers NVIDIA sont là.
             // FSR ou aucun sur une NVIDIA : -NoDlss, sinon DLSS passerait devant (sur AMD il n'est jamais là).
             var flags = MandySeriesS ? " -SeriesS" : "";
@@ -91,18 +217,24 @@ namespace VIctoryLauncher
             if (MandyFg == "fsr") flags += " -FsrFrameGen";
             else if (MandyFg == "dlss") flags += " -FrameGen 2";
             else if (hasNvidia) flags += " -NoFrameGen"; // sinon mandy l'allume seul sur RTX 40/50
+            // Préparer : -WarmOnly (#2956) quand le script de mandy le connaît, sinon arrêt à l'ouverture de la fenêtre.
+            bool warmOnly = prepareOnly && File.ReadAllText(script).Contains("$WarmOnly");
+            if (warmOnly) flags += " -WarmOnly";
+            // Après une mise à jour par git (M sans nos correctifs) : recompiler leonida.exe une fois.
+            if (prepareOnly && mandyRebuild) { flags += " -Rebuild"; mandyRebuild = false; }
             var command = string.Format("& '{0}' -Game '{1}'{2} -Log -More @{{{3}}}",
                 script.Replace("'", "''"), gameDir.Replace("'", "''"), flags, more);
             var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + command + "\"")
             {
                 UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = MandyDir,
             };
+            WithCargo(psi);
             Directory.CreateDirectory(Path.GetDirectoryName(log));
             using (var writer = new StreamWriter(log, true, new UTF8Encoding(false)) { AutoFlush = true })
             {
                 var gate = new object();
                 DataReceivedEventHandler keep = (s, e) => { if (e.Data != null) lock (gate) writer.WriteLine(e.Data); };
-                Log("Moteur mandy : " + script);
+                Log(T("Moteur mandy : ", "mandy engine: ") + script);
                 var p = new Process { StartInfo = psi };
                 p.OutputDataReceived += keep;
                 p.ErrorDataReceived += keep;
@@ -117,15 +249,16 @@ namespace VIctoryLauncher
                         if (!Process.GetProcessesByName("leonida").Any(x => { try { return x.MainWindowHandle != IntPtr.Zero; } catch (Exception) { return false; } })) continue;
                         foreach (var x in Process.GetProcessesByName("leonida")) try { x.Kill(); } catch (Exception) { }
                         try { Process.Start(new ProcessStartInfo("taskkill", "/PID " + p.Id + " /T /F") { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(); } catch (Exception) { }
-                        Log("mandy est prêt (moteur, shaders et pipelines) : appuie sur Entrée pour jouer.");
+                        Log(T("mandy est prêt (moteur, shaders et pipelines) : appuie sur Entrée pour jouer.", "mandy is ready (engine, shaders and pipelines): press Enter to play."));
                         return;
                     }
-                    Log("La préparation de mandy s'est arrêtée avant la fin (code " + p.ExitCode + "). Log : " + log);
+                    Log(warmOnly && p.ExitCode == 0 ? T("mandy est prêt (moteur, shaders et pipelines) : appuie sur Entrée pour jouer.", "mandy is ready (engine, shaders and pipelines): press Enter to play.")
+                        : T("La préparation de mandy s'est arrêtée avant la fin (code ", "mandy's preparation stopped before the end (code ") + p.ExitCode + "). Log : " + log);
                     return;
                 }
                 Busy(false);
                 p.WaitForExit();
-                Log(p.ExitCode == 0 ? "Jeu fermé (mandy)." : string.Format("mandy s'est arrêté avec le code {0}. Log : {1}", p.ExitCode, log));
+                Log(p.ExitCode == 0 ? T("Jeu fermé (mandy).", "Game closed (mandy).") : string.Format(T("mandy s'est arrêté avec le code {0}. Log : {1}", "mandy stopped with code {0}. Log: {1}"), p.ExitCode, log));
             }
         }
     }

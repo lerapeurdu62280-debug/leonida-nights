@@ -60,16 +60,16 @@ namespace VIctoryLauncher
         void PlayVamd(string gameDir, string log)
         {
             var script = Path.Combine(VamdDir, "VIctory.ps1");
-            if (!File.Exists(script)) { Log("victory-amd introuvable : " + script); return; }
+            if (!File.Exists(script)) { Log(T("victory-amd introuvable : ", "victory-amd not found: ") + script); return; }
             VamdSet("GameDir", gameDir);
             var started = DateTime.Now;
-            Log("Moteur victory-amd : " + VamdDir);
+            Log(T("Moteur victory-amd : ", "victory-amd engine: ") + VamdDir);
             var p = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -NoGui")
                 { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = VamdDir });
             p.WaitForExit();
             // Son script rend la main dès que victory.exe est lancé : on suit ce processus-là.
             var game = Process.GetProcessesByName("victory").Where(x => { try { return x.StartTime >= started.AddSeconds(-2); } catch (Exception) { return false; } }).FirstOrDefault();
-            if (game == null) { Log("victory-amd n'a pas démarré le jeu (voir " + Path.Combine(VamdDir, "logs") + ")."); return; }
+            if (game == null) { Log(T("victory-amd n'a pas démarré le jeu (voir ", "victory-amd did not start the game (see ") + Path.Combine(VamdDir, "logs") + ")."); return; }
             Busy(false);
             game.WaitForExit();
             int code = 0; try { code = game.ExitCode; } catch (Exception) { }

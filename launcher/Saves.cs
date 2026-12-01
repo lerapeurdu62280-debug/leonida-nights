@@ -59,7 +59,7 @@ namespace VIctoryLauncher
                 {
                     mark.Set(1, "");
                     status.ForeColor = Theme.Text;
-                    status.Text = (UseMandy ? "Moteur mandy · " : UseVamd ? "Moteur victory-amd · " : "") + string.Format(L("Your save: last written {0}", "O teu save: ultima gravacao {0}", "Ta sauvegarde : dernière écriture {0}"), last.ToString("g"));
+                    status.Text = (UseMandy ? T("Moteur mandy · ", "mandy engine · ") : UseVamd ? T("Moteur victory-amd · ", "victory-amd engine · ") : "") + string.Format(L("Your save: last written {0}", "O teu save: ultima gravacao {0}", "Ta sauvegarde : dernière écriture {0}"), last.ToString("g"));
                 }
             };
             showSaves();

@@ -175,6 +175,8 @@ namespace VIctoryLauncher
         bool DlssFrameGenOk { get { return anyRtx && !olderRtx; } }
         string MandyFg { get { var v = ReadSetting("mandy_fg"); return v == "fsr" || (v == "dlss" && DlssFrameGenOk) ? v : "off"; } }
         string[] MandyFgs { get { return DlssFrameGenOk ? new[] { "off", "fsr", "dlss" } : new[] { "off", "fsr" }; } }
+        // Les textes de Leonida Nights : français, ou anglais pour toutes les autres langues du lanceur.
+        static string T(string fr, string en) { return Fr ? fr : en; }
         static string NextOf(string[] list, string cur, int dir) { return list[(Array.IndexOf(list, cur) + dir + list.Length * 2) % list.Length]; }
         bool DlssFilesThere { get { return File.Exists(Path.Combine(MandyDir, @"d3d12\nvidia-sdk\DLSS\lib\Windows_x86_64\rel\nvngx_dlss.dll")); } }
         bool MandySeriesS { get { return ReadSetting("mandy_console") != "x"; } }
@@ -228,9 +230,15 @@ namespace VIctoryLauncher
         bool LeoKey(Keys k)
         {
             // Jouer grisé (une préparation victory.exe warm compte comme un jeu en cours) : on dit pourquoi au lieu de rien.
-            if (k == Keys.Enter) { if (playButton.Enabled) Play(); else Log("Jouer pas disponible : " + (playButton.Text ?? "").Replace("→", "").Trim()); }
+            if (k == Keys.Enter)
+            {
+                if (UseMandy && EngineExe == null) InstallMandy();
+                else if (playButton.Enabled) Play();
+                else Log(T("Jouer pas disponible : ", "Play not available: ") + (playButton.Text ?? "").Replace("→", "").Trim());
+            }
             else if (k == Keys.P) PrepareEngine();
             else if (k == Keys.M && UseMandy) LeoUpdateMandy();
+            else if (k == Keys.C) CleanCaches();
             else if (k == Keys.Escape) Close();
             else if (k == Keys.Up) leoRowSel = Math.Max(0, leoRowSel - 1);
             else if (k == Keys.Down) leoRowSel = Math.Min(leoRows.Length - 1, leoRowSel + 1);
@@ -260,19 +268,19 @@ namespace VIctoryLauncher
                 int x = 150 + LeonidaArt.TxtW(g, "LEONIDA ", f);
                 LeonidaArt.Txt(g, "NIGHTS", f, LeonidaArt.Rose, x, 28);
             }
-            using (var f = LeonidaArt.Ui(9.75f, true)) LeonidaArt.Txt(g, "NOTRE LANCEUR  ·  MOTEUR " + (UseMandy ? "MANDY" : UseVamd ? "VICTORY-AMD" : "EDUPODE"), f, Color.FromArgb(230, 230, 236), 152, 92);
+            using (var f = LeonidaArt.Ui(9.75f, true)) LeonidaArt.Txt(g, T("NOTRE LANCEUR  ·  MOTEUR ", "OUR LAUNCHER  ·  ENGINE ") + (UseMandy ? "MANDY" : UseVamd ? "VICTORY-AMD" : "EDUPODE"), f, Color.FromArgb(230, 230, 236), 152, 92);
             // L'affichage tête haute, à droite, comme l'argent et l'heure en jeu.
             using (var big = LeonidaArt.Ui(21f, true)) LeonidaArt.Txt(g, DateTime.Now.ToString("HH:mm"), big, Color.White, w - 340, 24, 300, true);
             using (var f = LeonidaArt.Ui(13f, true))
             {
-                LeonidaArt.Txt(g, string.Format("{0:0} Go", vramGb), f, LeonidaArt.Vert, w - 340, 64, 300, true);
-                LeonidaArt.Txt(g, gpuName.Replace("Radeon ", "") + " · ", f, Color.White, w - 340 - LeonidaArt.TxtW(g, string.Format("{0:0} Go", vramGb), f), 64, 300, true);
-                LeonidaArt.Txt(g, string.Format("{0:0} Go", ramGb), f, LeonidaArt.Vert, w - 340, 88, 300, true);
-                LeonidaArt.Txt(g, "RAM · ", f, Color.White, w - 340 - LeonidaArt.TxtW(g, string.Format("{0:0} Go", ramGb), f), 88, 300, true);
+                LeonidaArt.Txt(g, string.Format(T("{0:0} Go", "{0:0} GB"), vramGb), f, LeonidaArt.Vert, w - 340, 64, 300, true);
+                LeonidaArt.Txt(g, gpuName.Replace("Radeon ", "") + " · ", f, Color.White, w - 340 - LeonidaArt.TxtW(g, string.Format(T("{0:0} Go", "{0:0} GB"), vramGb), f), 64, 300, true);
+                LeonidaArt.Txt(g, string.Format(T("{0:0} Go", "{0:0} GB"), ramGb), f, LeonidaArt.Vert, w - 340, 88, 300, true);
+                LeonidaArt.Txt(g, "RAM · ", f, Color.White, w - 340 - LeonidaArt.TxtW(g, string.Format(T("{0:0} Go", "{0:0} GB"), ramGb), f), 88, 300, true);
             }
             // La barre d'onglets du menu pause.
             // Seulement les onglets du moteur choisi : SHADERS, COMMANDES, INSTALLATION et AIDE sont ceux d'edupode.
-            string[] all = { "JOUER", "PERFORMANCES", "SHADERS", "COMMANDES", "INSTALLATION", "MATÉRIEL", "AIDE" };
+            string[] all = { T("JOUER", "PLAY"), T("PERFORMANCES", "PERFORMANCE"), "SHADERS", T("COMMANDES", "CONTROLS"), T("INSTALLATION", "SETUP"), T("MATÉRIEL", "HARDWARE"), T("AIDE", "HELP") };
             leoTabShown = UseMandy || UseVamd ? new[] { 0, 1, 5 } : new[] { 0, 1, 2, 3, 4, 5, 6 };
             string[] names = leoTabShown.Select(t => all[t]).ToArray();
             int gap = 4, tw = (w - 80 - gap * (names.Length - 1)) / names.Length;
@@ -297,26 +305,28 @@ namespace VIctoryLauncher
         // Les lignes de la liste : nom, valeur, et si la ligne vaut pour le moteur choisi.
         string[][] LeoRows()
         {
-            string engine = UseMandy ? "mandy · notre version" : UseVamd ? "victory-amd · eikkapine" : "Standard · edupode";
+            string engine = UseMandy ? T("mandy · notre version", "mandy · our build") + (EngineExe == null ? T(" · à installer", " · to install") : "")
+                : UseVamd ? "victory-amd · eikkapine" : "Standard · edupode";
+            var folder = new[] { T("Dossier du jeu", "Game folder"), gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : T("à choisir", "choose it"), "1", "folder" };
+            var eng = new[] { T("Moteur", "Engine"), engine, "1", "engine" };
             if (UseVamd)
                 return new[] {
-                    new[] { "Moteur", engine, "1" },
-                    new[] { "Qualité", VamdGet("Quality"), "1" },
-                    new[] { "Upscaler", VamdGet("Upscaler"), "1" },
-                    new[] { "Console simulée", VamdGet("Console").Replace(" (heavier)", ""), "1" },
-                    new[] { "Génération d'images", VamdGet("FrameGen").Replace(" (newest for this card)", " · la plus récente"), "1" },
-                    new[] { "Dossier du jeu", gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : "à choisir", "1" },
+                    eng,
+                    new[] { T("Qualité", "Quality"), VamdGet("Quality"), "1", "quality" },
+                    new[] { "Upscaler", VamdGet("Upscaler"), "1", "upscaler" },
+                    new[] { T("Console simulée", "Console profile"), VamdGet("Console").Replace(" (heavier)", ""), "1", "console" },
+                    new[] { T("Génération d'images", "Frame generation"), VamdGet("FrameGen").Replace(" (newest for this card)", T(" · la plus récente", " · newest")), "1", "framegen" },
+                    folder,
                 };
-            var folder = new[] { "Dossier du jeu", gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : "à choisir", "1" };
             // edupode : seulement ses propres réglages (ses préréglages) ; plus de lignes de mandy grisées.
             if (!UseMandy)
-                return new[] { new[] { "Moteur", engine, "1" }, new[] { "Préréglage", Selected.Name + " · " + Selected.Short, "1" }, folder };
+                return new[] { eng, new[] { T("Préréglage", "Preset"), Selected.Name + " · " + Selected.Short, "1", "preset" }, folder };
             return new[] {
-                new[] { "Moteur", engine, "1" },
-                new[] { "Génération d'images", MandyFg == "fsr" ? "FSR 3 · x2" : MandyFg == "dlss" ? "DLSS · x2" : "Aucune", "1" },
-                new[] { "Upscaler", MandyFsr == "off" ? "Aucun" : MandyFsr == "dlss" ? (DlssFilesThere ? "DLSS" : "DLSS · fichiers manquants") : "FSR 3.1", "1" },
-                new[] { "Console simulée", MandySeriesS ? "Series S" : "Series X", "1" },
-                new[] { "Images d'avance", MandyFrames == "0" ? "0 · moins de latence" : MandyFrames, "1" },
+                eng,
+                new[] { T("Génération d'images", "Frame generation"), MandyFg == "fsr" ? "FSR 3 · x2" : MandyFg == "dlss" ? "DLSS · x2" : T("Aucune", "Off"), "1", "framegen" },
+                new[] { "Upscaler", MandyFsr == "off" ? T("Aucun", "Off") : MandyFsr == "dlss" ? (DlssFilesThere ? "DLSS" : T("DLSS · fichiers manquants", "DLSS · files missing")) : "FSR 3.1", "1", "upscaler" },
+                new[] { T("Console simulée", "Console profile"), MandySeriesS ? "Series S" : "Series X", "1", "console" },
+                new[] { T("Images d'avance", "Frames ahead"), MandyFrames == "0" ? T("0 · moins de latence", "0 · lowest latency") : MandyFrames, "1", "frames" },
                 folder,
             };
         }
@@ -324,9 +334,10 @@ namespace VIctoryLauncher
         // Les raccourcis du bas, selon le moteur : M (mise à jour) n'existe que pour mandy.
         string[][] LeoHintList()
         {
-            var list = new List<string[]> { new[] { "ENTRÉE", "JOUER" }, new[] { "P", "TOUT PRÉPARER" } };
-            if (UseMandy) list.Add(new[] { "M", "METTRE À JOUR MANDY" });
-            list.Add(new[] { "ÉCHAP", "QUITTER" });
+            var list = new List<string[]> { new[] { T("ENTRÉE", "ENTER"), T("JOUER", "PLAY") }, new[] { "P", T("TOUT PRÉPARER", "PREPARE ALL") } };
+            if (UseMandy) list.Add(new[] { "M", T("METTRE À JOUR MANDY", "UPDATE MANDY") });
+            list.Add(new[] { "C", T("CACHES", "CACHES") });
+            list.Add(new[] { T("ÉCHAP", "ESC"), T("QUITTER", "QUIT") });
             return list.ToArray();
         }
 
@@ -335,9 +346,9 @@ namespace VIctoryLauncher
         {
             var rows = LeoRows();
             if (row < 0 || row >= rows.Length) return;
-            switch (rows[row][0])
+            switch (rows[row][3])
             {
-                case "Moteur":
+                case "engine":
                     string[] order = { "edupode", "vamd", "mandy" };
                     int i = (Array.IndexOf(order, EngineChoice) + dir + 3) % 3;
                     if (engineBox != null) engineBox.SelectedIndex = i;
@@ -346,14 +357,14 @@ namespace VIctoryLauncher
                     // Les vérifications du nouveau moteur tout de suite (sinon jusqu'à 8 s avec celles de l'ancien).
                     new System.Threading.Thread(() => { try { RunChecks(); BeginInvoke(new Action(Refresh2)); } catch (Exception) { } }) { IsBackground = true }.Start();
                     break;
-                case "Préréglage": SelectMode((modeIndex + dir + modes.Length) % modes.Length); break;
-                case "Qualité": VamdCycle("Quality", dir); break;
-                case "Génération d'images": if (UseVamd) VamdCycle("FrameGen", dir); else WriteSetting("mandy_fg", NextOf(MandyFgs, MandyFg, dir)); break;
-                case "Upscaler": if (UseVamd) VamdCycle("Upscaler", dir); else WriteSetting("mandy_fsr", NextOf(MandyUpscalers, MandyFsr, dir)); break;
-                case "Console simulée": if (UseVamd) VamdCycle("Console", dir); else WriteSetting("mandy_console", MandySeriesS ? "x" : "s"); break;
-                case "Images d'avance": WriteSetting("mandy_frames", ((int.Parse(MandyFrames) + dir + 3) % 3).ToString()); break;
-                case "Dossier du jeu":
-                    using (var d = new FolderBrowserDialog { Description = "Choisis le dossier qui contient game_scarlett_master.exe" })
+                case "preset": SelectMode((modeIndex + dir + modes.Length) % modes.Length); break;
+                case "quality": VamdCycle("Quality", dir); break;
+                case "framegen": if (UseVamd) VamdCycle("FrameGen", dir); else WriteSetting("mandy_fg", NextOf(MandyFgs, MandyFg, dir)); break;
+                case "upscaler": if (UseVamd) VamdCycle("Upscaler", dir); else WriteSetting("mandy_fsr", NextOf(MandyUpscalers, MandyFsr, dir)); break;
+                case "console": if (UseVamd) VamdCycle("Console", dir); else WriteSetting("mandy_console", MandySeriesS ? "x" : "s"); break;
+                case "frames": WriteSetting("mandy_frames", ((int.Parse(MandyFrames) + dir + 3) % 3).ToString()); break;
+                case "folder":
+                    using (var d = new FolderBrowserDialog { Description = T("Choisis le dossier qui contient game_scarlett_master.exe", "Choose the folder that holds game_scarlett_master.exe") })
                         if (d.ShowDialog(this) == DialogResult.OK) gameBox.Text = d.SelectedPath;
                     break;
             }
@@ -366,13 +377,14 @@ namespace VIctoryLauncher
             int row = Array.FindIndex(leoRows, r => r.Contains(p));
             // Clic gauche : valeur suivante ; clic droit : précédente.
             if (row >= 0) { leoRowSel = row; LeoCycle(row, button == MouseButtons.Right ? -1 : 1); return; }
-            if (leoPlayRect.Contains(p)) { if (playButton.Enabled) Play(); return; }
+            if (leoPlayRect.Contains(p)) { LeoKey(Keys.Enter); return; }
             int k = Array.FindIndex(leoHints, r => r.Contains(p));
             var hint = k >= 0 && k < LeoHintList().Length ? LeoHintList()[k][0] : null;
-            if (hint == "ENTRÉE") LeoKey(Keys.Enter);
+            if (hint == T("ENTRÉE", "ENTER")) LeoKey(Keys.Enter);
             else if (hint == "P") PrepareEngine();
             else if (hint == "M") LeoUpdateMandy();
-            else if (hint == "ÉCHAP") Close();
+            else if (hint == "C") CleanCaches();
+            else if (hint == T("ÉCHAP", "ESC")) Close();
             else if (leoThemeRect.Contains(p))
             {
                 var menu = new ContextMenuStrip();
@@ -383,16 +395,44 @@ namespace VIctoryLauncher
                     item.Click += (s, e) => { if (name == Theme.Current) return; WriteSetting("theme", name); SaveSettings(); RestartLauncher(); };
                     menu.Items.Add(item);
                 }
+                // La langue (le menu de Julia est dans la barre latérale, cachée ici) : français ou anglais.
+                menu.Items.Add(new ToolStripSeparator());
+                foreach (var l in new[] { new[] { "fr", "Français" }, new[] { "en", "English" } })
+                {
+                    var code = l[0];
+                    var item = new ToolStripMenuItem(l[1]) { Checked = code == Lang };
+                    item.Click += (s, e) => { if (code == Lang) return; SetLanguage(code); SaveSettings(); RestartLauncher(); };
+                    menu.Items.Add(item);
+                }
                 menu.Show(leoPlay, p);
             }
         }
 
-        // M : la mise à jour de mandy (le script de Notre lanceur), dans sa propre fenêtre.
+        // M : la mise à jour de mandy. Avec nos correctifs (Mettre-a-jour-mandy.cmd à côté) dans sa fenêtre ;
+        // sinon, pour un joueur : la dernière version de GitHub (git pull), recompilée par « Tout préparer ».
         void LeoUpdateMandy()
         {
             var cmd = Path.Combine(root, "Notre lanceur", "Mettre-a-jour-mandy.cmd");
-            if (!File.Exists(cmd)) { Log("Script introuvable : " + cmd); return; }
-            try { Process.Start(new ProcessStartInfo(cmd) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(cmd) }); } catch (Exception e) { Log("Mise à jour de mandy : " + e.Message); }
+            if (File.Exists(cmd))
+            {
+                try { Process.Start(new ProcessStartInfo(cmd) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(cmd) }); } catch (Exception e) { Log(T("Mise à jour de mandy : ", "mandy update: ") + e.Message); }
+                return;
+            }
+            if (EngineExe == null) { InstallMandy(); return; }
+            if (!Directory.Exists(Path.Combine(MandyDir, ".git"))) { Log(T("mandy n'a pas été installé avec git : réinstalle-le pour pouvoir le mettre à jour.", "mandy was not installed with git: install it again to be able to update it.")); return; }
+            if (busyNow || State() != GameState.None) { Log(T("Le moteur travaille déjà : attends la fin.", "The engine is already working: wait for it to finish.")); return; }
+            Log(T("Mise à jour de mandy depuis GitHub...", "Updating mandy from GitHub..."));
+            new System.Threading.Thread(() => {
+                try
+                {
+                    var p = Process.Start(new ProcessStartInfo("git", "-C \"" + MandyDir + "\" pull --ff-only") { UseShellExecute = false, CreateNoWindow = true });
+                    p.WaitForExit();
+                    if (p.ExitCode != 0) { Log(T("La mise à jour de mandy a échoué (connexion, ou fichiers modifiés à la main).", "The mandy update failed (connection, or files changed by hand).")); return; }
+                    mandyRebuild = true;
+                    Post(PrepareEngine);
+                }
+                catch (Exception e) { Log(T("Mise à jour de mandy : ", "mandy update: ") + e.Message); }
+            }) { IsBackground = true }.Start();
         }
 
         void PaintLeoPlay(Graphics g)
@@ -414,7 +454,7 @@ namespace VIctoryLauncher
             {
                 // La liste.
                 g.FillRectangle(back, 40, top, listW, headH + 6 * rowH);
-                LeonidaArt.Txt(g, "PARTIE", small, LeonidaArt.Gris, 58, top + 14);
+                LeonidaArt.Txt(g, T("PARTIE", "GAME"), small, LeonidaArt.Gris, 58, top + 14);
                 g.DrawLine(line, 40, top + headH - 1, 40 + listW, top + headH - 1);
                 leoRows = new Rectangle[rows.Length];
                 for (int i = 0; i < rows.Length; i++)
@@ -425,36 +465,41 @@ namespace VIctoryLauncher
                     if (sel) g.FillRectangle(white, r); else if (leoHot == i) g.FillRectangle(hover, r);
                     var ink = sel ? Color.Black : on ? LeonidaArt.Texte : Color.FromArgb(120, 120, 130);
                     LeonidaArt.Txt(g, rows[i][0], rowF, ink, r.X + 18, r.Y + 14);
-                    string v = i == 5 ? rows[i][1] : "‹  " + rows[i][1] + "  ›";
+                    string v = rows[i][3] == "folder" ? rows[i][1] : "‹  " + rows[i][1] + "  ›";
                     LeonidaArt.Txt(g, v, rowF, ink, r.X, r.Y + 14, r.Width - 18, true);
                     g.DrawLine(line, r.X, r.Bottom - 1, r.Right, r.Bottom - 1);
                 }
                 // JOUER : l'état vient de l'ancien bouton (prêt, en cours, à compiler...).
                 leoPlayRect = new Rectangle(40, top + headH + 6 * rowH, listW, playH);
-                bool ready = playButton.Enabled;
+                bool install = UseMandy && EngineExe == null;
+                bool ready = playButton.Enabled || install;
                 using (var b = new LinearGradientBrush(leoPlayRect, ready ? LeonidaArt.Orange : Color.FromArgb(70, 70, 78), ready ? LeonidaArt.Rose : Color.FromArgb(50, 50, 58), 0f))
                     g.FillRectangle(b, leoPlayRect);
                 if (leoHot == 100 && ready) using (var b = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillRectangle(b, leoPlayRect);
-                string label = (playButton.Text ?? "").Replace("→", "").Trim().ToUpperInvariant();
+                string label = install ? T("INSTALLER MANDY", "INSTALL MANDY") : (playButton.Text ?? "").Replace("→", "").Trim().ToUpperInvariant();
                 using (var f = LeonidaArt.Titre(22f)) LeonidaArt.Txt(g, label, f, Color.White, leoPlayRect.X + 22, leoPlayRect.Y + 14);
-                if (ready) LeonidaArt.Txt(g, "ENTRÉE ▶", small, Color.White, leoPlayRect.X, leoPlayRect.Y + 25, leoPlayRect.Width - 22, true);
+                if (ready) LeonidaArt.Txt(g, T("ENTRÉE ▶", "ENTER ▶"), small, Color.White, leoPlayRect.X, leoPlayRect.Y + 25, leoPlayRect.Width - 22, true);
 
                 // La fiche de mission.
                 int fx = 40 + listW + 16, fw = w - 40 - fx;
                 g.FillRectangle(strong, fx, top, fw, panelH);
                 int y = top + 22;
-                using (var f = LeonidaArt.Titre(27f)) LeonidaArt.Txt(g, playButton.Enabled ? "PRÊT QUAND TU VEUX" : "PAS ENCORE PRÊT", f, Color.White, fx + 24, y);
+                using (var f = LeonidaArt.Titre(27f)) LeonidaArt.Txt(g, playButton.Enabled ? T("PRÊT QUAND TU VEUX", "READY WHEN YOU ARE") : T("PAS ENCORE PRÊT", "NOT READY YET"), f, Color.White, fx + 24, y);
                 y += 50;
                 int ok = banner != null ? banner.States.Count(s => s == 1) : 0, all = banner != null ? banner.States.Length : 0;
-                LeonidaArt.Txt(g, string.Format("●  {0} SUR {1}  ·  {2}", ok, all, ok == all ? "TOUT EST VÉRIFIÉ" : "À CORRIGER DANS INSTALLATION"), small, ok == all ? LeonidaArt.Vert : Color.FromArgb(255, 198, 92), fx + 24, y);
+                LeonidaArt.Txt(g, string.Format(T("●  {0} SUR {1}  ·  {2}", "●  {0} OF {1}  ·  {2}"), ok, all, ok == all ? T("TOUT EST VÉRIFIÉ", "ALL CHECKED") : UseMandy || UseVamd ? T("À VÉRIFIER", "TO CHECK") : T("À CORRIGER DANS INSTALLATION", "FIX IT IN SETUP")), small, ok == all ? LeonidaArt.Vert : Color.FromArgb(255, 198, 92), fx + 24, y);
                 y += 30;
                 string about = UseMandy
-                    ? (MandyFsr == "dlss" && !DlssFilesThere
-                        ? "DLSS choisi, mais les fichiers NVIDIA manquent : lance une fois d3d12\\Get-NVIDIA-DLSS.cmd dans le dossier de mandy (environ 70 Mo), sinon l'image est simplement étirée."
-                        : "mandy de ProjectLeonida avec nos correctifs : segment aperture (#2670), image stabilisée (unjitter), dossier pipelines (#2774)"
-                          + (hasNvidia ? ", DLSS ou FSR 3.1 pour ta " + gpuName + "." : " et FSR 3.1."))
-                    : UseVamd ? "victory-amd d'eikkapine (v" + VamdVersion + ") : le fork de VIctory réglé pour les Radeon RDNA2/3/4, FSR 3/4 et génération d'images FSR 3. Ses shaders sont préparés avant chaque lancement."
-                    : "Le moteur standard d'edupode, celui de Julia's Launcher.";
+                    ? (EngineExe == null
+                        ? T("mandy n'est pas encore installé. Appuie sur Entrée : Leonida Nights installe tout (Rust, outils Microsoft, mandy, DLSS ou FSR 3), compile et prépare les shaders. De 30 min à 1 h la 1re fois.",
+                            "mandy is not installed yet. Press Enter: Leonida Nights installs everything (Rust, Microsoft build tools, mandy, DLSS or FSR 3), builds it and prepares the shaders. 30 min to 1 h the first time.")
+                        : MandyFsr == "dlss" && !DlssFilesThere
+                        ? T("DLSS choisi, mais les fichiers NVIDIA manquent : lance une fois d3d12\\Get-NVIDIA-DLSS.cmd dans le dossier de mandy (environ 70 Mo), sinon l'image est simplement étirée.",
+                            "DLSS is chosen but NVIDIA's files are missing: run d3d12\\Get-NVIDIA-DLSS.cmd once in mandy's folder (about 70 MB), else the picture is just stretched.")
+                        : T("mandy de ProjectLeonida, avec DLSS ou FSR 3 selon ta carte (", "mandy by ProjectLeonida, with DLSS or FSR 3 depending on your card (") + gpuName + T("). P prépare tout sans jouer, M le met à jour.", "). P prepares everything without playing, M updates it."))
+                    : UseVamd ? T("victory-amd d'eikkapine (v", "victory-amd by eikkapine (v") + VamdVersion + T(") : le fork de VIctory réglé pour les Radeon RDNA2/3/4, FSR 3/4 et génération d'images FSR 3. Ses shaders sont préparés avant chaque lancement.",
+                                                                                     "): the VIctory fork tuned for Radeon RDNA2/3/4, FSR 3/4 and FSR 3 frame generation. Its shaders are prepared before each start.")
+                    : T("Le moteur standard d'edupode, celui de Julia's Launcher.", "edupode's standard engine, the one of Julia's Launcher.");
                 using (var f = LeonidaArt.Ui(11f))
                     TextRenderer.DrawText(g, about, f, new Rectangle(fx + 24, y, fw - 48, 60), Color.FromArgb(212, 212, 220), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
                 y += 66;
@@ -474,10 +519,10 @@ namespace VIctoryLauncher
                 string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"AmericasLauncher\sources\mandy\d3d12\target\diag\leonida.exe");
                 var lastLog = new DirectoryInfo(Path.Combine(dataRoot, "logs")).Exists ? new DirectoryInfo(Path.Combine(dataRoot, "logs")).GetFiles("session-*.log").OrderByDescending(f => f.LastWriteTime).FirstOrDefault() : null;
                 string[][] nums = {
-                    UseVamd ? new[] { "VERSION", VamdVersion } : new[] { "MOTEUR COMPILÉ", File.Exists(exe) ? File.GetLastWriteTime(exe).ToString("dd/MM HH:mm") : "—" },
-                    new[] { "DERNIÈRE PARTIE", lastLog != null ? lastLog.LastWriteTime.ToString("dd/MM HH:mm") : "—" },
-                    new[] { "MÉMOIRE VIDÉO", string.Format("{0:0} GO", vramGb) },
-                    new[] { "PRÉRÉGLAGE", UseMandy ? (MandySeriesS ? "SERIES S" : "SERIES X") : UseVamd ? VamdGet("Quality").ToUpperInvariant() : Selected.Short.ToUpperInvariant() },
+                    UseVamd ? new[] { "VERSION", VamdVersion } : new[] { T("MOTEUR COMPILÉ", "ENGINE BUILT"), File.Exists(exe) ? File.GetLastWriteTime(exe).ToString("dd/MM HH:mm") : "—" },
+                    new[] { T("DERNIÈRE PARTIE", "LAST GAME"), lastLog != null ? lastLog.LastWriteTime.ToString("dd/MM HH:mm") : "—" },
+                    new[] { T("MÉMOIRE VIDÉO", "VIDEO MEMORY"), string.Format(T("{0:0} GO", "{0:0} GB"), vramGb) },
+                    new[] { T("PRÉRÉGLAGE", "PROFILE"), UseMandy ? (MandySeriesS ? "SERIES S" : "SERIES X") : UseVamd ? VamdGet("Quality").ToUpperInvariant() : Selected.Short.ToUpperInvariant() },
                 };
                 int nw = (fw - 48) / 4;
                 using (var f = LeonidaArt.Titre(17f))
@@ -488,7 +533,7 @@ namespace VIctoryLauncher
                     }
 
                 // En bas : version et thème à gauche, aides de touches à droite.
-                string ver = "v" + Updater.Version + "  ·  thème " + Theme.Label(Theme.Current, 2) + " ▾";
+                string ver = "v" + Updater.Version + T("  ·  thème ", "  ·  theme ") + Theme.Label(Theme.Current, 2) + T("  ·  langue ▾", "  ·  language ▾");
                 int vw = LeonidaArt.TxtW(g, ver, small) + 24;
                 leoThemeRect = new Rectangle(40, bottomBar, vw, 36);
                 g.FillRectangle(back, leoThemeRect);
