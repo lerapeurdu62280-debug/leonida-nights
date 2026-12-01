@@ -118,19 +118,29 @@ namespace VIctoryLauncher
             return new Dictionary<string, object> { { "name", name }, { "text", Excerpt(Scrub(Ansi.Replace(text ?? "", "")), 12000) } };
         }
 
-        // Les images par seconde réelles d'une partie mandy : il écrit « frame presented ... frame=N » aux images 1, 2, 4...
-        // 512, 1024, 2048 (horodatées) ; les deux dernières donnent la cadence. Vide quand le journal n'en a pas deux.
+        // Les vraies images par seconde d'une partie mandy, depuis ses lignes « frame times over 5.1 s, 62 frames: median
+        // 72.2 ms, 95th percentile 91.5, ...; 3 over 100 ms » (une toutes les 5 s environ, leonida_gpu::host::frametime) :
+        // toute la partie, la dernière minute (le joueur en train de jouer, pas les chargements) et la médiane. Les repères
+        // « frame presented » (images 2048, 4096...) ne mesuraient que les écrans de chargement à 60 (rapport #7, 02/12/2026).
         static string FpsLine(string text)
         {
-            var m = Regex.Matches(Ansi.Replace(text ?? "", ""), @"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+)Z[^\n]*frame presented[^\n]*\bframe=(\d+)");
-            if (m.Count < 2) return "";
-            var a = m[m.Count - 2]; var b = m[m.Count - 1];
-            DateTime ta, tb;
-            if (!DateTime.TryParse(a.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out ta)
-                || !DateTime.TryParse(b.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out tb)) return "";
-            double s = (tb - ta).TotalSeconds; long fa = long.Parse(a.Groups[2].Value), fb = long.Parse(b.Groups[2].Value);
-            if (s <= 0 || fb <= fa) return "";
-            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "== Images affichées par seconde (mesure) : {0:0.0} (images {1} à {2} en {3:0} s) ==\n", (fb - fa) / s, fa, fb, s);
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var m = Regex.Matches(Ansi.Replace(text ?? "", ""), @"frame times over ([\d.]+) s, (\d+) frames: median ([\d.]+) ms, 95th percentile ([\d.]+)[^;\n]*;\s*(\d+) over 100 ms");
+            if (m.Count == 0) return "";
+            // Par mesure : secondes, images, médiane (ms), images au-delà de 100 ms.
+            var sec = new List<double>(); var n = new List<int>(); var med = new List<double>(); var slow = new List<int>();
+            foreach (Match x in m)
+            {
+                sec.Add(double.Parse(x.Groups[1].Value, inv)); n.Add(int.Parse(x.Groups[2].Value));
+                med.Add(double.Parse(x.Groups[3].Value, inv)); slow.Add(int.Parse(x.Groups[5].Value));
+            }
+            int k = sec.Count, first = k; double t = 0;
+            while (first > 0 && t < 60) { first--; t += sec[first]; } // la dernière minute
+            double allSec = sec.Sum(), lastSec = sec.Skip(first).Sum();
+            int frames = n.Sum();
+            var sorted = med.OrderBy(x => x).ToList();
+            return string.Format(inv, "== Vraies images par seconde (mandy) : {0:0.0} sur toute la partie ({1:0} s), {2:0.0} sur la dernière minute ; image médiane {3:0.0} ms ; {4:0.0} % des images au-delà de 100 ms ==\n",
+                allSec > 0 ? frames / allSec : 0, allSec, lastSec > 0 ? n.Skip(first).Sum() / lastSec : 0, sorted[k / 2], frames > 0 ? 100.0 * slow.Sum() / frames : 0);
         }
 
         // Un journal de jeu tient rarement entier (le relais prend 60 Ko) : son début (réglages, carte, moteur), toutes ses
@@ -141,8 +151,10 @@ namespace VIctoryLauncher
             var lines = text.Split('\n');
             var head = string.Join("\n", lines.Take(60).ToArray());
             if (head.Length > 3000) head = head.Substring(0, 3000);
-            var bad = new Regex(@"(?i)(error|erreur|warn|panic|fatal|fail|exception|device.?lost|crash|removed|timeout|abort)");
-            var errs = string.Join("\n", lines.Skip(60).Where(l => bad.IsMatch(l)).Distinct().Take(80).ToArray());
+            var bad = new Regex(@"(?i)(error|erreur|warn|panic|fatal|fail|exception|device.?lost|crash|removed|timeout|abort|breakpad|minidump)");
+            // Sans l'alerte bénigne de mandy répétée des centaines de fois, qui prenait toute la place des vraies erreurs (#7).
+            var noise = new Regex(@"pipeline creation method that is not implemented|method not implemented");
+            var errs = string.Join("\n", lines.Skip(60).Where(l => bad.IsMatch(l) && !noise.IsMatch(l)).Distinct().Take(80).ToArray());
             if (errs.Length > 4000) errs = errs.Substring(0, 4000);
             var tail = text.Substring(Math.Max(0, text.Length - Math.Max(2000, budget - head.Length - errs.Length - 200)));
             return head + "\n\n[... lignes d'erreur et d'alerte ...]\n" + (errs.Length > 0 ? errs : "(aucune)") + "\n\n[... fin du journal ...]\n" + tail;

@@ -261,12 +261,38 @@ namespace VIctoryLauncher
                         : T("La préparation de mandy s'est arrêtée avant la fin (code ", "mandy's preparation stopped before the end (code ") + p.ExitCode + "). Log : " + log);
                     return;
                 }
+                var started = DateTime.Now;
                 Busy(false);
                 p.WaitForExit();
                 Log(p.ExitCode == 0 ? T("Jeu fermé (mandy).", "Game closed (mandy).") : string.Format(T("mandy s'est arrêté avec le code {0}. Log : {1}", "mandy stopped with code {0}. Log: {1}"), p.ExitCode, log));
                 if (p.ExitCode != 0) SendReport("crash", "mandy : code " + p.ExitCode, true, false);
+                else if (TitleCrashed(started))
+                {
+                    // Le jeu a planté de lui-même (son rapport de plantage Breakpad, bloqué par mandy) mais mandy s'est terminé
+                    // normalement : sans ça, « Jeu fermé » et aucun rapport (rapport #7, RTX 3050, 02/12/2026).
+                    Log(T("Le jeu a planté (rapport de plantage du jeu dans le journal de mandy).", "The game crashed (the game's crash report is in mandy's log)."));
+                    SendReport("crash", "mandy : plantage du jeu (Breakpad)", true, false);
+                }
             }
         }
+        // Le journal mandy de cette partie (play-*.log écrit depuis `since`) contient-il le rapport de plantage du jeu ?
+        static bool TitleCrashed(DateTime since)
+        {
+            try
+            {
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\logs");
+                var log = new DirectoryInfo(dir).EnumerateFiles("play-*.log").Where(f => f.LastWriteTime >= since.AddMinutes(-1)).OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
+                if (log == null) return false;
+                using (var s = new FileStream(log.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    if (s.Length > (4L << 20)) s.Seek(-(4L << 20), SeekOrigin.End); // le plantage est à la fin
+                    var t = new StreamReader(s).ReadToEnd();
+                    return t.Contains("BacktraceBreakpad") || t.Contains("/minidump");
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
         // TEMPORAIRE : prévention du premier lancement (latence, saccades, parfois 1 fps pendant que les shaders se font).
         // Signalé par un joueur le 01/12/2026. À supprimer, ce bloc et son appel dans Play (VIctoryLauncher.cs), quand
         // les moteurs ne ralentissent plus la première fois. Revient tant que les shaders du moteur ne sont pas prêts ;
