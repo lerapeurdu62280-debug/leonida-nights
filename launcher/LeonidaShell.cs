@@ -221,9 +221,10 @@ namespace VIctoryLauncher
 
         // Les touches de la page Jouer. Dans ProcessCmdKey et pas KeyDown : Entrée, Échap et les flèches sont
         // pris par la navigation des contrôles (bouton qui a le focus) avant d'arriver à KeyDown.
+        // Les cases de texte cachées de Julia (dossier du jeu) ne prennent jamais les touches : un « p » y remplaçait le dossier (01/12/2026).
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (leoPlay != null && shownPage == PagePlay && !(ActiveControl is TextBoxBase) && LeoKey(keyData)) { leoPlay.Invalidate(); return true; }
+            if (leoPlay != null && shownPage == PagePlay && !(ActiveControl is TextBoxBase && leoPlay.Contains(ActiveControl)) && LeoKey(keyData)) { leoPlay.Invalidate(); return true; }
             return base.ProcessCmdKey(ref msg, keyData);
         }
 

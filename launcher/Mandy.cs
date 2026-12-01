@@ -187,7 +187,7 @@ namespace VIctoryLauncher
                     {
                         VamdSet("GameDir", dir);
                         var p = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(VamdDir, VamdJaxe ? "jaxe.ps1" : "VIctory.ps1") + "\" -Warm")
-                            { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = VamdDir });
+                            { UseShellExecute = false, CreateNoWindow = false, WorkingDirectory = VamdDir }); // fenêtre visible : la progression des shaders
                         p.WaitForExit();
                         Log(p.ExitCode == 0 ? VamdLabel + T(" est prêt : appuie sur Entrée pour jouer.", " is ready: press Enter to play.") : T("La préparation de ", "") + VamdLabel + T(" s'est arrêtée (code ", "'s preparation stopped (code ") + p.ExitCode + T(") : voir ", "): see ") + Path.Combine(VamdDir, "logs"));
                     }
@@ -224,9 +224,14 @@ namespace VIctoryLauncher
             if (prepareOnly && mandyRebuild) { flags += " -Rebuild"; mandyRebuild = false; }
             var command = string.Format("& '{0}' -Game '{1}'{2} -Log -More @{{{3}}}",
                 script.Replace("'", "''"), gameDir.Replace("'", "''"), flags, more);
+            // Tout préparer : une fenêtre temporaire montre la compilation et les shaders (sans elle, on croyait que rien ne se passait) ;
+            // elle se ferme seule 5 secondes après la fin. Jouer : sans fenêtre, la sortie va dans le log.
+            if (prepareOnly)
+                command = "$Host.UI.RawUI.WindowTitle = '" + T("Leonida Nights - préparation des shaders de mandy (ne ferme pas cette fenêtre)", "Leonida Nights - preparing mandy's shaders (do not close this window)")
+                    + "'; " + command + "; $c = $LASTEXITCODE; Write-Host ''; Write-Host '" + T("Terminé. Cette fenêtre se ferme dans 5 secondes.", "Done. This window closes in 5 seconds.") + "'; Start-Sleep 5; exit $c";
             var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + command + "\"")
             {
-                UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = MandyDir,
+                UseShellExecute = false, RedirectStandardOutput = !prepareOnly, RedirectStandardError = !prepareOnly, CreateNoWindow = !prepareOnly, WorkingDirectory = MandyDir,
             };
             WithCargo(psi);
             Directory.CreateDirectory(Path.GetDirectoryName(log));
@@ -239,8 +244,7 @@ namespace VIctoryLauncher
                 p.OutputDataReceived += keep;
                 p.ErrorDataReceived += keep;
                 p.Start();
-                p.BeginOutputReadLine();
-                p.BeginErrorReadLine();
+                if (!prepareOnly) { p.BeginOutputReadLine(); p.BeginErrorReadLine(); }
                 if (prepareOnly)
                 {
                     // Prêt quand la fenêtre du jeu s'ouvre : le jeu n'a encore rien chargé ni écrit, on l'arrête là.
