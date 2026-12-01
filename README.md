@@ -121,7 +121,7 @@ La génération d'images DLSS n'existe que sur les RTX 40 et 50 : sur une RTX 30
 
 > ⚠️ mandy est un projet de fans en développement, non affilié à Rockstar Games. Il faut votre propre copie du jeu. Rien n'est garanti : le jeu peut planter.
 
-**Langue :** français ou anglais, dans le menu en bas à gauche (*thème · langue*).
+**Langue :** français ou anglais, dans le menu en bas à gauche (*langue*). Leonida Nights n'a qu'un thème : les autres thèmes de Julia montraient les options d'edupode avec tous les moteurs.
 
 **Pour compiler le lanceur vous-même :** `launcher\build-launcher.cmd` (le compilateur C# de Windows suffit).
 
