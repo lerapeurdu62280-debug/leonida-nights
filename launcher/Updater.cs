@@ -23,7 +23,7 @@ namespace VIctoryLauncher
     {
         // This launcher's version; a release with a higher one is an update.
         // felicienradio's 0.3.1 with edupode's fixes: above 0.3.1, on edupode's release channel and key.
-        public const string Version = "1.0.7";
+        public const string Version = "1.0.8";
         // Where releases come from: felicienradio's repository (every launcher from 0.3.3 on) and edupode's
         // (from 0.3.28: felicienradio's releases stopped at HTTP 403 from 0.3.26 on, and 0.3.28 was published
         // from edupode's). The higher signed version of the two is the update.
@@ -81,7 +81,10 @@ namespace VIctoryLauncher
         {
             // The launcher an update replaced: gone once the new one runs.
             try { if (File.Exists(Updater.OldExe)) File.Delete(Updater.OldExe); } catch (Exception) { }
-            updateTimer = new System.Threading.Timer(_ => CheckForUpdate(false), null, 3000, 5 * 60 * 1000);
+            // Leonida Nights : toutes les 2 minutes (60 questions par heure permises à GitHub sans compte, on en pose 30),
+            // et dès qu'on revient sur la fenêtre, au plus une fois par minute : une nouvelle version arrive vite.
+            updateTimer = new System.Threading.Timer(_ => CheckForUpdate(false), null, 3000, 2 * 60 * 1000);
+            Activated += (s, e) => { if ((DateTime.Now - lastCheck).TotalSeconds > 60) ThreadPool.QueueUserWorkItem(_ => CheckForUpdate(false)); };
             FormClosed += (s, e) => { try { updateTimer.Dispose(); } catch (Exception) { } };
         }
 
@@ -530,10 +533,11 @@ namespace VIctoryLauncher
 
         void RefreshUpdates()
         {
+            if (leoPlay != null) leoPlay.Invalidate(); // Leonida Nights : « mise à jour vX en cours… » en bas à gauche
             if (updVersion == null) return;
             updVersion.Text = "v" + Updater.Version;
             updState.Text = updateState;
-            updLast.Text = lastCheck == DateTime.MinValue ? "" : L("Last check: ", "Ultima verificacao: ") + lastCheck.ToString("HH:mm:ss") + L("  ·  next in 5 minutes", "  ·  proxima daqui a 5 minutos");
+            updLast.Text = lastCheck == DateTime.MinValue ? "" : L("Last check: ", "Ultima verificacao: ") + lastCheck.ToString("HH:mm:ss") + L("  ·  next in 2 minutes", "  ·  proxima daqui a 2 minutos");
             installNow.Enabled = pending != null;
             installNow.Invalidate();
             updNotes.Text = pending == null ? "" : (Pt && pending.NotesPt.Length > 0 ? pending.NotesPt : pending.Notes).Replace("\n", "\r\n");

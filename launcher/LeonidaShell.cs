@@ -535,7 +535,9 @@ namespace VIctoryLauncher
                     }
 
                 // En bas : version et thème à gauche, aides de touches à droite.
-                string ver = "v" + Updater.Version + T("  ·  langue ▾", "  ·  language ▾");
+                // L'état de la mise à jour, visible : sinon on croit que rien ne se passe.
+                var pend = pending;
+                string ver = "v" + Updater.Version + (pend != null ? T("  ·  mise à jour v", "  ·  updating to v") + pend.Version + T(" en cours…", "…") : "") + T("  ·  langue ▾", "  ·  language ▾");
                 int vw = LeonidaArt.TxtW(g, ver, small) + 24;
                 leoThemeRect = new Rectangle(40, bottomBar, vw, 36);
                 g.FillRectangle(back, leoThemeRect);
