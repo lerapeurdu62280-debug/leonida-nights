@@ -1512,13 +1512,64 @@ namespace VIctoryLauncher
             return 1;
         }
 
+        // Whether the processor and the motherboard's chipset can have it: 1 yes, 2 with a recent BIOS (the board maker
+        // added it later: Ryzen 3000/4000, Intel 8th-9th gen, B450/X470, Z390...), 0 never, -1 not known (laptops, Xeon...).
+        // Ryzen 5 3600 on a B550 (BIOS P4.00) has Smart Access Memory on (02/12/2026).
+        internal static int CpuRebar(string cpu)
+        {
+            cpu = cpu ?? "";
+            if (Regex.IsMatch(cpu, @"Core\(?T?M?\)?\s*Ultra|Ryzen\s*(AI|Z\d)", RegexOptions.IgnoreCase)) return 1;
+            var m = Regex.Match(cpu, @"\bi[3579]-(\d{4,5})", RegexOptions.IgnoreCase);
+            if (m.Success)
+            {
+                var d = m.Groups[1].Value;
+                int gen = d.Length == 5 ? int.Parse(d.Substring(0, 2)) : d[0] - '0';
+                return gen >= 10 ? 1 : gen >= 8 ? 2 : 0;
+            }
+            m = Regex.Match(cpu, @"Ryzen\s*\d\s*(?:PRO\s*)?(\d)\d{3}([A-Z]*)", RegexOptions.IgnoreCase);
+            if (m.Success)
+            {
+                int s = m.Groups[1].Value[0] - '0';
+                if (s >= 5) return 1;
+                if (s == 4) return 2;
+                // Ryzen 3000: the desktop chips without G are Zen 2; the 3200G/3400G and the 3x00U/H laptops are Zen+, like 1000-2000.
+                if (s == 3) return m.Groups[2].Value.Length == 0 || m.Groups[2].Value.ToUpperInvariant() == "X" || m.Groups[2].Value.ToUpperInvariant() == "XT" ? 2 : 0;
+                return 0;
+            }
+            return -1;
+        }
+
+        internal static int BoardRebar(string board)
+        {
+            board = board ?? "";
+            Func<string, bool> has = p => Regex.IsMatch(board, @"\b(" + p + @")(?!\d)", RegexOptions.IgnoreCase);
+            // AMD first: its B450 would read as an Intel 400 series.
+            if (has("A520|B550|X570|A620|B650|X670|B840|B850|X870")) return 1;
+            if (has("B450|X470")) return 2;
+            if (has("A320|B350|X370|A300|X300")) return 0;
+            if (has(@"[ZBHWQ][4-8]\d0")) return 1;          // Intel 400 to 800 series: Z490, H510, B660, Z790, B860...
+            if (has(@"[ZBHQ]3[1-9]0|B365")) return 2;        // Intel 300 series (8th-9th gen)
+            if (has(@"[ZBHQ][12]\d0|X99|[ZH]9[07]|B85|H8[157]|Z87")) return 0;
+            return -1;
+        }
+
+        string rebarCpu, rebarBoard;
+        int RebarPlatform()
+        {
+            if (rebarCpu == null) { rebarCpu = Wmi("SELECT Name FROM Win32_Processor", "Name"); rebarBoard = Wmi("SELECT Product FROM Win32_BaseBoard", "Product"); }
+            int c = CpuRebar(rebarCpu), b = BoardRebar(rebarBoard);
+            if (c == 0 || b == 0) return 0;
+            if (c == 1 && b == 1) return 1;
+            return c == -1 && b == -1 ? -1 : 2;
+        }
+
         // Resizable BAR as a warning ("Running without", the Fix it button): only when the player can switch it on.
         // Not on cards that cannot have it (a GTX 1650 was told to fix it on every start), not when the BIOS has it on
         // and only Windows' D3D12 does not offer it to games (Windows 10, older Windows 11: nothing to switch), and not
         // before anything was read (a Radeon showed "ReBAR Off" until `victory gpu` answered, then the warning went).
         bool RebarMissing()
         {
-            if (rebar || rebarBios || ReadSetting("rebar_ack") == "1" || integratedOnly || RebarCardSupport() == 0) return false;
+            if (rebar || rebarBios || ReadSetting("rebar_ack") == "1" || integratedOnly || RebarCardSupport() == 0 || RebarPlatform() == 0) return false;
             // The card's BAR was read (nvidia-smi, or Windows for the others) and says 256 MB, and D3D12 does not offer it either.
             if (barRead) return rebarHeap != 1;
             // Other cards: D3D12 knows GPU upload heaps (a Windows new enough to say) and says no.
@@ -1582,6 +1633,18 @@ namespace VIctoryLauncher
                     : card == 2 ? string.Format(L("{0}: early RTX 30 cards need NVIDIA's Resizable BAR firmware update (see 2).", "{0}: as primeiras RTX 30 precisam da atualizacao de firmware Resizable BAR da NVIDIA (ve o 2)."), gpuName)
                     : string.Format(L("{0} supports it.", "A {0} suporta-o."), gpuName)),
             };
+            // The processor and the motherboard: can this PC have it at all, or only with a BIOS update.
+            int platform = RebarPlatform(), cpuOk = CpuRebar(rebarCpu), boardOk = BoardRebar(rebarBoard);
+            Func<int, string, string> verdict = (v, part) => part + " : " + (v == 1 ? L("supports it.", "suporta-o.", "le gère.")
+                : v == 2 ? L("supports it with a recent BIOS (update the motherboard's BIOS if the option is missing).", "suporta-o com uma BIOS recente (atualiza a BIOS se a opcao faltar).", "le gère avec un BIOS récent (mets à jour le BIOS de la carte mère si l'option manque).")
+                : v == 0 ? L("too old for Resizable BAR: it cannot be turned on on this PC.", "demasiado antigo para o Resizable BAR: nao pode ser ligado neste PC.", "trop ancien pour le Resizable BAR : il ne peut pas être activé sur ce PC.")
+                : L("not in the launcher's list: look for the option in the BIOS.", "nao esta na lista do launcher: procura a opcao na BIOS.", "pas dans la liste du lanceur : cherche l'option dans le BIOS."));
+            lines.Add(line(rebarBios || cpuOk != 0, verdict(rebarBios ? 1 : cpuOk, L("Processor ", "Processador ", "Processeur ") + rebarCpu)));
+            lines.Add(line(rebarBios || boardOk != 0, verdict(rebarBios ? 1 : boardOk, L("Motherboard ", "Placa-mae ", "Carte mère ") + (maker + " " + board).Trim())));
+            bool possible = rebarBios || (card != 0 && platform != 0);
+            lines.Insert(0, line(possible, rebar || rebarBios ? L("Resizable BAR is on in this PC.", "O Resizable BAR esta ligado neste PC.", "Le Resizable BAR est activé sur ce PC.")
+                : possible ? L("This PC can have Resizable BAR: follow the steps below.", "Este PC pode ter Resizable BAR: segue os passos abaixo.", "Ce PC peut avoir le Resizable BAR : suis les étapes ci-dessous.")
+                : L("This PC cannot have Resizable BAR (see the ✗ below). The game runs without it.", "Este PC nao pode ter Resizable BAR (ve os ✗ abaixo). O jogo corre sem ele.", "Ce PC ne peut pas avoir le Resizable BAR (voir les ✗ ci-dessous). Le jeu tourne sans.")));
             // (the status lines and the instructions are drawn below, once the steps are built)
 
             var steps = new List<string>();
@@ -1636,7 +1699,7 @@ namespace VIctoryLauncher
             body.Controls.Add(new Label { Location = new Point(0, helpCard.Bottom), Size = new Size(10, 8), BackColor = Theme.Back });
 
             // The buttons (only the ones that apply are made, so there is no gap).
-            var bios = new Pill { Main = true, Text = L("Restart into the BIOS", "Reiniciar para a BIOS", "Redémarrer dans le BIOS"), Size = new Size(200, 40), Enabled = uefi && !rebar, Font = Theme.Ui(10f) };
+            var bios = new Pill { Main = true, Text = L("Restart into the BIOS", "Reiniciar para a BIOS", "Redémarrer dans le BIOS"), Size = new Size(200, 40), Enabled = uefi && !rebar && possible, Font = Theme.Ui(10f) };
             bios.Click += (s, e) => {
                 var ask = L("Save your work first. The PC restarts in 5 seconds and opens its BIOS/UEFI settings. Restart now?", "Guarda o teu trabalho primeiro. O PC reinicia em 5 segundos e abre as definicoes da BIOS/UEFI. Reiniciar agora?", "Enregistre ton travail d'abord. Le PC redémarre dans 5 secondes et ouvre les réglages du BIOS/UEFI. Redémarrer maintenant ?");
                 if (MessageBox.Show(f, ask, "Resizable BAR", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)

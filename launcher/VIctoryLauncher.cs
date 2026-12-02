@@ -1833,7 +1833,8 @@ namespace VIctoryLauncher
             }
             else
             {
-                warnText.Text = "✓  " + L("Windows settings, Resizable BAR and shaders are all set.", "Definicoes do Windows, Resizable BAR e shaders: tudo pronto.");
+                warnText.Text = "✓  " + (rebar || rebarBios ? L("Windows settings, Resizable BAR and shaders are all set.", "Definicoes do Windows, Resizable BAR e shaders: tudo pronto.")
+                    : L("Windows settings and shaders are all set (Resizable BAR: ", "Definicoes do Windows e shaders: tudo pronto (Resizable BAR: ", "Réglages Windows et shaders : tout est prêt (Resizable BAR : ") + RebarText() + ").");
                 warnText.ForeColor = Theme.Dim;
                 warnFix.Visible = false;
             }
@@ -1939,6 +1940,7 @@ namespace VIctoryLauncher
             if (rebarHeap == 0 && rebarBios) return L("ReBAR On (not used by Windows)", "ReBAR ligado (o Windows nao o usa)");
             if (rebarBios) return L("ReBAR On", "ReBAR ligado");
             if (!integratedOnly && RebarCardSupport() == 0) return L("ReBAR n/a (card)", "ReBAR n/d (placa)");
+            if (!integratedOnly && RebarPlatform() == 0) return L("ReBAR n/a (CPU/motherboard)", "ReBAR n/d (CPU/placa-mae)", "ReBAR n/d (processeur/carte mère)");
             if (RebarMissing()) return L("ReBAR Off", "ReBAR desligado");
             return rebarHeap == 0 ? L("ReBAR not offered by Windows", "ReBAR nao oferecido pelo Windows") : L("ReBAR ?", "ReBAR ?");
         }

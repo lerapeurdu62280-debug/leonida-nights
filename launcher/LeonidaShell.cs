@@ -163,7 +163,7 @@ namespace VIctoryLauncher
         readonly int[] leoTabPages = { PagePlay, PagePerf, PageShaders, PageControls, PageSetup, PageHardware, PageHelp };
         Rectangle[] leoTabs = new Rectangle[0], leoRows = new Rectangle[0];
         int[] leoTabShown = { 0, 1, 2, 3, 4, 5, 6 };
-        Rectangle leoPlayRect, leoThemeRect;
+        Rectangle leoPlayRect, leoThemeRect, leoRebarRect;
         Rectangle[] leoHints = new Rectangle[0];
         int leoHot = -1, leoRowSel;
 
@@ -219,8 +219,11 @@ namespace VIctoryLauncher
 
             leoTop = new LeonidaSurface { Dock = DockStyle.Top, Height = 196 };
             leoTop.Paint += (s, e) => PaintLeoTop(e.Graphics);
-            leoTop.MouseMove += (s, e) => { int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); leoTop.Cursor = h >= 0 ? Cursors.Hand : Cursors.Default; };
-            leoTop.MouseClick += (s, e) => { int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); if (h >= 0) Show(leoTabPages[leoTabShown[h]]); };
+            leoTop.MouseMove += (s, e) => { int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); leoTop.Cursor = h >= 0 || leoRebarRect.Contains(e.Location) ? Cursors.Hand : Cursors.Default; };
+            leoTop.MouseClick += (s, e) => {
+                if (leoRebarRect.Contains(e.Location)) { ShowRebarGuide(); return; }
+                int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); if (h >= 0) Show(leoTabPages[leoTabShown[h]]);
+            };
             Controls.Add(leoTop);
             var clock = new Timer { Interval = 1000 };
             clock.Tick += (s, e) => { leoTop.Invalidate(); if (leoPlay != null && leoPlay.Visible) leoPlay.Invalidate(); };
@@ -308,6 +311,14 @@ namespace VIctoryLauncher
                 LeonidaArt.Txt(g, gpuName.Replace("Radeon ", "") + " · ", f, Color.White, w - 340 - LeonidaArt.TxtW(g, string.Format(T("{0:0} Go", "{0:0} GB"), vramGb), f), 64, 300, true);
                 LeonidaArt.Txt(g, string.Format(T("{0:0} Go", "{0:0} GB"), ramGb), f, LeonidaArt.Vert, w - 340, 88, 300, true);
                 LeonidaArt.Txt(g, "RAM · ", f, Color.White, w - 340 - LeonidaArt.TxtW(g, string.Format(T("{0:0} Go", "{0:0} GB"), ramGb), f), 88, 300, true);
+                // Resizable BAR : vert s'il est actif, orange s'il manque et peut s'activer ; un clic ouvre le guide.
+                var rb = RebarText();
+                rb = rb.StartsWith("ReBAR ") ? rb.Substring(6) : rb;
+                var rbColor = rebar || rebarBios ? LeonidaArt.Vert : RebarMissing() ? Color.FromArgb(255, 198, 92) : LeonidaArt.Gris;
+                int rbW = LeonidaArt.TxtW(g, rb, f), lblW = LeonidaArt.TxtW(g, "ReBAR · ", f);
+                LeonidaArt.Txt(g, rb, f, rbColor, w - 340, 112, 300, true);
+                LeonidaArt.Txt(g, "ReBAR · ", f, Color.White, w - 340 - rbW, 112, 300, true);
+                leoRebarRect = new Rectangle(w - 40 - rbW - lblW, 110, rbW + lblW, 26);
             }
             // La barre d'onglets du menu pause.
             // Seulement les onglets du moteur choisi : SHADERS, COMMANDES, INSTALLATION et AIDE sont ceux d'edupode.
