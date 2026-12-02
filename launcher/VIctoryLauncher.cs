@@ -1689,6 +1689,25 @@ namespace VIctoryLauncher
         }
 
         // This repository's own build (the `victory gpu` probe and the tools), whatever the engine.
+        static double LargestBarMb()
+        {
+            double best = 0;
+            try
+            {
+                using (var cards = new System.Management.ManagementObjectSearcher("SELECT PNPDeviceID FROM Win32_VideoController"))
+                    foreach (System.Management.ManagementObject c in cards.Get())
+                    {
+                        var id = c["PNPDeviceID"] as string;
+                        if (string.IsNullOrEmpty(id)) continue;
+                        using (var dev = new System.Management.ManagementObject("Win32_PnPEntity.DeviceID=\"" + id.Replace("\\", "\\\\") + "\""))
+                            foreach (System.Management.ManagementObject m in dev.GetRelated("Win32_DeviceMemoryAddress"))
+                                best = Math.Max(best, ((ulong)m["EndingAddress"] - (ulong)m["StartingAddress"] + 1) / 1048576.0);
+                    }
+            }
+            catch (Exception) { }
+            return best;
+        }
+
         string OwnVictoryExe
         {
             get
@@ -1930,6 +1949,9 @@ namespace VIctoryLauncher
             }
             catch (Exception) { }
             DetectCards();
+            // Radeon et Intel (pas de nvidia-smi) : la plus grande fenêtre mémoire que Windows donne à la carte,
+            // 256 Mo sans Resizable BAR (Smart Access Memory chez AMD), la mémoire de la carte avec.
+            if (!hasNvidia) { var mb = LargestBarMb(); barRead = mb > 0; if (mb >= 1024) rebarBios = true; }
             FillFgBox();
             rebar = rebarBios;
             AutoRebarProfile();

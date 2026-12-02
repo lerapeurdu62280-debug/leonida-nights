@@ -1519,8 +1519,8 @@ namespace VIctoryLauncher
         bool RebarMissing()
         {
             if (rebar || rebarBios || ReadSetting("rebar_ack") == "1" || integratedOnly || RebarCardSupport() == 0) return false;
-            // NVIDIA: nvidia-smi's BAR1 was read and says 256 MB, and D3D12 does not offer it either.
-            if (hasNvidia && barRead) return rebarHeap != 1;
+            // The card's BAR was read (nvidia-smi, or Windows for the others) and says 256 MB, and D3D12 does not offer it either.
+            if (barRead) return rebarHeap != 1;
             // Other cards: D3D12 knows GPU upload heaps (a Windows new enough to say) and says no.
             return rebarHeap == 0 && probeOptions16;
         }
@@ -1574,7 +1574,9 @@ namespace VIctoryLauncher
                 line(rebar, rebarHeap == 1 ? L("The game gets it: D3D12 offers mapped video memory.", "O jogo tem-no: o D3D12 oferece memoria de video mapeada.")
                     : rebarHeap == 0 && rebarBios ? L("On in the BIOS and on the card, but Windows does not offer it to games (see 3).", "Ligado na BIOS e na placa, mas o Windows nao o oferece aos jogos (ve o 3).")
                     : L("The game does not get it.", "O jogo nao o tem.")),
-                line(rebarBios || !hasNvidia, hasNvidia ? (rebarBios ? L("The card reports a large BAR (nvidia-smi: BAR1 of 1 GB or more).", "A placa indica um BAR grande (nvidia-smi: BAR1 de 1 GB ou mais).") : L("The card reports a 256 MB BAR: off in the BIOS, or the card's firmware lacks it.", "A placa indica um BAR de 256 MB: desligado na BIOS, ou o firmware da placa nao o tem.")) : L("Not an NVIDIA card: only the game's side is checked.", "Nao e uma placa NVIDIA: so o lado do jogo e verificado.")),
+                line(rebarBios || !barRead, hasNvidia ? (rebarBios ? L("The card reports a large BAR (nvidia-smi: BAR1 of 1 GB or more).", "A placa indica um BAR grande (nvidia-smi: BAR1 de 1 GB ou mais).") : L("The card reports a 256 MB BAR: off in the BIOS, or the card's firmware lacks it.", "A placa indica um BAR de 256 MB: desligado na BIOS, ou o firmware da placa nao o tem.")) : !barRead ? L("The card's BAR could not be read: only the game's side is checked.", "O BAR da placa nao pode ser lido: so o lado do jogo e verificado.", "Le BAR de la carte n'a pas pu être lu : seul le côté du jeu est vérifié.")
+                    : rebarBios ? L("The card has a large BAR (Windows: 1 GB or more; Smart Access Memory on AMD).", "A placa tem um BAR grande (Windows: 1 GB ou mais; Smart Access Memory na AMD).", "La carte a un grand BAR (Windows : 1 Go ou plus ; Smart Access Memory chez AMD).")
+                    : L("The card has a 256 MB BAR: Resizable BAR (Smart Access Memory on AMD) is off in the BIOS.", "A placa tem um BAR de 256 MB: o Resizable BAR (Smart Access Memory na AMD) esta desligado na BIOS.", "La carte a un BAR de 256 Mo : Resizable BAR (Smart Access Memory chez AMD) est désactivé dans le BIOS.")),
                 line(uefi, uefi ? L("The PC starts in UEFI mode (needed).", "O PC arranca em modo UEFI (necessario).") : L("The PC starts in Legacy/CSM mode: Resizable BAR needs UEFI (convert the disk with mbr2gpt first).", "O PC arranca em Legacy/CSM: o Resizable BAR precisa de UEFI (converte o disco com o mbr2gpt primeiro).")),
                 line(card != 0, card == 0 ? string.Format(L("{0} cannot use Resizable BAR (only RTX 30 and newer, RX 5000 and newer).", "A {0} nao suporta Resizable BAR (so RTX 30 ou mais recente, RX 5000 ou mais recente)."), gpuName)
                     : card == 2 ? string.Format(L("{0}: early RTX 30 cards need NVIDIA's Resizable BAR firmware update (see 2).", "{0}: as primeiras RTX 30 precisam da atualizacao de firmware Resizable BAR da NVIDIA (ve o 2)."), gpuName)
