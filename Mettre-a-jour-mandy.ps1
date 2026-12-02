@@ -6,7 +6,8 @@ param([switch]$SansInstaller)
 $ErrorActionPreference = 'Stop'
 
 $repo = Join-Path $env:LOCALAPPDATA 'AmericasLauncher\sources\mandy'   # le clone que le jeu utilise (play-d3d12.ps1)
-$wt   = 'G:\Depots\mandy-notre'                                        # notre copie de travail, compilée ici
+$wt   = 'G:\Depots\mandy-notre'                                        # notre copie de travail, compilée ici (SSD G:)
+if (-not (Test-Path $wt)) { $wt = Join-Path (Split-Path $repo) 'mandy-notre' }   # ailleurs : à côté du clone de mandy
 $dest = Join-Path $repo 'd3d12\target\diag\leonida.exe'
 $journal = Join-Path $PSScriptRoot 'maj-mandy.log'
 
@@ -29,17 +30,23 @@ function Essai { $ErrorActionPreference = 'Continue'; & git -C $wt -c user.name=
 function Recuperer { $ErrorActionPreference = 'Continue'; & git -C $repo fetch -q @args 2>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8; if ($LASTEXITCODE -ne 0) { throw "fetch $args impossible (internet ?)" } }
 
 Dire '--- mise à jour de mandy'
+if (-not (Test-Path (Join-Path $repo '.git'))) { Dire "mandy n'est pas un clone git ($repo) : réinstalle-le depuis Leonida Nights avec git installé."; exit 1 }
+# Rust tout juste installé par le lanceur : cargo n'est pas encore dans le PATH de cette fenêtre.
+$cargo = if ($env:CARGO_HOME) { Join-Path $env:CARGO_HOME 'bin' } else { Join-Path $env:USERPROFILE '.cargo\bin' }
+if ((Test-Path $cargo) -and ($env:PATH -notlike "*$cargo*")) { $env:PATH = "$cargo;$env:PATH" }
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { Dire "Rust (cargo) est introuvable : installe mandy depuis Leonida Nights, il installe Rust."; exit 1 }
 Recuperer origin main '+refs/pull/2670/head:refs/remotes/pr/2670' '+refs/pull/2956/head:refs/remotes/pr/2956'
 # Un clone fait par le lanceur (installer-mandy.ps1) n'a que ProjectLeonida : nos branches viennent de notre fork.
 if (-not (& git -C $repo remote | Where-Object { $_ -eq 'fork' })) { & git -C $repo remote add fork https://github.com/lerapeurdu62280-debug/mandy.git }
 Recuperer fork
 
-if (-not (Test-Path $wt)) { $ErrorActionPreference = 'Continue'; & git -C $repo worktree add -q --detach $wt origin/main 2>&1 | Out-Null; $ErrorActionPreference = 'Stop'; if (-not (Test-Path $wt)) { throw 'worktree impossible' } }
+if (-not (Test-Path $wt)) { $ErrorActionPreference = 'Continue'; & git -C $repo worktree prune 2>&1 | Out-Null; & git -C $repo worktree add -q --detach $wt origin/main 2>&1 | Out-Null; $ErrorActionPreference = 'Stop'; if (-not (Test-Path $wt)) { throw 'worktree impossible' } }
 # La copie de travail repart de zéro sur main à chaque fois (rien d'autre ne doit y vivre).
-Essai merge --abort | Out-Null; Essai cherry-pick --abort | Out-Null
+if (Essai rev-parse -q --verify MERGE_HEAD) { Essai merge --abort | Out-Null }
+if (Essai rev-parse -q --verify CHERRY_PICK_HEAD) { Essai cherry-pick --abort | Out-Null }
 G reset -q --hard
 G clean -qfd -e target
-G checkout -q -B notre/build origin/main
+G checkout -q --detach origin/main   # sans branche : deux copies de travail ne se gênent pas
 Dire ("main = {0}" -f (& git -C $wt log -1 --format='%h %cd' --date=format:'%d/%m %H:%M'))
 
 # Un conflit seulement dans des .md (la doc, pas compilée) : on garde notre version et on continue.

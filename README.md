@@ -197,7 +197,7 @@ Un correctif déjà repris dans mandy est sauté. Un conflit dans le code arrêt
 
 Le journal de la dernière mise à jour se trouve dans `maj-mandy.log`.
 
-> ℹ️ Le script compile dans `G:\Depots\mandy-notre` : adaptez la variable `$wt` en haut de `Mettre-a-jour-mandy.ps1` à votre machine.
+> ℹ️ Rien à régler : le script compile dans `%LOCALAPPDATA%\AmericasLauncher\sources\mandy-notre`, à côté du clone de mandy (prévoir environ 2 Go). Il lui faut Rust et git, que l'installation de mandy par Leonida Nights met en place.
 
 ---
 
