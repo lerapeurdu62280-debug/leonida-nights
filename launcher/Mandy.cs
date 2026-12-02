@@ -253,6 +253,11 @@ namespace VIctoryLauncher
             var fsr = Path.Combine(MandyDir, "d3d12", "amd-sdk", "FidelityFX", "bin", "amd_fidelityfx_upscaler_dx12.dll");
             // Les réglages de la page Jouer (thème Leonida) : upscaler, console simulée, images d'avance.
             var more = "LEONIDA_SUBMIT_FRAMES='" + MandyFrames + "'";
+            // Cartes de moins de 10 Go : pas de fenêtres de la mémoire du titre dans la carte. mandy en met 3 Go sous 48 Go de RAM ;
+            // sur une RTX 3050 et une RX 6600 de 8 Go la carte était pleine en 1 min 30 (6828/6824 Mo, puis 7187), la RAM partagée
+            // à 5,9 Go et les images de 75 à 92 ms, 9-11 FPS la dernière minute (issue #11, 02/12/2026). Sous 24 Go de RAM elles restent :
+            // dans la mémoire du PC elles dépassaient la moitié qu'il prête à la carte (0x8007000E, play-nvidia.ps1).
+            if (vramGb > 0 && vramGb < 10 && ramGb >= 24) more += "; LEONIDA_WINDOWS_BAR_MB='0'";
             // FSR 3.1 PC : seulement si sa DLL est là (une installation neuve de mandy ne l'a pas).
             if (MandyFsr == "3.1" && File.Exists(fsr)) more += string.Format("; LEONIDA_FSR_DLL='{0}'; LEONIDA_FSR_VERSION='{1}'", fsr.Replace("'", "''"), MandyFsr);
             // DLSS : rien à passer, mandy le prend tout seul en Series S quand les fichiers NVIDIA sont là.
