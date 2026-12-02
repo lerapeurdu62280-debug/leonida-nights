@@ -1689,9 +1689,13 @@ namespace VIctoryLauncher
         }
 
         // This repository's own build (the `victory gpu` probe and the tools), whatever the engine.
+        // WMI (Win32_DeviceMemoryAddress) leaves out the large memory ranges (CmResourceTypeMemoryLarge): an RX 6600 with
+        // Smart Access Memory on showed only its 256 MB window there, its 8 GB one is in the kernel's RESOURCEMAP
+        // (02/12/2026). So WMI gives the card's addresses, and the RESOURCEMAP list holding all of them gives the sizes.
         static double LargestBarMb()
         {
             double best = 0;
+            var cardStarts = new List<HashSet<ulong>>();
             try
             {
                 using (var cards = new System.Management.ManagementObjectSearcher("SELECT PNPDeviceID FROM Win32_VideoController"))
@@ -1699,13 +1703,53 @@ namespace VIctoryLauncher
                     {
                         var id = c["PNPDeviceID"] as string;
                         if (string.IsNullOrEmpty(id)) continue;
+                        var starts = new HashSet<ulong>();
                         using (var dev = new System.Management.ManagementObject("Win32_PnPEntity.DeviceID=\"" + id.Replace("\\", "\\\\") + "\""))
                             foreach (System.Management.ManagementObject m in dev.GetRelated("Win32_DeviceMemoryAddress"))
+                            {
+                                starts.Add((ulong)m["StartingAddress"]);
                                 best = Math.Max(best, ((ulong)m["EndingAddress"] - (ulong)m["StartingAddress"] + 1) / 1048576.0);
+                            }
+                        if (starts.Count > 0) cardStarts.Add(starts);
                     }
             }
             catch (Exception) { }
+            if (cardStarts.Count == 0) return best;
+            // .NET's RegistryKey reads REG_RESOURCE_LIST as null: reg.exe prints it in hex.
+            var text = RunCapture(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "reg.exe"),
+                "query \"HKLM\\HARDWARE\\RESOURCEMAP\\PnP Manager\\PnpManager\"");
+            foreach (var line in text.Split('\n'))
+            {
+                if (line.IndexOf(".Translated", StringComparison.OrdinalIgnoreCase) < 0 || line.IndexOf("REG_RESOURCE_LIST", StringComparison.Ordinal) < 0) continue;
+                var hex = line.Trim().Split(' ', '\t');
+                var ranges = MemoryRanges(hex[hex.Length - 1]);
+                // The card's own list holds every range WMI gives it; the PCIe bridges above it share some starts, with larger windows.
+                var mine = new HashSet<ulong>(ranges.ConvertAll(r => r.Key));
+                if (!cardStarts.Exists(s => s.IsSubsetOf(mine))) continue;
+                foreach (var r in ranges) best = Math.Max(best, r.Value / 1048576.0);
+            }
             return best;
+        }
+
+        // The memory ranges (start, length) of a CM_RESOURCE_LIST in hex, its first full descriptor (64-bit layout:
+        // a 20-byte header, then 20-byte partial descriptors). Type 3 is memory, 7 large memory, its length shifted by its flags.
+        internal static List<KeyValuePair<ulong, ulong>> MemoryRanges(string hex)
+        {
+            var list = new List<KeyValuePair<ulong, ulong>>();
+            if (hex.Length < 40 || hex.Length % 2 != 0) return list;
+            var b = new byte[hex.Length / 2];
+            for (int i = 0; i < b.Length; i++)
+                if (!byte.TryParse(hex.Substring(i * 2, 2), System.Globalization.NumberStyles.HexNumber, null, out b[i])) return list;
+            var count = BitConverter.ToUInt32(b, 16);
+            for (long i = 0, o = 20; i < count && o + 20 <= b.Length; i++, o += 20)
+            {
+                int type = b[o], flags = BitConverter.ToUInt16(b, (int)o + 2);
+                if (type != 3 && type != 7) continue;
+                ulong len = BitConverter.ToUInt32(b, (int)o + 12);
+                if (type == 7) len <<= (flags & 0x800) != 0 ? 32 : (flags & 0x400) != 0 ? 16 : (flags & 0x200) != 0 ? 8 : 0;
+                list.Add(new KeyValuePair<ulong, ulong>(BitConverter.ToUInt64(b, (int)o + 4), len));
+            }
+            return list;
         }
 
         string OwnVictoryExe
