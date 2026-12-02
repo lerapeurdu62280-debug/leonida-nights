@@ -258,6 +258,10 @@ namespace VIctoryLauncher
             // à 5,9 Go et les images de 75 à 92 ms, 9-11 FPS la dernière minute (issue #11, 02/12/2026). Sous 24 Go de RAM elles restent :
             // dans la mémoire du PC elles dépassaient la moitié qu'il prête à la carte (0x8007000E, play-nvidia.ps1).
             if (vramGb > 0 && vramGb < 10 && ramGb >= 24) more += "; LEONIDA_WINDOWS_BAR_MB='0'";
+            // Radeon : les constantes lues comme un buffer brut. Le pilote AMD charge les constantes prises dans le tas en lectures
+            // vectorielles et les shaders traduits débordent leurs registres ; brutes, elles redeviennent scalaires
+            // (RX 6600, 02/12/2026 : carte -2,3 ms et 10 % d'images les plus lentes -2,7 ms par image, image identique).
+            if (hasRadeon && !hasNvidia) more += "; LEONIDA_PORT_CBV='1'";
             // FSR 3.1 PC : seulement si sa DLL est là (une installation neuve de mandy ne l'a pas).
             if (MandyFsr == "3.1" && File.Exists(fsr)) more += string.Format("; LEONIDA_FSR_DLL='{0}'; LEONIDA_FSR_VERSION='{1}'", fsr.Replace("'", "''"), MandyFsr);
             // DLSS : rien à passer, mandy le prend tout seul en Series S quand les fichiers NVIDIA sont là.
