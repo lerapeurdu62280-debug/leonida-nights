@@ -85,6 +85,14 @@ if (Test-Path $dest) { Copy-Item $dest $copie }
 Copy-Item $neuf $dest -Force
 # built-with.txt dit à play-nvidia.ps1 si l'exe a DLSS : le sien périmé le ferait recompiler.
 Copy-Item (Join-Path $wt 'd3d12\target\diag\built-with.txt') (Join-Path $repo 'd3d12\target\diag\built-with.txt') -Force
+# Les scripts de mandy (play-d3d12.ps1, ses options) vont avec l'exe : le clone passe sur la version compilée.
+# Ce que le clone avait de modifié à la main est d'abord gardé dans un .patch à côté du journal.
+$ErrorActionPreference = 'Continue'
+$local = & git -C $repo diff HEAD 2>$null
+if ($local) { $patch = Join-Path $PSScriptRoot ("mandy-modifs-locales-{0:yyyyMMdd-HHmm}.patch" -f (Get-Date)); $local | Set-Content -Path $patch -Encoding utf8; Dire "modifications locales du clone gardées : $patch" }
+& git -C $repo checkout -q -f --detach (& git -C $wt rev-parse HEAD) 2>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8
+if ($LASTEXITCODE -ne 0) { Dire "les scripts de mandy n'ont pas pu suivre (voir $journal) : l'exe est installé quand même." }
+$ErrorActionPreference = 'Stop'
 # Leonida Nights voit à ce fichier que ce leonida.exe a nos correctifs (Mandy.cs, UpgradeMandyOnce).
 Set-Content -Path (Join-Path $repo 'd3d12\target\diag\notre-version.txt') -Value ("main {0}, installé le {1:dd/MM/yyyy HH:mm}" -f (& git -C $wt rev-parse --short origin/main), (Get-Date)) -Encoding utf8
 Dire "installé. L'ancien exe est gardé : $copie"
