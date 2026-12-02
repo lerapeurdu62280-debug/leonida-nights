@@ -191,7 +191,6 @@ Nos correctifs ajoutés par-dessus mandy (au 02/12/2026) :
 | unjitter | l'image qui tremble quand elle est étirée à l'écran |
 | #2774 dossier des pipelines | plantage au tout premier lancement |
 | FSR 3.1 | redirection FidelityFX et `LEONIDA_FSR_VERSION` |
-| [#2956](https://github.com/ProjectLeonida/mandy/pull/2956) `-WarmOnly` / `-WarmAll` | prépare les pipelines sans lancer le jeu, ou tous d'avance (en test sur RX 6600) |
 
 Un correctif déjà repris dans mandy est sauté. Un conflit dans le code arrête tout : rien n'est installé et l'exe en place ne change pas.
 

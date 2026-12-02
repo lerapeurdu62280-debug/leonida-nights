@@ -19,8 +19,6 @@ $correctifs = @(
     @{ Nom = '#2774 dossier pipelines au 1er lancement';  Type = 'merge'; Ref = 'refs/remotes/fork/fix/warm-first-run-pipelines-dir' }
     # Les 3 commits FSR, remis sur main le 01/12 (conflit resource.rs résolu) : branche notre/fsr du fork.
     @{ Nom = 'FSR 3.1 (redirection FidelityFX + LEONIDA_FSR_VERSION)'; Type = 'merge'; Ref = 'refs/remotes/fork/notre/fsr' }
-    # #2956 (en test sur RX 6600) : -WarmOnly prépare sans lancer, -WarmAll fait tous les pipelines d'avance.
-    @{ Nom = '#2956 -WarmOnly / -WarmAll'; Type = 'merge'; Ref = 'refs/remotes/pr/2956' }
 )
 
 function Dire($t) { $l = "{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $t; Write-Host $l; Add-Content -Path $journal -Value $l -Encoding utf8 }
@@ -35,7 +33,7 @@ if (-not (Test-Path (Join-Path $repo '.git'))) { Dire "mandy n'est pas un clone 
 $cargo = if ($env:CARGO_HOME) { Join-Path $env:CARGO_HOME 'bin' } else { Join-Path $env:USERPROFILE '.cargo\bin' }
 if ((Test-Path $cargo) -and ($env:PATH -notlike "*$cargo*")) { $env:PATH = "$cargo;$env:PATH" }
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { Dire "Rust (cargo) est introuvable : installe mandy depuis Leonida Nights, il installe Rust."; exit 1 }
-Recuperer origin main '+refs/pull/2670/head:refs/remotes/pr/2670' '+refs/pull/2956/head:refs/remotes/pr/2956'
+Recuperer origin main
 # Un clone fait par le lanceur (installer-mandy.ps1) n'a que ProjectLeonida : nos branches viennent de notre fork.
 if (-not (& git -C $repo remote | Where-Object { $_ -eq 'fork' })) { & git -C $repo remote add fork https://github.com/lerapeurdu62280-debug/mandy.git }
 Recuperer fork
