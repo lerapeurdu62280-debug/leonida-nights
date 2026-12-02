@@ -302,7 +302,7 @@ namespace VIctoryLauncher
             // Once the window is up: the notices of new things to try (Hardware.cs).
             var later = new System.Windows.Forms.Timer { Interval = 1500 };
             // Leonida Nights : pas les Nouveautés de Julia (ce ne sont pas les nôtres). Older copies of the launcher to remove, then the notices.
-            later.Tick += (s, a) => { later.Stop(); later.Dispose(); CleanupOldLaunchers(); AskAutoReportOnce(); if (!setupBusy) ShowNotices(); };
+            later.Tick += (s, a) => { later.Stop(); later.Dispose(); CleanupOldLaunchers(); AskAutoReportOnce(); if (!setupBusy) ShowNotices(); UpgradeMandyOnce(); };
             later.Start();
             StartUpdates();
             StartSaveGuard();

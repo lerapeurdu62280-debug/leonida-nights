@@ -176,7 +176,7 @@ Extra=VICTORY_PRESENT_PACE=1;VICTORY_AMBIENT=constant:0.35
 
 ## Mettre à jour mandy
 
-La touche <kbd>M</kbd> (ou `Mettre-a-jour-mandy.cmd`) :
+Pour tous les joueurs, depuis la 1.0.16 : l'installation de mandy, la touche <kbd>M</kbd> et, une seule fois, le premier démarrage d'un mandy compilé sans nos correctifs passent par `Mettre-a-jour-mandy.ps1` (intégré au lanceur), qui :
 
 1. récupère la dernière version de mandy ;
 2. y fusionne nos correctifs (conflits de documentation résolus automatiquement) ;
@@ -194,7 +194,7 @@ Nos correctifs ajoutés par-dessus mandy (au 02/12/2026) :
 
 Un correctif déjà repris dans mandy est sauté. Un conflit dans le code arrête tout : rien n'est installé et l'exe en place ne change pas.
 
-Le journal de la dernière mise à jour se trouve dans `maj-mandy.log`.
+Le journal de la dernière mise à jour se trouve dans `%TEMP%\maj-mandy.log`.
 
 > ℹ️ Rien à régler : le script compile dans `%LOCALAPPDATA%\AmericasLauncher\sources\mandy-notre`, à côté du clone de mandy (prévoir environ 2 Go). Il lui faut Rust et git, que l'installation de mandy par Leonida Nights met en place.
 

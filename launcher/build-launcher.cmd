@@ -20,6 +20,8 @@ rem The ray-traced passes' pipelines the launcher skips: inside the program, so 
 set RES=!RES! "/resource:%~dp0..\scripts\rt_off_hashes.txt,rt_off_hashes.txt"
 rem Leonida Nights: the mandy installer for a player starting from nothing (Mandy.cs, InstallMandy).
 set RES=!RES! "/resource:%~dp0installer-mandy.ps1,installer-mandy.ps1"
+rem And the mandy update with our fixes (M, and once for a mandy built without them: Mandy.cs, UpdateMandyOurs).
+set RES=!RES! "/resource:%~dp0..\Mettre-a-jour-mandy.ps1,Mettre-a-jour-mandy.ps1"
 "%CSC%" /nologo /target:winexe /optimize+ /win32icon:"%~dp0icon.ico" /out:"%OUT%" ^
   /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:Microsoft.VisualBasic.dll ^
   /reference:System.Core.dll /reference:System.Data.dll /reference:System.Management.dll /reference:System.Web.Extensions.dll ^

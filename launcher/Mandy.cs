@@ -78,7 +78,8 @@ namespace VIctoryLauncher
                 {
                     var p = Process.Start(new ProcessStartInfo("powershell.exe", args) { UseShellExecute = true });
                     p.WaitForExit();
-                    if (p.ExitCode == 0 && EngineExe != null) { Log(T("mandy est installé : préparation (compilation et shaders).", "mandy is installed: preparing (build and shaders).")); Post(PrepareEngine); }
+                    // Nos correctifs dès la première compilation ; s'ils échouent, « Tout préparer » compile mandy tel quel.
+                    if (p.ExitCode == 0 && EngineExe != null) { Log(T("mandy est installé : ajout de nos correctifs, puis préparation (shaders).", "mandy is installed: adding our fixes, then preparing (shaders).")); UpdateMandyOurs(); Post(PrepareEngine); }
                     else Log(T("L'installation de mandy ne s'est pas terminée : appuie sur Entrée pour la reprendre (ce qui est fait est gardé).", "mandy's installation did not finish: press Enter to resume it (what is done is kept)."));
                 }
                 catch (Exception e) { Log(T("Installation de mandy : ", "mandy installation: ") + e.Message); }
@@ -106,7 +107,51 @@ namespace VIctoryLauncher
             catch (Exception e) { Log(T("Anciens caches de mandy : ", "Old mandy caches: ") + e.Message); }
         }
 
-        bool mandyRebuild;
+        // Nos correctifs chez tous les joueurs : Mettre-a-jour-mandy.ps1 (dans l'exe ; chez nous, celui de « Notre lanceur »
+        // passe devant) récupère mandy, y ajoute nos correctifs, compile et installe leonida.exe, dans une fenêtre visible.
+        // Rend vrai quand leonida.exe est installé ; sinon l'exe d'avant reste en place et la raison va dans l'activité.
+        bool UpdateMandyOurs()
+        {
+            try
+            {
+                var script = Path.Combine(root, "Notre lanceur", "Mettre-a-jour-mandy.ps1");
+                if (!File.Exists(script))
+                {
+                    script = Path.Combine(Path.GetTempPath(), "leonida-nights-maj-mandy.ps1");
+                    using (var s = typeof(LauncherForm).Assembly.GetManifestResourceStream("Mettre-a-jour-mandy.ps1"))
+                    using (var f = File.Create(script)) s.CopyTo(f);
+                    File.WriteAllText(script, File.ReadAllText(script, Encoding.UTF8), new UTF8Encoding(true)); // PowerShell 5.1 : BOM pour les accents
+                }
+                // La fenêtre reste ouverte sur une erreur, pour qu'on la lise ; sinon elle se ferme seule.
+                var command = "$Host.UI.RawUI.WindowTitle = '" + T("Leonida Nights - mise à jour de mandy avec nos correctifs", "Leonida Nights - updating mandy with our fixes")
+                    + "'; try { & '" + script.Replace("'", "''") + "' } catch { Write-Host $_ -ForegroundColor Red; $global:LASTEXITCODE = 1 }; $c = $LASTEXITCODE; if ($c -ne 0) { Read-Host '"
+                    + T("Appuie sur Entrée pour fermer cette fenêtre", "Press Enter to close this window") + "' | Out-Null }; exit $c";
+                var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + command + "\"") { UseShellExecute = false, CreateNoWindow = false, WorkingDirectory = MandyDir };
+                WithCargo(psi);
+                var p = Process.Start(psi);
+                p.WaitForExit();
+                switch (p.ExitCode)
+                {
+                    case 0: Log(T("mandy est à jour, avec nos correctifs.", "mandy is up to date, with our fixes.")); return true;
+                    case 2: Log(T("Un de nos correctifs ne s'applique plus sur la dernière version de mandy : ta version actuelle est gardée, une mise à jour de Leonida Nights le réglera.", "One of our fixes no longer applies to the latest mandy: your current version is kept; a Leonida Nights update will sort it out.")); break;
+                    case 3: Log(T("La compilation de mandy a échoué : ta version actuelle est gardée. Journal : ", "mandy's build failed: your current version is kept. Log: ") + Path.Combine(Path.GetDirectoryName(script), "maj-mandy.log")); break;
+                    case 4: Log(T("Le jeu tourne : ferme-le, puis appuie sur M.", "The game is running: close it, then press M.")); break;
+                    default: Log(T("La mise à jour de mandy s'est arrêtée (code ", "The mandy update stopped (code ") + p.ExitCode + T(") : la raison est dans sa fenêtre.", "): the reason is in its window.")); break;
+                }
+            }
+            catch (Exception e) { Log(T("Mise à jour de mandy : ", "mandy update: ") + e.Message); }
+            return false;
+        }
+
+        // Un joueur dont mandy a été compilé sans nos correctifs (avant la 1.0.16) : une seule fois, au démarrage.
+        // notre-version.txt est écrit par Mettre-a-jour-mandy.ps1 à côté du leonida.exe qu'il installe.
+        void UpgradeMandyOnce()
+        {
+            if (!UseMandy || EngineExe == null || !Directory.Exists(Path.Combine(MandyDir, ".git"))) return;
+            if (File.Exists(Path.Combine(MandyDir, "d3d12", "target", "diag", "notre-version.txt"))) return;
+            Log(T("Ton mandy n'a pas encore nos correctifs : mise à jour (une seule fois).", "Your mandy does not have our fixes yet: updating it (once)."));
+            LeoUpdateMandy();
+        }
 
         // C « Caches » : une notice sur chaque cache, puis (après confirmation) la suppression de ceux des moteurs
         // NON choisis et des anciens caches de mandy. Jamais celui du moteur choisi, jamais celui du pilote.
@@ -221,8 +266,6 @@ namespace VIctoryLauncher
             // Préparer : -WarmOnly (#2956) quand le script de mandy le connaît, sinon arrêt à l'ouverture de la fenêtre.
             bool warmOnly = prepareOnly && File.ReadAllText(script).Contains("$WarmOnly");
             if (warmOnly) flags += " -WarmOnly";
-            // Après une mise à jour par git (M sans nos correctifs) : recompiler leonida.exe une fois.
-            if (prepareOnly && mandyRebuild) { flags += " -Rebuild"; mandyRebuild = false; }
             var command = string.Format("& '{0}' -Game '{1}'{2} -Log -More @{{{3}}}",
                 script.Replace("'", "''"), gameDir.Replace("'", "''"), flags, more);
             // Tout préparer : une fenêtre temporaire montre la compilation et les shaders (sans elle, on croyait que rien ne se passait) ;

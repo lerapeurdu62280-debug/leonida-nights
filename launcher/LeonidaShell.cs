@@ -436,30 +436,19 @@ namespace VIctoryLauncher
             }
         }
 
-        // M : la mise à jour de mandy. Avec nos correctifs (Mettre-a-jour-mandy.cmd à côté) dans sa fenêtre ;
-        // sinon, pour un joueur : la dernière version de GitHub (git pull), recompilée par « Tout préparer ».
+        // M : la mise à jour de mandy avec nos correctifs, pour tous les joueurs (UpdateMandyOurs), puis « Tout préparer ».
         void LeoUpdateMandy()
         {
-            var cmd = Path.Combine(root, "Notre lanceur", "Mettre-a-jour-mandy.cmd");
-            if (File.Exists(cmd))
-            {
-                try { Process.Start(new ProcessStartInfo(cmd) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(cmd) }); } catch (Exception e) { Log(T("Mise à jour de mandy : ", "mandy update: ") + e.Message); }
-                return;
-            }
             if (EngineExe == null) { InstallMandy(); return; }
             if (!Directory.Exists(Path.Combine(MandyDir, ".git"))) { Log(T("mandy n'a pas été installé avec git : réinstalle-le pour pouvoir le mettre à jour.", "mandy was not installed with git: install it again to be able to update it.")); return; }
             if (busyNow || State() != GameState.None) { Log(T("Le moteur travaille déjà : attends la fin.", "The engine is already working: wait for it to finish.")); return; }
-            Log(T("Mise à jour de mandy depuis GitHub...", "Updating mandy from GitHub..."));
+            Log(T("Mise à jour de mandy avec nos correctifs : suis-la dans sa fenêtre (quelques minutes).", "Updating mandy with our fixes: follow it in its window (a few minutes)."));
+            Busy(true);
             new System.Threading.Thread(() => {
-                try
-                {
-                    var p = Process.Start(new ProcessStartInfo("git", "-C \"" + MandyDir + "\" pull --ff-only") { UseShellExecute = false, CreateNoWindow = true });
-                    p.WaitForExit();
-                    if (p.ExitCode != 0) { Log(T("La mise à jour de mandy a échoué (connexion, ou fichiers modifiés à la main).", "The mandy update failed (connection, or files changed by hand).")); return; }
-                    mandyRebuild = true;
-                    Post(PrepareEngine);
-                }
-                catch (Exception e) { Log(T("Mise à jour de mandy : ", "mandy update: ") + e.Message); }
+                bool ok = false;
+                try { ok = UpdateMandyOurs(); }
+                finally { try { if (busyNow) Busy(false); } catch (Exception) { } }
+                Post(ok ? (Action)PrepareEngine : Refresh2);
             }) { IsBackground = true }.Start();
         }
 

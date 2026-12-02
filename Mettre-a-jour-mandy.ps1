@@ -85,4 +85,6 @@ if (Test-Path $dest) { Copy-Item $dest $copie }
 Copy-Item $neuf $dest -Force
 # built-with.txt dit à play-nvidia.ps1 si l'exe a DLSS : le sien périmé le ferait recompiler.
 Copy-Item (Join-Path $wt 'd3d12\target\diag\built-with.txt') (Join-Path $repo 'd3d12\target\diag\built-with.txt') -Force
+# Leonida Nights voit à ce fichier que ce leonida.exe a nos correctifs (Mandy.cs, UpgradeMandyOnce).
+Set-Content -Path (Join-Path $repo 'd3d12\target\diag\notre-version.txt') -Value ("main {0}, installé le {1:dd/MM/yyyy HH:mm}" -f (& git -C $wt rev-parse --short origin/main), (Get-Date)) -Encoding utf8
 Dire "installé. L'ancien exe est gardé : $copie"
