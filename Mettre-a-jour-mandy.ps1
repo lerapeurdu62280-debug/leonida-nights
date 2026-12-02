@@ -73,7 +73,8 @@ foreach ($c in $correctifs) {
 
 Dire 'compilation (plusieurs minutes)...'
 $ErrorActionPreference = 'Continue'
-& (Join-Path $wt 'd3d12\scripts\build-nvidia.ps1') *>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8
+# Les fichiers DLSS sont dans le clone (Get-NVIDIA-DLSS.cmd) : sans eux ici, play-nvidia.ps1 recompilerait le clone sans nos correctifs.
+& (Join-Path $wt 'd3d12\scripts\build-nvidia.ps1') -DlssSdk (Join-Path $repo 'd3d12\nvidia-sdk\DLSS') *>&1 | ForEach-Object { "$_" } | Add-Content -Path $journal -Encoding utf8
 $ErrorActionPreference = 'Stop'
 $neuf = Join-Path $wt 'd3d12\target\diag\leonida.exe'
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $neuf)) { Dire "ÉCHEC de la compilation (voir $journal). Rien n'est installé."; exit 3 }
@@ -84,4 +85,6 @@ if (Get-Process leonida -ErrorAction SilentlyContinue) { Dire 'Le jeu tourne : f
 $copie = "$dest.avant-maj-{0:yyyyMMdd-HHmm}" -f (Get-Date)
 if (Test-Path $dest) { Copy-Item $dest $copie }
 Copy-Item $neuf $dest -Force
+# built-with.txt dit à play-nvidia.ps1 si l'exe a DLSS : le sien périmé le ferait recompiler.
+Copy-Item (Join-Path $wt 'd3d12\target\diag\built-with.txt') (Join-Path $repo 'd3d12\target\diag\built-with.txt') -Force
 Dire "installé. L'ancien exe est gardé : $copie"
