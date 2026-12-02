@@ -13,8 +13,11 @@ namespace VIctoryLauncher
     {
         const uint EnableId = 0xB0D384C0;
         const uint ApisId = 0xB0CC0875;
-        const string Exe = "victory.exe";
-        const string ProfileName = "VIctory (edu launcher)";
+        // L'exe du moteur choisi (LauncherForm le règle) : avec mandy c'est leonida.exe, et le profil de victory.exe ne lui servait à rien.
+        public static Func<string> ExeOf = () => "victory.exe";
+        static string Exe { get { return ExeOf(); } }
+        // Un profil par exe : le nom sert aussi à retrouver le profil (FindOurProfile), deux moteurs ne doivent pas partager le même.
+        static string ProfileName { get { return Exe == "victory.exe" ? "VIctory (edu launcher)" : "Leonida Nights (" + Exe + ")"; } }
 
         const int Str = 4096;                    // NvAPI_UnicodeString: 2048 UTF-16 units
         const int ProfileSize = 4 + Str + 16;    // NVDRS_PROFILE_V1
@@ -234,11 +237,11 @@ namespace VIctoryLauncher
                         finally { Marshal.FreeHGlobal(info); }
                         var app = Buffer(AppSize, 4);
                         PutString(app + 8, Exe);              // appName
-                        PutString(app + 8 + Str, "VIctory");  // userFriendlyName
+                        PutString(app + 8 + Str, Exe == "victory.exe" ? "VIctory" : "Leonida Nights");  // userFriendlyName
                         try
                         {
                             r = Fn<CreateApp>(0x4347A9DE)(session, profile, app);
-                            if (r != 0) return "victory.exe could not be added to the profile (" + r + ")";
+                            if (r != 0) return Exe + " could not be added to the profile (" + r + ")";
                         }
                         finally { Marshal.FreeHGlobal(app); }
                     }

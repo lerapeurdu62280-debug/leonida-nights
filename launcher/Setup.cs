@@ -517,7 +517,7 @@ namespace VIctoryLauncher
                 Title = L("Build VIctory", "Compilar o VIctory"),
                 Why = L("Compiles the emulator from this folder (several minutes, once; again after an update).", "Compila o emulador a partir desta pasta (alguns minutos, uma vez; de novo depois de atualizar)."),
                 FixText = L("Build", "Compilar"),
-                Check = () => UseAmdEngine ? (OwnVictoryExe != null ? 1 : -1) : VictoryExe != null ? 1 : 0,
+                Check = () => VictoryExe != null ? 1 : 0,
                 Fix = BuildBlocking,
             });
             steps.Add(new Step {
@@ -627,7 +627,7 @@ namespace VIctoryLauncher
                     // The driver keeps its Resizable BAR settings for administrators (-137, NVAPI_INVALID_USER_PRIVILEGE):
                     // without them "Turn on" failed and the step stayed red. Asked once more as administrator.
                     if (err != null && err.Contains("-137"))
-                        err = Elevated(Application.ExecutablePath, "--rebar-profile") && SmoothMotion.RebarSet() ? null : L("Windows did not give administrator rights, or the driver refused it.", "O Windows nao deu permissoes de administrador, ou o driver recusou.", "Windows n'a pas donné les droits administrateur, ou le pilote a refusé.");
+                        err = Elevated(Application.ExecutablePath, "--rebar-profile " + GameProcessNames[0] + ".exe") && SmoothMotion.RebarSet() ? null : L("Windows did not give administrator rights, or the driver refused it.", "O Windows nao deu permissoes de administrador, ou o driver recusou.", "Windows n'a pas donné les droits administrateur, ou le pilote a refusé.");
                     if (err != null) Log("rBAR: " + err); else Log(L("Resizable BAR is on in victory.exe's driver profile.", "Resizable BAR ligado no perfil do driver do victory.exe."));
                     return err == null;
                 },
@@ -793,7 +793,7 @@ namespace VIctoryLauncher
         // Rust and the C++ tools are asked for only while an engine still has to be compiled: the engine in use is
         // there already (a release's victory.exe, a build from source, or Belobug's AMD engine built once). Players
         // with both installed were asked again after an update (27/11/2026).
-        bool NothingToBuild { get { return VictoryExe != null || (!UseAmdEngine && (File.Exists(Path.Combine(root, "victory.exe")) || File.Exists(Path.Combine(AppDir, "victory.exe")))); } }
+        bool NothingToBuild { get { return VictoryExe != null || ((File.Exists(Path.Combine(root, "victory.exe")) || File.Exists(Path.Combine(AppDir, "victory.exe")))); } }
 
         // cargo.exe where rustup puts it: %CARGO_HOME%\bin when set, else %USERPROFILE%\.cargo\bin, or anywhere on PATH.
         static string FoundCargo()
@@ -872,20 +872,6 @@ namespace VIctoryLauncher
         {
             if (!EnsureSource()) return false;
             return BuildIn(SourceDir, "VIctory", "build.log");
-        }
-
-        // Belobug's AMD fork at the commit the launcher knows, from GitHub's source zip (no git
-        // needed), into engines\amd; then built like this repository.
-        bool BuildAmdEngine()
-        {
-            var dir = AmdEngineDir;
-            if (!File.Exists(Path.Combine(dir, "Cargo.toml")))
-            {
-                if (!DownloadZipInto(AmdRepo + "/archive/" + AmdCommit + ".zip", dir, L("Belobug's AMD engine", "o motor AMD do Belobug"))) return false;
-                var example = Path.Combine(dir, "victory.example.toml");
-                if (File.Exists(example) && !File.Exists(Path.Combine(dir, "victory.toml"))) File.Copy(example, Path.Combine(dir, "victory.toml"));
-            }
-            return BuildIn(dir, L("the AMD engine (Belobug)", "o motor AMD (Belobug)"), "build-amd.log");
         }
 
         bool BuildIn(string folder, string what, string logName)
@@ -1452,7 +1438,7 @@ namespace VIctoryLauncher
                                     "Le Resizable BAR est activé dans le BIOS de ce PC, mais le pilote NVIDIA ne l'utilise pas encore pour VIctory.\n\nL'activer pour le jeu ? Windows demande les droits administrateur une fois.");
                         var yes = (bool)Invoke(new Func<bool>(() => MessageBox.Show(this, ask, "Resizable BAR", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes));
                         if (!yes) { WriteSetting("rebar_auto", "no"); Log(L("Resizable BAR in the driver: left off (Setup turns it on).", "Resizable BAR no driver: deixado desligado (o Preparar liga-o).", "Resizable BAR dans le pilote : laissé coupé (Préparer l'active).")); return; }
-                        err = Elevated(Application.ExecutablePath, "--rebar-profile") && SmoothMotion.RebarSet() ? null : L("Windows did not give administrator rights, or the driver refused it.", "O Windows nao deu permissoes de administrador, ou o driver recusou.", "Windows n'a pas donné les droits administrateur, ou le pilote a refusé.");
+                        err = Elevated(Application.ExecutablePath, "--rebar-profile " + GameProcessNames[0] + ".exe") && SmoothMotion.RebarSet() ? null : L("Windows did not give administrator rights, or the driver refused it.", "O Windows nao deu permissoes de administrador, ou o driver recusou.", "Windows n'a pas donné les droits administrateur, ou le pilote a refusé.");
                         if (err != null) WriteSetting("rebar_auto", "no");
                     }
                     Log(err == null ? L("Resizable BAR turned on in victory.exe's NVIDIA driver profile.", "Resizable BAR ligado no perfil do driver NVIDIA do victory.exe.", "Resizable BAR activé dans le profil du pilote NVIDIA de victory.exe.") : "rBAR: " + err);

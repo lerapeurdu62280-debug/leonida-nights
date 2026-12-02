@@ -14,6 +14,7 @@ namespace VIctoryLauncher
     {
         System.Windows.Forms.Timer saveGuard;
         bool stoppingGame;
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam);
 
         // Toutes les 5 minutes, tant que le jeu tourne : une copie des sauvegardes si elles ont changé (en cas de
         // plantage ou de sauvegarde abîmée, on perd au plus 5 minutes).
@@ -41,7 +42,9 @@ namespace VIctoryLauncher
                 try
                 {
                     BackupSavesBeforePlay();
-                    foreach (var p in running) try { p.CloseMainWindow(); } catch (Exception) { }
+                    // Comme le bouton Fermer (WM_SYSCOMMAND, SC_CLOSE) : mandy ne ferme le jeu que sur celle-là ; un simple
+                    // WM_CLOSE (CloseMainWindow) va au jeu, qui l'ignore, et l'arrêt finissait forcé (rapport #10).
+                    foreach (var p in running) try { if (p.MainWindowHandle == IntPtr.Zero || !PostMessage(p.MainWindowHandle, 0x0112, (IntPtr)0xF060, IntPtr.Zero)) p.CloseMainWindow(); } catch (Exception) { }
                     var until = DateTime.Now.AddSeconds(20);
                     while (DateTime.Now < until && running.Any(p => { try { return !p.HasExited; } catch (Exception) { return false; } })) Thread.Sleep(500);
                     var stuck = running.Where(p => { try { return !p.HasExited; } catch (Exception) { return false; } }).ToList();

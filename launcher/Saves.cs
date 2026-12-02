@@ -71,15 +71,13 @@ namespace VIctoryLauncher
             import.Click += (s, e) => ImportSave();
             var open = new Pill { Text = L("Open the saves folder", "Abrir a pasta dos saves", "Ouvrir le dossier"), Size = new Size(200, 38) };
             open.Click += (s, e) => { Directory.CreateDirectory(SavesDir); try { Process.Start("explorer.exe", "\"" + SavesDir + "\""); } catch (Exception) { } };
-            var share = new Pill { Text = L("Share in the gallery", "Partilhar na galeria", "Partager dans la galerie"), Size = new Size(200, 38) };
-            share.Click += (s, e) => ShareSave();
             var gallery = new Pill { Text = L("Open the save gallery", "Abrir a galeria de saves", "Ouvrir la galerie"), Size = new Size(200, 38) };
             gallery.Click += (s, e) => OpenUrl(GalleryUrl);
             var restore = new Pill { Text = L("Restore a backup...", "Restaurar uma copia...", "Restaurer une copie..."), Size = new Size(200, 38) };
             restore.Click += (s, e) => RestoreBackup();
-            cy = Kit.Row(card, 20, cy, W - 40, export, import, open, share, gallery, restore);
+            cy = Kit.Row(card, 20, cy, W - 40, export, import, open, gallery, restore);
             // La galerie est celle d'edupode, pour son moteur : cachée avec mandy et victory-amd.
-            Action galleryShown = () => { share.Visible = gallery.Visible = !UseMandy && !UseVamd; };
+            Action galleryShown = () => { gallery.Visible = !UseMandy && !UseVamd; };
             galleryShown();
             card.VisibleChanged += (s, e) => { if (card.Visible) galleryShown(); };
             card.Height = cy + 18;
@@ -87,87 +85,8 @@ namespace VIctoryLauncher
             return y + card.Height + 16;
         }
 
-        // The public save gallery (server/hardware-worker): a shared save waits until edupode approves it.
+        // The public save gallery (server/hardware-worker): to download saves; Leonida Nights sends none.
         const string GalleryUrl = "https://vi-hardware.edupodept.workers.dev/saves";
-        const string GalleryEndpoint = "https://vi-hardware.edupodept.workers.dev/v1/saves";
-        const int MaxSaveUpload = 1024 * 1024;
-
-        void ShareSave()
-        {
-            return; // Leonida Nights : plus de galerie, aucune sauvegarde envoyée au serveur d'edupode
-            if (!HasFiles(SavesDir)) { MessageBox.Show(this, L("There is no save yet: play until the game saves once.", "Ainda nao ha save: joga ate o jogo gravar uma vez.", "Pas encore de sauvegarde : joue jusqu'à ce que le jeu sauvegarde une fois."), "Leonida Nights"); return; }
-            string title, note;
-            using (var f = Dialog(L("Share in the gallery", "Partilhar na galeria", "Partager dans la galerie"), 580, 400))
-            {
-                const int pad = 24, fw = 532;
-                int y = 20;
-                var intro = Kit.Text(L("Your save goes to the public gallery once edupode has approved it. Everyone can download it.",
-                             "O teu save vai para a galeria publica depois de o edupode o aprovar. Qualquer pessoa o pode descarregar.",
-                             "Ta sauvegarde arrive dans la galerie publique une fois qu'edupode l'a validée. Tout le monde pourra la télécharger."),
-                             Theme.Ui(9.5f), Theme.Soft, Theme.Back, pad, y, fw);
-                f.Controls.Add(intro);
-                y += intro.Height + 14;
-                var l1 = Kit.Text(L("Title (where you are in the story)", "Titulo (onde estas na historia)", "Titre (où tu en es dans l'histoire)"), Theme.UiBold(9.5f), Theme.Text, Theme.Back, pad, y, fw);
-                f.Controls.Add(l1);
-                y += l1.Height + 4;
-                var t = new TextBox { MaxLength = 80, ForeColor = Theme.Text, Font = Theme.Ui(10f) };
-                Kit.Field(f, t, pad, y, fw);
-                y += 36 + 16;
-                var l2 = Kit.Text(L("Note (optional)", "Nota (opcional)", "Note (facultatif)"), Theme.UiBold(9.5f), Theme.Text, Theme.Back, pad, y, fw);
-                f.Controls.Add(l2);
-                y += l2.Height + 4;
-                var n = new TextBox { MaxLength = 300, Multiline = true, ForeColor = Theme.Text, Font = Theme.Ui(10f) };
-                Kit.Field(f, n, pad, y, fw, 92);
-                y += 92 + 12;
-                // Why Share does nothing yet: the title needs three letters.
-                var hint = Kit.Text(L("The title needs at least 3 letters.", "O titulo precisa de pelo menos 3 letras.", "Le titre doit avoir au moins 3 lettres."), Theme.Ui(9f), Theme.Dim, Theme.Back, pad, y, fw);
-                f.Controls.Add(hint);
-                y += hint.Height + 12;
-                var ok = new Pill { Main = true, Text = L("Share", "Partilhar", "Partager"), Size = new Size(180, 40) };
-                var cancel = new Pill { Text = L("Cancel", "Cancelar", "Annuler"), Size = new Size(150, 40) };
-                ok.Click += (s, e) => { if (t.Text.Trim().Length >= 3) { f.DialogResult = DialogResult.OK; f.Close(); } else { hint.ForeColor = Theme.Warn; t.Focus(); } };
-                cancel.Click += (s, e) => f.Close();
-                y = Kit.Row(f, pad, y, fw, ok, cancel);
-                f.ClientSize = new Size(580, y + 22);
-                if (f.ShowDialog(this) != DialogResult.OK) return;
-                title = t.Text.Trim(); note = n.Text.Trim();
-            }
-            var zip = Path.Combine(Path.GetTempPath(), "vi-save-share.zip");
-            try
-            {
-                if (File.Exists(zip)) File.Delete(zip);
-                ZipFile.CreateFromDirectory(SavesDir, zip, CompressionLevel.Optimal, false);
-                var data = File.ReadAllBytes(zip);
-                if (data.Length > MaxSaveUpload)
-                {
-                    MessageBox.Show(this, L("This save is too big for the gallery (over 1 MB).", "Este save e grande demais para a galeria (mais de 1 MB).", "Cette sauvegarde est trop grosse pour la galerie (plus de 1 Mo)."), "Leonida Nights");
-                    return;
-                }
-                System.Net.ServicePointManager.SecurityProtocol |= (System.Net.SecurityProtocolType)3072;
-                var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(GalleryEndpoint);
-                req.Method = "POST";
-                req.ContentType = "application/zip";
-                req.UserAgent = "Leonida-Nights";
-                req.Timeout = 60000;
-                req.Headers["X-VI-Id"] = (hw ?? ReadHardware()).Id;
-                req.Headers["X-VI-Title"] = Uri.EscapeDataString(title);
-                req.Headers["X-VI-Note"] = Uri.EscapeDataString(note);
-                req.ContentLength = data.Length;
-                using (var s = req.GetRequestStream()) s.Write(data, 0, data.Length);
-                using (var r = (System.Net.HttpWebResponse)req.GetResponse()) { }
-                Log(L("Save shared: it shows in the gallery once approved.", "Save partilhado: aparece na galeria depois de aprovado.", "Sauvegarde partagée : elle apparaîtra dans la galerie une fois validée."));
-                MessageBox.Show(this, L("Save shared: it shows in the gallery once approved.", "Save partilhado: aparece na galeria depois de aprovado.", "Sauvegarde partagée : elle apparaîtra dans la galerie une fois validée."), "Leonida Nights");
-            }
-            catch (System.Net.WebException e)
-            {
-                var r = e.Response as System.Net.HttpWebResponse;
-                MessageBox.Show(this, r != null && (int)r.StatusCode == 429
-                    ? L("Too many saves shared this hour: try again later.", "Demasiados saves partilhados nesta hora: tenta mais tarde.", "Trop de sauvegardes partagées cette heure-ci : réessaie plus tard.")
-                    : L("The save could not be shared: ", "Nao deu para partilhar o save: ", "Impossible de partager la sauvegarde : ") + e.Message, "Leonida Nights");
-            }
-            catch (Exception ex) { MessageBox.Show(this, L("The save could not be shared: ", "Nao deu para partilhar o save: ", "Impossible de partager la sauvegarde : ") + ex.Message, "Leonida Nights"); }
-            finally { try { File.Delete(zip); } catch (Exception) { } }
-        }
 
         static bool HasFiles(string dir) { return Directory.Exists(dir) && Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Any(); }
 

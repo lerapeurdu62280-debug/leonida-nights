@@ -30,22 +30,11 @@ namespace VIctoryLauncher
         string driverVersion = "";
         string radeonName = "";
 
-        // Belobug's AMD fork of VIctory (GPL-3.0): github.com/Belobug/VIctory-Belobug-AMD.
-        public const string AmdRepo = "https://github.com/Belobug/VIctory-Belobug-AMD";
-        public const string AmdBranch = "a-publier";
-        // The commit the launcher was checked with; Setup builds this one.
-        public const string AmdCommit = "4eb6cfdf9e61cb112f1f811344ec0dd309eddd6c";
-
-        // Beside the other data, so it never depends on where the launcher sits (Downloads, Program Files).
-        string AmdEngineDir { get { return Path.Combine(StorageRoot ?? Path.GetDirectoryName(dataRoot), "engines", "amd"); } }
-
         // launcher.ini's engine=: edupode (the default, every card: the least video memory and the most
         // stable), or amd (Belobug's AMD engine, the alternative for Radeon cards, chosen by the player).
         // The AMD engine is for Radeon cards only: picked on an NVIDIA card it crashed at start (an RTX 4080 SUPER, 27/11/2026).
         // Notre lanceur : edupode, victory-amd (vamd) ou mandy. Belobug (amd) est retiré : son dépôt a disparu de GitHub.
         string EngineChoice { get { var e = ReadSetting("engine"); return e == "mandy" || e == "vamd" ? e : "edupode"; } }
-
-        bool UseAmdEngine { get { return EngineChoice == "amd"; } }
 
         string EngineName { get { return UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel + " · eikkapine" : "edupode"; } }
 
@@ -138,8 +127,7 @@ namespace VIctoryLauncher
             try
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\DirectX\UserGpuPreferences"))
-                    foreach (var exe in OwnExeCandidates.Concat(new[] {
-                                                Path.Combine(AmdEngineDir, "target", "diag", "victory.exe"), Path.Combine(BuildTarget(AmdEngineDir), "diag", "victory.exe"), Path.Combine(AmdEngineDir, "victory.exe") }))
+                    foreach (var exe in OwnExeCandidates)
                         k.SetValue(exe, "GpuPreference=2;");
                 Log(L("Windows now gives victory.exe the high-performance graphics card (restart the game to apply).", "O Windows da agora ao victory.exe a placa grafica de alto desempenho (reinicia o jogo para aplicar)."));
                 return true;
@@ -162,46 +150,6 @@ namespace VIctoryLauncher
             catch (Exception) { return false; }
         }
 
-        // The AMD fork's switches (its README): the renderer patches its measured run had on, the
-        // frame interval that lets the title pass 30 FPS, keyboard and mouse for GTA, 1080p output.
-        Dictionary<string, string> AmdEnvironment()
-        {
-            var e = new Dictionary<string, string>();
-            Action<string, string> set = (k, v) => e[k] = v;
-            set("VICTORY_GAME_DIR", gameBox.Text.Trim());
-            set("VICTORY_CACHE_DIR", Path.Combine(dataRoot, "cache-amd"));
-            set("VICTORY_DATA_DIR", dataDir);
-            set("VICTORY_LOG", "warn");
-            // The pipelines each game uses are written down, so "Load pipelines before the game" (warm --used)
-            // has something to make: without it the AMD engine's warm-up made 0 and every pipeline was
-            // compiled during play (hundreds of draws dropped a frame for the first minutes).
-            set("VICTORY_PIPELINE_BOOK", "1");
-            set("VICTORY_PORT_CONSTANTS", "1");
-            set("VICTORY_PORT_DESCRIPTORS", "1");
-            set("VICTORY_PORT_CBV", "1");
-            set("VICTORY_PORT_GUARD", "1");
-            set("VICTORY_PORT_JOURNAL", "1");
-            // At most 1080p: Belobug's engine stops at start with a 1440p or 4K output (the game's fatal error at
-            // title+0x56a2afd, 7 sessions on RX 6800 and RTX 4080 SUPER, 27/11/2026).
-            int h = Math.Min(DisplayHeight, 1080), w = h * 16 / 9;
-            set("VICTORY_OUTPUT", w + "x" + h);
-            set("VICTORY_WINDOW_MAX", w + "x" + h);
-            set("VICTORY_KBM_GTA", "1");
-            // F1's "SAVE AND RESTART NOW": the game ends with this code and the launcher starts it again (as for
-            // this repository's engine); without it the AMD engine told players to start the launcher themselves.
-            set("VICTORY_RESTART_EXIT", RestartExitCode.ToString());
-            // AMD cards run 64-lane waves natively: the wave-wide form is the console's own.
-            set("VICTORY_WAVE_WIDE", "1");
-            if (fps60Box.Checked && !Selected.UltraLow) set("VICTORY_FRAME_INTERVAL_MS", "16.667");
-            // The switches both builds share.
-            if (panelBox.Checked) set("VICTORY_PANEL", "1");
-            if (borderlessBox.Checked) { set("VICTORY_BORDERLESS", "1"); set("VICTORY_BORDERLESS_DPI", "0"); }
-            var m = Selected;
-            var scale = EffectiveScale(m.Custom ? custom.Scale : m.Scale);
-            if (scale != null && scale != "1.0") { set("VICTORY_RENDER_SCALE", scale); set("VICTORY_OWN_UPSCALER", "1"); }
-            return e;
-        }
-
         // ---------------------------------------------------------------- frame generation, per card
         string NvSmoothDll { get { return Path.Combine(AppDir, "tools", "nvsmooth30", "version.dll"); } }
 
@@ -214,7 +162,7 @@ namespace VIctoryLauncher
         // the switch (off until turned on: more games ended with it on GTX cards), from 0.3.49 (4X: 17.6 FPS rendered, 70.4 shown, clean, on an RTX).
         bool GtxCard { get { return hasNvidia && !anyRtx && !integratedOnly; } }
         bool AutoViFg { get { return OwnFrameGen && GtxCard && FgChoice == "auto"; } }
-        bool OwnFrameGen { get { return !rtxFrameGen && !NvSmoothHere && !DlssFgHere && !UseAmdEngine && !AfmfHere && (FgChoice == "auto" || FgChoice == "vi"); } }
+        bool OwnFrameGen { get { return !rtxFrameGen && !NvSmoothHere && !DlssFgHere && !AfmfHere && (FgChoice == "auto" || FgChoice == "vi"); } }
         // AMD Fluid Motion Frames (the Radeon driver's, AmdFluidMotion.cs): Automatic on a Radeon from 0.3.38, in place of
         // VIctory 2X, which stays a choice. In the reports of 29/11/2026 6 of 13 Radeon games with VIctory 2X ended with the
         // card removed (RX 6700 XT, 1-5 FPS while shaders were still made), 19 of 90 without it. Either engine.
@@ -224,12 +172,12 @@ namespace VIctoryLauncher
         // AMD FSR 3 on any card of its own memory.
         // Automatic on an RTX 20/30 too, from 0.3.49 (through MFG Unlocker): in the reports of 29/11/2026, RTX 30 games with it
         // ended badly 0.91 times an hour of play (30.7 hours, 29 players), without frame generation 1.73, with NVSmooth30 2.10.
-        bool DlssFgHere { get { return (FgChoice == "dlss" || (FgChoice == "auto" && olderRtx)) && anyRtx && !UseAmdEngine; } }
+        bool DlssFgHere { get { return (FgChoice == "dlss" || (FgChoice == "auto" && olderRtx)) && anyRtx; } }
         // DLSS Frame Generation as the automatic choice of an RTX 20/30 (on by itself with the automatic settings).
         bool AutoDlssFg { get { return DlssFgHere && olderRtx && FgChoice == "auto"; } }
         // FSR 3 only with DLSS upscaling (an RTX): without it the game's own FidelityFX check stopped the game
         // (VIctory-NVIDIA #331, #459; their c1cbdc9 makes it ready only with DLSS on).
-        bool FsrFgHere { get { return FgChoice == "fsr" && anyRtx && !UseAmdEngine && !integratedOnly; } }
+        bool FsrFgHere { get { return FgChoice == "fsr" && anyRtx && !integratedOnly; } }
 
         // The frame generation the player picked (launcher.ini fg_engine): auto (the best this card has), smooth
         // (NVIDIA Smooth Motion, RTX 40/50), nvsmooth30 (RTX 30, experimental) or vi (VIctory's own, any card,
@@ -252,15 +200,15 @@ namespace VIctoryLauncher
             Action<string, string> add = (key, text) => { fgKeys.Add(key); fgBox.Items.Add(text); };
             add("auto", L("Automatic (the best this card has)", "Automatico (o melhor desta placa)", "Automatique (le meilleur de cette carte)"));
             if (canSmooth) add("smooth", L("NVIDIA Smooth Motion (RTX 40/50)", "NVIDIA Smooth Motion (RTX 40/50)", "NVIDIA Smooth Motion (RTX 40/50)"));
-            if (!UseAmdEngine && anyRtx)
+            if (anyRtx)
                 add("dlss", olderRtx ? L("DLSS Frame Generation (RTX 20/30, with MFG Unlocker)", "DLSS Frame Generation (RTX 20/30, com o MFG Unlocker)", "DLSS Frame Generation (RTX 20/30, avec MFG Unlocker)")
                                      : L("DLSS Frame Generation (RTX 40/50, experimental)", "DLSS Frame Generation (RTX 40/50, experimental)", "DLSS Frame Generation (RTX 40/50, expérimental)"));
-            if (!UseAmdEngine && !integratedOnly && anyRtx)
+            if (!integratedOnly && anyRtx)
                 add("fsr", L("AMD FSR 3 (with DLSS upscaling, experimental)", "AMD FSR 3 (com o upscaling DLSS, experimental)", "AMD FSR 3 (avec l'upscaling DLSS, expérimental)"));
             if (rtx30 && File.Exists(NvSmoothDll)) add("nvsmooth30", L("NVSmooth30 (RTX 30, experimental)", "NVSmooth30 (RTX 30, experimental)", "NVSmooth30 (RTX 30, expérimental)"));
             if (hasRadeon && !hasNvidia) add("afmf", L("AMD Fluid Motion Frames (Radeon RX 6000+, the driver's)", "AMD Fluid Motion Frames (Radeon RX 6000+, do driver)", "AMD Fluid Motion Frames (Radeon RX 6000+, du pilote)"));
             // VIctory 2X to 4X, each its own choice (2X-10X in 0.3.49-0.3.50; past 4X the game fell to 4-8 FPS).
-            if (!UseAmdEngine && !integratedOnly)
+            if (!integratedOnly)
                 foreach (var n in new[] { 2, 3, 4 })
                     add("vi" + n, string.Format(L("VIctory {0}X (any card, experimental)", "VIctory {0}X (qualquer placa, experimental)", "VIctory {0}X (toute carte, expérimental)"), n));
             var i = fgKeys.IndexOf(FgKey);
@@ -734,7 +682,7 @@ namespace VIctoryLauncher
                 WriteSetting("fps_low", low.ToString("0.0", inv));
                 WriteSetting("fps_minutes", Math.Round((ended - started).TotalMinutes).ToString(inv));
                 WriteSetting("fps_preset", modeIndex >= 0 && modeIndex < ModeKeys.Length ? ModeKeys[modeIndex] : "Recommended");
-                WriteSetting("fps_engine", UseAmdEngine ? "amd" : (ReadSetting("engine") ?? "edupode"));
+                WriteSetting("fps_engine", ReadSetting("engine") ?? "edupode");
                 WriteSetting("fps_version", Updater.Version);
                 cpu.Sort(); gpu.Sort();
                 WriteSetting("fps_cpu_ms", cpu.Count > 0 ? Math.Min(999, cpu[cpu.Count / 2]).ToString("0.0", inv) : "");

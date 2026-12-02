@@ -83,6 +83,8 @@ if (Get-Process leonida -ErrorAction SilentlyContinue) { Dire 'Le jeu tourne : f
 $copie = "$dest.avant-maj-{0:yyyyMMdd-HHmm}" -f (Get-Date)
 if (Test-Path $dest) { Copy-Item $dest $copie }
 Copy-Item $neuf $dest -Force
+# Les 2 dernières copies faites ici suffisent (20 Mo chacune) ; les autres sauvegardes de l'exe ne sont pas touchées.
+Get-ChildItem "$dest.avant-maj-*" | Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | Remove-Item -Force
 # built-with.txt dit à play-nvidia.ps1 si l'exe a DLSS : le sien périmé le ferait recompiler.
 Copy-Item (Join-Path $wt 'd3d12\target\diag\built-with.txt') (Join-Path $repo 'd3d12\target\diag\built-with.txt') -Force
 # Les scripts de mandy (play-d3d12.ps1, ses options) vont avec l'exe : le clone passe sur la version compilée.

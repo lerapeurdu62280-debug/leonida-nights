@@ -37,7 +37,13 @@ namespace VIctoryLauncher
             // The Setup page's virtual memory step, run as administrator (no PowerShell).
             if (args.Contains("--pagefile")) return LauncherForm.SetManagedPagefile() ? 0 : 1;
             // The Setup page's "Resizable BAR in the NVIDIA driver", run as administrator (the driver asks for it).
-            if (args.Contains("--rebar-profile")) return SmoothMotion.SetRebar(true) == null ? 0 : 1;
+            if (args.Contains("--rebar-profile"))
+            {
+                // L'exe du moteur choisi, passé par la fenêtre (un simple nom de fichier, rien d'autre).
+                var exe = args.FirstOrDefault(a => System.Text.RegularExpressions.Regex.IsMatch(a, @"^[\w.-]+\.exe$"));
+                if (exe != null) SmoothMotion.ExeOf = () => exe;
+                return SmoothMotion.SetRebar(true) == null ? 0 : 1;
+            }
             // 0: Resizable BAR is on in victory.exe's NVIDIA driver profile; 1: not (or no NVIDIA driver).
             if (args.Contains("--rebar-status")) return SmoothMotion.RebarSet() ? 0 : 1;
             // AMD Fluid Motion Frames through ADLX, in a process of its own (AmdFluidMotion.cs).
@@ -187,6 +193,7 @@ namespace VIctoryLauncher
 
         public LauncherForm()
         {
+            SmoothMotion.ExeOf = () => GameProcessNames[0] + ".exe";
             settingsFile = Path.Combine(Path.GetDirectoryName(dataRoot), "launcher.ini");
             // Worker threads stop starting tools once the window is closing (OnFormClosing kills the running ones).
             FormClosing += (s, e) => {
@@ -714,7 +721,7 @@ namespace VIctoryLauncher
             page.Controls.Add(new Rule { Location = new Point(X, y), Width = W });
             y += 14;
 
-            // The engine: the standard one, or Belobug's for Radeon cards (the same choice as on Hardware & ID), set as two words.
+            // The engine: edupode, victory-amd or mandy (the same choice as on Hardware & ID), set as two words.
             page.Controls.Add(new Label { Text = L("Engine", "Motor", "Moteur"), Font = Theme.UiBold(10.5f), ForeColor = Theme.Text, BackColor = Theme.Back, UseMnemonic = false, Location = new Point(X, y + 5), Size = new Size(140, 22) });
             var stdText = L("Standard · recommended", "Padrao · recomendado", "Standard · recommandé");
             var amdText = "victory-amd · Radeon";
@@ -1482,7 +1489,7 @@ namespace VIctoryLauncher
                 "PLACAS",
                 "   •  NVIDIA RTX 40/50: Smooth Motion. RTX 30: NVSmooth30 (experimental). Outras placas (GTX 10, RTX 20, AMD, Intel): geracao de frames VI",
                 "      (experimental, desligada por defeito): um frame entre cada dois do jogo, feito so com as imagens, com meio frame de atraso.",
-                "   •  Todas as placas (NVIDIA, AMD, Intel) jogam com o motor edupode; para Radeon ha a alternativa do Belobug.",
+                "   •  Todas as placas (NVIDIA, AMD, Intel) jogam com o motor edupode; mandy e victory-amd tambem se escolhem em Hardware e ID.",
                 "",
                 "TECLAS NO JOGO",
                 "   •  F3 mostra/esconde o overlay: FPS, media do ultimo minuto (AVG 1M), media total (ALL), pior meio segundo (LOW).",
@@ -1580,7 +1587,7 @@ namespace VIctoryLauncher
                 "GRAPHICS CARDS",
                 "   •  NVIDIA RTX 40/50: Smooth Motion. RTX 30: NVSmooth30 (experimental). Other cards (GTX 10, RTX 20, AMD, Intel): VI frame generation",
                 "      (experimental, off by default): a frame between each two of the game's, made from the pictures alone, half a frame later.",
-                "   •  Every card (NVIDIA, AMD, Intel) plays with the edupode engine; Radeon cards can pick Belobug's alternative.",
+                "   •  Every card (NVIDIA, AMD, Intel) plays with the edupode engine; mandy and victory-amd can be picked on Hardware & ID too.",
                 "",
                 "KEYS IN THE GAME",
                 "   •  F3 shows/hides the overlay: FPS, last minute's average (AVG 1M), average since the start (ALL), worst half second (LOW).",
@@ -1616,9 +1623,7 @@ namespace VIctoryLauncher
         {
             get
             {
-                var places = UseAmdEngine
-                    ? new[] { Path.Combine(BuildTarget(AmdEngineDir), "diag", "victory.exe"), Path.Combine(AmdEngineDir, "target", "diag", "victory.exe"), Path.Combine(AmdEngineDir, "victory.exe") }
-                    : OwnExeCandidates;
+                var places = OwnExeCandidates;
                 foreach (var p in places)
                     if (File.Exists(p)) return p;
                 return null;
@@ -1712,9 +1717,8 @@ namespace VIctoryLauncher
             var exe = VictoryExe;
             if (buildStatus != null)
             {
-                buildStatus.Text = exe != null ? "✓  " + exe : UseAmdEngine
-                    ? L("The AMD engine is not built yet: Setup > 'AMD engine (Belobug)'.", "O motor AMD ainda nao foi compilado: Preparar > 'Motor AMD (Belobug)'.")
-                    : L("Not built yet: press 'Build VIctory' (needs Rust and Visual Studio Build Tools).", "Ainda nao compilado: carrega em 'Compilar VIctory' (precisa do Rust e do Visual Studio Build Tools).");
+                buildStatus.Text = exe != null ? "✓  " + exe :
+                    L("Not built yet: press 'Build VIctory' (needs Rust and Visual Studio Build Tools).", "Ainda nao compilado: carrega em 'Compilar VIctory' (precisa do Rust e do Visual Studio Build Tools).");
                 buildStatus.ForeColor = exe != null ? Theme.Good : Theme.Warn;
             }
             modeInfo.Text = modeIndex < 0 ? "" : Selected.Description;
@@ -2023,8 +2027,6 @@ namespace VIctoryLauncher
         // ---------------------------------------------------------------- environment
         Dictionary<string, string> Environment2()
         {
-            // The AMD fork reads its own switches (Hardware.cs).
-            if (UseAmdEngine) return AmdEnvironment();
             var e = new Dictionary<string, string>();
             Action<string, string> set = (k, v) => e[k] = v;
             set("VICTORY_GAME_DIR", gameBox.Text.Trim());
@@ -2341,7 +2343,7 @@ namespace VIctoryLauncher
                     e["VICTORY_MENU_DLSS"] = "off"; e["VICTORY_MENU_FRAMEGEN"] = "0";
                     said("VICTORY_DLSS", "off");
                 }
-                else if ((v == "quality" || v == "balanced" || v == "performance" || v == "ultraperformance" || v == "dlaa") && anyRtx && !UseAmdEngine && HasStreamline)
+                else if ((v == "quality" || v == "balanced" || v == "performance" || v == "ultraperformance" || v == "dlaa") && anyRtx && HasStreamline)
                 {
                     var mode = v == "dlaa" ? "quality" : v;
                     e.Remove("VICTORY_RENDER_SCALE"); e.Remove("VICTORY_OWN_UPSCALER");
@@ -2478,7 +2480,7 @@ namespace VIctoryLauncher
         {
             // The window is closing (its tools were just stopped): nothing new starts. The callers catch this.
             if (ClosingNow()) throw new InvalidOperationException(L("The launcher is closing.", "O launcher esta a fechar.", "Le lanceur se ferme."));
-            var psi = new ProcessStartInfo(VictoryExe, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = UseAmdEngine ? AmdEngineDir : root };
+            var psi = new ProcessStartInfo(VictoryExe, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = root };
             var env = Environment2();
             foreach (var kv in env) psi.EnvironmentVariables[kv.Key] = kv.Value;
             Directory.CreateDirectory(Path.GetDirectoryName(logFile));
@@ -2491,7 +2493,7 @@ namespace VIctoryLauncher
                 try
                 {
                     writer.WriteLine("# " + ExeLine());
-                    writer.WriteLine("# effective settings (" + (UseAmdEngine ? "AMD engine" : "engine " + ReadSetting("engine")) + "; [F1] = changed in the game's F1 menu, over the launcher):");
+                    writer.WriteLine("# effective settings (" + "engine " + ReadSetting("engine") + "; [F1] = changed in the game's F1 menu, over the launcher):");
                     foreach (var kv in env.Where(kv => kv.Key.StartsWith("VICTORY_")).OrderBy(kv => kv.Key, StringComparer.Ordinal))
                         writer.WriteLine("#   " + kv.Key + "=" + kv.Value + (f1.Contains(kv.Key) ? "   [F1]" : ""));
                 }
@@ -2770,7 +2772,7 @@ namespace VIctoryLauncher
         {
             Show(PageSetup);
             var chain = steps.Take(4).Where(st => { int s; try { s = st.Check(); } catch (Exception) { s = 0; } return s == 0; }).ToList();
-            var build = steps.First(st => st.Fix == (Func<bool>)(UseAmdEngine ? (Func<bool>)BuildAmdEngine : BuildBlocking));
+            var build = steps.First(st => st.Fix == (Func<bool>)BuildBlocking);
             if (!chain.Contains(build)) chain.Add(build);
             RunSteps(chain.ToArray());
         }

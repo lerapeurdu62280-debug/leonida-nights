@@ -102,8 +102,7 @@ namespace VIctoryLauncher
             return page;
         }
 
-        // The AMD engine keeps a cache of its own (Hardware.cs, AmdEnvironment).
-        string ActiveCacheDir { get { return UseAmdEngine ? Path.Combine(dataRoot, "cache-amd") : cacheDir; } }
+        string ActiveCacheDir { get { return cacheDir; } }
 
         // A stage's live progress on the Shaders page (0 shaders, 1 pipelines); `live` false hands
         // the bar back to the cache's state (RefreshShaders).
