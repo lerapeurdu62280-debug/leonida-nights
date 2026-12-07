@@ -26,7 +26,7 @@ namespace VIctoryLauncher
             saveGuard.Start();
         }
 
-        string[] GameProcessNames { get { return UseMandy ? new[] { "leonida" } : UseVamd ? new[] { VamdExeName } : new[] { "victory" }; } }
+        string[] GameProcessNames { get { return UseLarp ? new[] { "larp" } : UseMandy ? new[] { "leonida" } : UseVamd ? new[] { VamdExeName } : new[] { "victory" }; } }
 
         void StopGameCleanly()
         {

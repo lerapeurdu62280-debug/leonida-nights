@@ -1,4 +1,4 @@
-﻿// Julia's Launcher (edupode): one window to set up and play the edupode build of VIctory.
+// Julia's Launcher (edupode): one window to set up and play the edupode build of VIctory.
 // Built with the C# compiler that ships with Windows (.NET Framework 4.x):
 //   launcher\build-launcher.cmd   ->   "Julia's Launcher.exe" in the repository's root.
 // No game files are included or downloaded; the player points it at their own dump.
@@ -274,7 +274,7 @@ namespace VIctoryLauncher
             Show(PagePlay);
             Refresh2();
             // A first run (nothing built or no game yet): the Setup page, checked.
-            if (VictoryExe == null || !File.Exists(GameExe)) Show(PageSetup);
+            if (EngineExe == null || !File.Exists(GameExe)) Show(PageSetup);
             // `--page N` opens on that page (0 Play, 1 Performance, 2 Shaders, 3 Controls, 4 Setup,
             // 5 Hardware, 6 Updates, 7 Help, 8 Advanced Tweaks).
             var argv = Environment.GetCommandLineArgs();
@@ -302,19 +302,19 @@ namespace VIctoryLauncher
                 var s = SmoothMotion.Status();
                 try { BeginInvoke(new Action(() => { smoothState = s; UpdateBanner(); UpdateSmooth(); })); } catch (Exception) { }
             }) { IsBackground = true }.Start();
-            ProbeGpu();
+            if (!UseLarp) ProbeGpu();
             // Windows 10 needs the D3D12 Agility SDK beside victory.exe (Agility.cs).
-            EnsureAgility();
+            if (!UseLarp) EnsureAgility();
             StartChecks();
             // Once the window is up: the notices of new things to try (Hardware.cs).
             var later = new System.Windows.Forms.Timer { Interval = 1500 };
             // Leonida Nights : pas les Nouveautés de Julia (ce ne sont pas les nôtres). Older copies of the launcher to remove, then the notices.
-            later.Tick += (s, a) => { later.Stop(); later.Dispose(); CleanupOldLaunchers(); AskAutoReportOnce(); if (!setupBusy) ShowNotices(); UpgradeMandyOnce(); };
+            later.Tick += (s, a) => { later.Stop(); later.Dispose(); if (UseLarp) return; CleanupOldLaunchers(); AskAutoReportOnce(); if (!setupBusy) ShowNotices(); UpgradeMandyOnce(); };
             later.Start();
-            StartUpdates();
+            if (!UseLarp) StartUpdates();
             StartSaveGuard();
-            StartHardwareShare();
-            RepairEngine();
+            if (!UseLarp) StartHardwareShare();
+            if (!UseLarp) RepairEngine();
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -752,6 +752,9 @@ namespace VIctoryLauncher
             amdEngine.Click += (s, e) => pickEngine("vamd");
             mandyEngine.Click += (s, e) => pickEngine("mandy");
             page.Controls.Add(stdEngine); page.Controls.Add(amdEngine); page.Controls.Add(mandyEngine); page.Controls.Add(engineNote);
+            stdEngine.Visible = amdEngine.Visible = mandyEngine.Visible = false;
+            var larpEngine = new Pill { Text = "LARP AMD · options", Main = true, Font = Theme.Ui(10.5f), Location = new Point(X + 150, y), Size = new Size(240, 32) };
+            larpEngine.Click += (s, e) => { engineBox.SelectedIndex = 3; LarpOptions(); }; page.Controls.Add(larpEngine);
             showEnginePills();
             y += 66;
             page.Controls.Add(new Rule { Location = new Point(X, y), Width = W });
@@ -1924,7 +1927,7 @@ namespace VIctoryLauncher
             var fgText = FrameGenChip();
             foreach (var pre in new[] { "Frame gen ", "Geracao de frames " }) if (fgText.StartsWith(pre)) fgText = fgText.Substring(pre.Length);
             fact(L("Frame generation", "Geracao de frames", "Génération d'images"), fgText, Theme.Muted);
-            fact(L("Engine", "Motor", "Moteur"), UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel : L("Standard", "Padrao", "Standard"), UseVamd || UseMandy ? Theme.Cyan : Theme.Muted);
+            fact(L("Engine", "Motor", "Moteur"), UseLarp ? "LARP AMD" : UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel : L("Standard", "Padrao", "Standard"), UseVamd || UseMandy ? Theme.Cyan : Theme.Muted);
             var fg = smoothBox as OptionCard;
             if (fg != null) { fg.Text = FgTitle(); fg.Line = FrameGenLine(); fg.Enabled = FrameGenAvailable; fg.Invalidate(); }
             banner.FactLabels = labels.ToArray();
@@ -2616,27 +2619,27 @@ namespace VIctoryLauncher
             }
             if (!ClearOtherPreparations()) return;
             SaveSettings();
-            StartLosslessScaling();
+            if (!UseLarp) StartLosslessScaling();
             var state = State();
             if (state == GameState.None && !FirstLaunchWarning()) return; // TEMPORAIRE : voir FirstLaunchWarning (Mandy.cs)
             // Leonida Nights : mandy et victory-amd ont leur propre chemin, sans rien du moteur edupode
             // (partage vers edupode, pipelines et Smooth Motion de victory.exe, préréglages).
-            if (UseMandy || UseVamd)
+            if (UseLarp || UseMandy || UseVamd)
             {
                 if (state != GameState.None)
                 {
-                    Log((UseMandy ? "mandy" : VamdLabel) + T(" tourne déjà (jeu ou préparation des shaders, parfois plusieurs minutes sans fenêtre) : attends ou ferme-le d'abord.", " is already running (game, or shader preparation that can take minutes with no window): wait or close it first."));
+                    Log((UseLarp ? "LARP" : UseMandy ? "mandy" : VamdLabel) + T(" tourne déjà (jeu ou préparation des shaders, parfois plusieurs minutes sans fenêtre) : attends ou ferme-le d'abord.", " is already running (game, or shader preparation that can take minutes with no window): wait or close it first."));
                     return;
                 }
                 if (exeProblem != null) { MessageBox.Show(this, exeProblem, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                 var elog = Path.Combine(dataRoot, "logs", "session-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
                 var dir = gameBox.Text.Trim();
-                bool mandy = UseMandy;
+                bool mandy = UseMandy, larp = UseLarp;
                 BackupSavesBeforePlay(); // la copie de sécurité des sauvegardes de CE moteur
-                Log(T("Démarrage de ", "Starting ") + (mandy ? "mandy" : VamdLabel) + (mandy ? T(" : la première fois après une mise à jour, les shaders se préparent quelques minutes sans fenêtre.", ": the first time after an update, shaders are prepared for a few minutes with no window.") : ".") + " Log : " + elog);
+                Log(T("Démarrage de ", "Starting ") + (larp ? "LARP" : mandy ? "mandy" : VamdLabel) + (mandy ? T(" : la première fois après une mise à jour, les shaders se préparent quelques minutes sans fenêtre.", ": the first time after an update, shaders are prepared for a few minutes with no window.") : ".") + " Log : " + elog);
                 Busy(true);
                 new Thread(() => {
-                    try { if (mandy) PlayMandy(dir, elog); else PlayVamd(dir, elog); }
+                    try { if (larp) PlayLarp(dir, elog); else if (mandy) PlayMandy(dir, elog); else PlayVamd(dir, elog); }
                     catch (Exception ex) { Log(T("Pas démarré : ", "Not started: ") + ex.Message); }
                     finally { try { if (busyNow) Busy(false); } catch (Exception) { } Post(Refresh2); }
                 }) { IsBackground = true }.Start();

@@ -3,3 +3,11 @@ obj/
 *.exe
 *.log
 fond.png
+
+.test-output/
+*.dll
+*.pdb
+launcher.ini
+cache/
+data/
+saves/

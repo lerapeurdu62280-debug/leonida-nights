@@ -1,4 +1,4 @@
-﻿// Julia's Launcher: the Shaders page. What the shader cache holds, read again every second while the
+// Julia's Launcher: the Shaders page. What the shader cache holds, read again every second while the
 // page is open (translated shaders, pipelines made, the ones that failed, disk room, the last errors),
 // and the ways to fix it: prepare, repair, rebuild.
 using System;

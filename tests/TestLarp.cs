@@ -1,0 +1,42 @@
+﻿
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Windows.Forms;
+using System.Diagnostics;
+class TestLarp {
+ static BindingFlags flags = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+ static void Check(bool ok,string why) { if(!ok) throw new Exception(why); Console.WriteLine("PASS "+why); }
+ [STAThread] static void Main(string[] args) {
+  var assembly=Assembly.LoadFrom(args[0]); var type=assembly.GetType("VIctoryLauncher.LauncherForm");
+  var form=FormatterServices.GetUninitializedObject(type); string folder=Path.GetFullPath(args[1]); Directory.CreateDirectory(folder);
+  string cfg=Path.Combine(folder,"launcher.ini"), engine=Path.GetFullPath(args[2]);
+  File.WriteAllText(cfg,"engine=larp\nlarp_dir="+engine+"\nlarp_console=s\n");
+  foreach(var pair in new[]{new object[]{"settingsFile",cfg},new object[]{"settingsLock",new object()},new object[]{"root",folder},new object[]{"dataRoot",Path.Combine(folder,"luz")},new object[]{"gameBox",new TextBox{Text=@"G:\Jeux\leonida"}}}) type.GetField((string)pair[0],flags).SetValue(form,pair[1]);
+  Func<string,object> get=n=>type.GetProperty(n,flags).GetValue(form,null);
+  Check((string)get("EngineChoice")=="larp","LARP engine selected");
+  File.WriteAllText(cfg,"larp_dir="+engine+"\n");
+  Check((string)get("EngineChoice")=="larp","new installations default to LARP");
+  File.WriteAllText(cfg,"engine=larp\nlarp_dir="+engine+"\nlarp_console=s\n");
+  Check((string)get("EngineExe")==Path.Combine(engine,"bin","larp.exe"),"game executable points to LARP");
+  Check((string)get("EngineCacheDir")==Path.Combine(engine,"cache"),"LARP cache isolated");
+  Check((string)get("SavesDir")==Path.Combine(engine,"data","7952987A","saves"),"save backup targets LARP");
+  Check(((string[])get("GameProcessNames")).SequenceEqual(new[]{"larp"}),"stop command targets larp process");
+  var rows=(string[][])type.GetMethod("LeoRows",flags).Invoke(form,null);
+  Check(rows.Length==6 && rows.Any(x=>x[3]=="larp_options") && rows.All(x=>x[3]!="preset"),"original six-row shell uses LARP options");
+  type.GetMethod("LarpSet",flags).Invoke(form,new object[]{"frame_generation","2x"});
+  Check((string)type.GetMethod("LarpGet",flags).Invoke(form,new object[]{"upscaler"})=="fsr" && (string)type.GetMethod("LarpGet",flags).Invoke(form,new object[]{"frame_generator"})=="fsr","Radeon 2x selects compatible FSR upscaler and generator");
+  var iniType=assembly.GetType("VIctoryLauncher.LarpConfig");string ini=Path.Combine(folder,"settings.ini");File.WriteAllText(ini,";keep\n[picture]\nupscaler=default\n[menu]\nprompts=playstation\n");
+  iniType.GetMethod("Set",flags).Invoke(null,new object[]{ini,"upscaler","fsr","picture"});
+  Check((string)iniType.GetMethod("Get",flags).Invoke(null,new object[]{ini,"prompts","?","menu"})=="playstation" && File.ReadAllText(ini).Contains(";keep"),"settings preserve other sections and comments");
+  Directory.CreateDirectory(Path.Combine(folder,"engine","bin"));Directory.CreateDirectory(Path.Combine(folder,"game space"));File.WriteAllText(Path.Combine(folder,"engine","bin","larp.exe"),"fixture");File.WriteAllText(Path.Combine(folder,"game space","game_scarlett_master.exe"),"fixture");
+  object[] values={Path.Combine(folder,"engine"),Path.Combine(folder,"game space"),"s","2500","60","1","pad","playstation","1"};
+  var psi=(ProcessStartInfo)type.GetMethod("LarpStartInfo",flags).Invoke(null,values);
+  Check(psi.Arguments.Contains("--console series-s") && psi.Arguments.Contains("--stream-budget 2500") && psi.EnvironmentVariables["LARP_PROMPTS"]=="playstation" && psi.EnvironmentVariables["LARP_CONTROLS"]=="pad","launch options and PS5 mapping");
+  Check(!psi.EnvironmentVariables.ContainsKey("LARP_FRAME_GENERATION"),"frame generation not forced over F10 settings");
+  values[3]="2500 --bad";bool refused=false;try{type.GetMethod("LarpStartInfo",flags).Invoke(null,values);}catch(TargetInvocationException ex){refused=ex.InnerException is ArgumentException;}
+  Check(refused,"invalid command-line budget refused");
+ }
+}

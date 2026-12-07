@@ -3,268 +3,167 @@
 </p>
 
 <p align="center">
-  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1a0b2e?style=for-the-badge&logo=windows&logoColor=white">
-  <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-ff4fa3?style=for-the-badge">
-  <img alt="Moteurs" src="https://img.shields.io/badge/moteurs-mandy%20%C2%B7%20victory--amd%20%C2%B7%20edupode-5b2dff?style=for-the-badge">
-  <img alt="Testé sur RX 6600" src="https://img.shields.io/badge/test%C3%A9%20sur-RX%206600%208%20Go-ffb347?style=for-the-badge&logo=amd&logoColor=white">
-  <img alt="Compatible NVIDIA RTX" src="https://img.shields.io/badge/compatible-NVIDIA%20RTX%20%C2%B7%20DLSS-76b900?style=for-the-badge&logo=nvidia&logoColor=white">
+  <strong>Ton lanceur Windows pour LarpCity, dans une interface façon menu de jeu.</strong><br>
+  Choisis ton dossier de jeu, règle l’image et lance ta partie avec Entrée.
 </p>
 
 <p align="center">
-  <b>Un seul lanceur, trois moteurs, une interface pensée comme un menu de jeu.</b><br>
-  On choisit son moteur, on règle l'image, on appuie sur <kbd>Entrée</kbd>. C'est tout.
+  <a href="LICENSE">GPL-3.0</a> · Windows 10/11 · Interface française · Lanceur 1.0.23
 </p>
 
-<p align="center">
-  <img src="docs/capture.png" alt="Leonida Nights : page Jouer avec le moteur mandy" width="85%">
-</p>
+## Ce qui change
 
----
+Cette version intègre **LARP / LarpCity** dans Leonida Nights. Le lanceur conserve son interface et utilise directement le moteur installé séparément. La configuration locale a été migrée vers **LarpCity 1.2.4-amd** ; le lanceur ne télécharge pas cette version automatiquement.
 
-## Sommaire
+- **Options LARP** : console Series S/X, upscaler, netteté, génération d’images, limite de FPS, textures et budget de streaming.
+- **Radeon et 2×** : choisir 2× active aussi FSR et son générateur pour éviter une combinaison qui bloque le lancement.
+- **Manette PS5** : sélection du mode manette, des symboles PlayStation et des gâchettes DualSense. Leur fonctionnement dépend du moteur, de la connexion et de ses bibliothèques d’entrée.
+- **Sauvegardes** : les sauvegardes et copies de sécurité suivent le dossier du moteur sélectionné.
+- **Menu Argent F7** : interface Leonida Nights pour envoyer une demande au module optionnel Xbox Game Trainer d’edupode.
+- **Journaux** : accès au dossier LARP et lecture des journaux actifs sans bloquer leur écriture.
 
-- [Pourquoi Leonida Nights](#pourquoi-leonida-nights)
-- [Les trois moteurs](#les-trois-moteurs)
-- [Nos mesures](#nos-mesures)
-- [Cartes NVIDIA (RTX 3050 et autres)](#cartes-nvidia-rtx-3050-et-autres)
-- [Installation](#installation)
-- [Utilisation](#utilisation)
-- [Mettre à jour mandy](#mettre-à-jour-mandy)
-- [Dépannage](#dépannage)
-- [D'où vient ce code](#doù-vient-ce-code)
-- [Licence](#licence)
+**Pas de promesse de FPS :** les performances dépendent du moteur, de la scène, du processeur, du GPU et des réglages. Le mode 2× augmente les images affichées ; il ne double pas la vitesse de simulation du jeu.
 
----
+## Démarrer
 
-## Pourquoi Leonida Nights
+### 1. Préparer LarpCity
 
-Les moteurs qui font tourner Leonida sur PC avancent vite, mais chacun arrive avec son propre lanceur, ses scripts et ses réglages cachés dans des variables d'environnement. Leonida Nights les rassemble :
+Télécharge une version adaptée à ta carte sur les [releases officielles de LarpCity](https://github.com/larpcity/larp/releases). Les versions Windows AMD portent un suffixe `-amd` et peuvent être marquées **Test**.
 
-| | |
-|---|---|
-| 🎮 **Une interface façon menu de jeu** | Grand titre, fond personnalisable, réglages en lignes `‹ valeur ›`, tout au clavier ou à la manette. |
-| 🔀 **Trois moteurs, un bouton** | mandy, jaxe (ex victory-amd) ou edupode : on change de moteur sans toucher à un script. |
-| 🛠️ **Mise à jour de mandy intégrée** | La touche <kbd>M</kbd> récupère mandy, y ajoute nos correctifs, compile et installe, en gardant l'ancienne version de côté. |
-| 🔒 **Aucune mise à jour forcée** | Le lanceur ne se remplace jamais tout seul depuis Internet : il se recompile depuis ses sources. |
-| 🇫🇷 **En français** | Interface, messages et documentation. |
+Extrais l’archive dans un dossier dédié. Le dossier à sélectionner dans Leonida Nights est celui qui contient **`bin\larp.exe`**.
 
----
-
-## Les trois moteurs
-
-| Moteur | Auteur | Points forts | Limites connues |
-|---|---|---|---|
-| **mandy** | [ProjectLeonida/mandy](https://github.com/ProjectLeonida/mandy) | Meilleure image : textures nettes, éclairage cohérent jour comme nuit. Le plus actif. AMD **et NVIDIA** (DLSS). | Limité par le processeur sur les configurations moyennes. |
-| **jaxe** (ex victory-amd) | [eikkapine/jaxe](https://github.com/eikkapine/jaxe) | Fork de VIctory pour Radeon (**AMD uniquement**). FSR 3 et génération d'images : environ deux fois plus d'images affichées. | Sur les cartes 8 Go, la mémoire vidéo sature et les textures restent floues. Intérieurs sombres. |
-| **edupode** | [edupode/cold-project-vi](https://github.com/edupode/cold-project-vi) | Le moteur d'origine du launcher de Julia. | Moins suivi dans ce lanceur. |
-
-**Notre conseil :** mandy pour profiter de l'image, victory-amd si la fluidité passe avant tout et que votre carte a plus de 8 Go.
-
----
-
-## Nos mesures
-
-Mesurées en jeu le 1er décembre 2026 sur **Ryzen 5 3600 · Radeon RX 6600 8 Go · 32 Go de RAM**, à partir des journaux des moteurs.
-
-| Configuration | Images par seconde | Images de plus de 100 ms | Image |
-|---|---|---|---|
-| **mandy + génération d'images FSR 3 x2** (Series S, FSR 3.1) | **15** réelles · **~30** affichées | **4,0 %** | ✅ nette · **notre réglage conseillé** |
-| mandy à jour (Series S, FSR 3.1) | **13,6** en moyenne | **8,2 %** | ✅ nette |
-| victory-amd, FSR 3 + génération d'images | ~14 réelles · ~28 affichées | 6 % | ⚠️ textures floues (mémoire vidéo saturée) |
-| victory-amd, FSR 3 seul | ~14 | 15 % | ⚠️ textures floues |
-
-Sur cette machine, c'est le **processeur** qui limite (près de 50 ms pour préparer chaque image), pas la carte graphique.
-
----
-
-## Cartes NVIDIA (RTX 3050 et autres)
-
-Leonida Nights détecte la carte et adapte les choix du moteur **mandy** :
-
-| Réglage | RTX 20 et 30 (dont **RTX 3050**) | RTX 40 et 50 | Radeon |
-|---|---|---|---|
-| Upscaler | **DLSS** (par défaut), FSR 3.1, Aucun | **DLSS** (par défaut), FSR 3.1, Aucun | FSR 3.1, Aucun |
-| Génération d'images | Aucune, **FSR 3 x2** | Aucune, FSR 3 x2, **DLSS x2** | Aucune, FSR 3 x2 |
-
-La génération d'images DLSS n'existe que sur les RTX 40 et 50 : sur une RTX 3050, c'est **FSR 3** qui double les images affichées.
-
-**Réglage conseillé pour une RTX 3050 8 Go** (moteur mandy) :
-
-| Ligne | Valeur | Pourquoi |
-|---|---|---|
-| Console simulée | **Series S** | Le jeu calcule en 720p et DLSS l'agrandit en 1080p : le plus léger pour 8 Go |
-| Upscaler | **DLSS** | Plus net que FSR sur une RTX, mêmes performances |
-| Génération d'images | **FSR 3 x2** si moins de 30 images par seconde, sinon Aucune | Double la fluidité affichée ; en dessous d'environ 25 images réelles, les objets rapides peuvent baver |
-| Images d'avance | **0** | Moins de latence |
-
-**À faire une seule fois pour le DLSS :** lancez `d3d12\Get-NVIDIA-DLSS.cmd` dans le dossier de mandy (`%LOCALAPPDATA%\AmericasLauncher\sources\mandy`). Il récupère environ 70 Mo de fichiers chez NVIDIA, que personne n'a le droit de redistribuer. Sans eux, le lanceur l'indique et l'image est simplement étirée.
-
-**Pour FSR 3 x2 :** les fichiers AMD `amd_fidelityfx_loader_dx12.dll` et `amd_fidelityfx_framegeneration_dx12.dll` doivent être dans `d3d12\amd-sdk\FidelityFX\bin` : ils viennent du [SDK FidelityFX d'AMD](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) (dossier `bin`).
-
-> ℹ️ Le support NVIDIA du lanceur n'a pas encore été testé sur une vraie carte NVIDIA par nous : vos retours (issue GitHub) sont les bienvenus.
-
----
-
-## Installation
-
-**Pour un débutant : rien à installer à la main.**
-
-1. Téléchargez `Leonida-Nights-vX.Y.Z.zip` dans les [Releases](https://github.com/lerapeurdu62280-debug/leonida-nights/releases/latest) et dézippez-le, par exemple dans `C:\Games\VI`.
-2. Lancez `Leonida Nights.exe`. Choisissez le **dossier du jeu** (celui qui contient `game_scarlett_master.exe`, votre propre copie, version Xbox Series 1.0.2.1).
-3. Moteur **mandy** → appuyez sur <kbd>Entrée</kbd> (le bouton affiche **INSTALLER MANDY**). Une fenêtre explique chaque étape et installe tout :
-   - Rust et les outils de compilation C++ de Microsoft (s'ils manquent ; Windows demande une autorisation) ;
-   - mandy, depuis GitHub ;
-   - les fichiers DLSS de NVIDIA (cartes NVIDIA) ou Direct3D 12 récent (Windows 10) ;
-   - FSR 3 d'AMD (génération d'images), vérifié par empreinte SHA-256.
-4. Le lanceur enchaîne seul : compilation de mandy puis préparation des shaders (**30 min à 1 h la première fois**, sans fenêtre de jeu).
-5. <kbd>Entrée</kbd> pour jouer.
-
-> ⚠️ mandy est un projet de fans en développement, non affilié à Rockstar Games. Il faut votre propre copie du jeu. Rien n'est garanti : le jeu peut planter.
-
-**R · Rapport :** au premier lancement, le lanceur demande une fois si vous acceptez les **rapports automatiques**. Si oui, il envoie tout seul sur ce dépôt, sans votre nom d'utilisateur Windows : votre configuration une fois, et les derniers journaux quand un moteur s'arrête avec une erreur. R permet aussi de signaler un problème ou d'envoyer son matériel à tout moment. Les envois passent par notre relais (`relay/`), qui seul détient la clé GitHub et limite les abus. Rien n'est jamais envoyé aux serveurs d'edupode.
-
-**S · Arrêter le jeu :** pendant une partie, copie les sauvegardes puis ferme le jeu normalement (forcé seulement s'il ne répond plus après 20 secondes). Pendant le jeu, les sauvegardes sont aussi copiées toutes les 5 minutes si elles ont changé (les 15 dernières copies sont gardées, par moteur).
-
-**Premier lancement :** tant que les shaders du moteur ne sont pas préparés, Entrée prévient d'abord (latence, saccades, parfois 1 fps pendant plusieurs minutes) et propose *Tout préparer*.
-
-**Langue :** français ou anglais, dans le menu en bas à gauche (*langue*). Leonida Nights n'a qu'un thème : les autres thèmes de Julia montraient les options d'edupode avec tous les moteurs.
-
-**Pour compiler le lanceur vous-même :** `launcher\build-launcher.cmd` (le compilateur C# de Windows suffit).
-
-**jaxe** (le nouveau nom de victory-amd depuis le 01/12/2026) : rien à installer à la main. Choisissez-le puis Entrée (**INSTALLER JAXE**), ou **M** pour passer de victory-amd à jaxe ou le mettre à jour. Le lanceur télécharge la dernière release d'eikkapine, vérifie son SHA-256 et l'installe dans `C:\Games\VI\jaxe` en reprenant vos réglages et sauvegardes de victory-amd. Un ancien dossier `victory-amd` à côté de l'exe marche toujours.
-
----
-
-## Utilisation
-
-| Touche | Action |
-|---|---|
-| <kbd>Entrée</kbd> | **Jouer** avec le moteur et les réglages affichés |
-| <kbd>↑</kbd> <kbd>↓</kbd> | Choisir une ligne de réglage |
-| <kbd>←</kbd> <kbd>→</kbd> | Changer la valeur (`‹ valeur ›`) |
-| <kbd>P</kbd> | **Tout préparer** pour le moteur choisi (compilation, shaders, pipelines), sans lancer la partie |
-| <kbd>M</kbd> | Mettre à jour mandy (seulement avec mandy) |
-| <kbd>C</kbd> | **Caches** : la taille de chaque cache, avec une notice, puis (après un avertissement) la suppression de ceux des moteurs non choisis. Jamais celui du moteur choisi ni celui du pilote |
-| <kbd>Échap</kbd> | Retour |
-
-**Chaque moteur a son propre lanceur, sans mélange :**
-
-| | mandy | victory-amd | edupode |
-|---|---|---|---|
-| Onglets | Jouer · Performances · Matériel | Jouer · Performances · Matériel | Tous (Shaders, Commandes, Installation, Aide...) |
-| <kbd>P</kbd> Tout préparer | Script de mandy, arrêté dès que le jeu est prêt | `VIctory.ps1 -Warm` | Page Installation |
-| Sauvegardes (onglet Matériel) | Les siennes | Les siennes | Les siennes + galerie |
-| Copies de sécurité | `save-backups-mandy` | `save-backups-victory-amd` | `save-backups` |
-| Vérifications de la fiche | `leonida.exe` et le cache de mandy | `victory.exe` de victory-amd et son cache | VIctory |
-
-Pour passer une partie d'un moteur à l'autre : *Exporter ma sauvegarde* avec le premier moteur choisi, changez de moteur, puis *Importer une sauvegarde*. Les sauvegardes du moteur d'arrivée sont gardées dans une copie de sécurité avant.
-
-**Réglages proposés selon le moteur :**
-
-- **mandy** : génération d'images (FSR 3, ou DLSS sur RTX 40/50), upscaler (DLSS sur RTX, FSR 3.1 ou aucun), console simulée (Series S ou Series X), images d'avance.
-- **victory-amd** : qualité, upscaler, console simulée, génération d'images. Les réglages avancés passent par la ligne `Extra=` de `victory.ini`.
-
-**Réglage conseillé pour victory-amd sur carte 8 Go**, qui éclaircit les ombres trop noires :
-
-```ini
-Upscaler=FSR 3
-FrameGen=FSR 3 FG
-Extra=VICTORY_PRESENT_PACE=1;VICTORY_AMBIENT=constant:0.35
+```text
+Larp\
+├── bin\
+│   └── larp.exe
+├── data\       # sauvegardes et réglages, créés par le moteur
+├── cache\      # shaders et pipelines
+└── options.ini
 ```
 
----
+LarpCity est un projet distinct. Aucun moteur, fichier de jeu, sauvegarde ou cache personnel n’est inclus dans ce dépôt. Utilise tes propres fichiers de jeu.
 
-## Mettre à jour mandy
+### 2. Compiler Leonida Nights
 
-Pour tous les joueurs, depuis la 1.0.16 : l'installation de mandy, la touche <kbd>M</kbd> et, une seule fois, le premier démarrage d'un mandy compilé sans nos correctifs passent par `Mettre-a-jour-mandy.ps1` (intégré au lanceur), qui :
+Le compilateur C# du .NET Framework fourni avec Windows suffit ; aucun SDK Rust n’est nécessaire pour compiler **le lanceur**.
 
-1. récupère la dernière version de mandy ;
-2. y fusionne nos correctifs (conflits de documentation résolus automatiquement) ;
-3. compile `leonida.exe` ;
-4. l'installe, **en gardant l'ancien exe de côté** (`leonida.exe.avant-maj-AAAAMMJJ-HHMM`).
+Depuis une invite de commandes à la racine du dépôt :
 
-Nos correctifs ajoutés par-dessus mandy (au 02/12/2026) :
+```bat
+launcher\build-launcher.cmd
+```
 
-| Correctif | Ce qu'il règle |
+Le résultat est `Leonida Nights.exe` à la racine du dépôt. Pour choisir une autre destination :
+
+```bat
+launcher\build-launcher.cmd "C:\Mon dossier\Leonida Nights.exe"
+```
+
+Tu peux placer ton propre `fond.png` à côté de l’exécutable pour personnaliser le fond. Ce fichier est ignoré par Git.
+
+### 3. Choisir les dossiers
+
+1. Ouvre **Leonida Nights.exe**.
+2. Dans **Options LARP** (`P`), clique sur **Dossier LARP…** et sélectionne le dossier contenant `bin\larp.exe`.
+3. Choisis ton dossier de jeu, celui qui contient `game_scarlett_master.exe`.
+4. Ajuste les options puis enregistre.
+5. Appuie sur **Entrée** pour démarrer.
+
+Les nouvelles installations choisissent LARP par défaut. Les anciens choix de moteur explicitement enregistrés restent reconnus pour compatibilité ; cette documentation décrit le parcours LARP.
+
+## Commandes utiles
+
+| Touche | Action dans la page Jouer |
 |---|---|
-| [#2670](https://github.com/ProjectLeonida/mandy/pull/2670) segment aperture RDNA2 | « device lost » sur les Radeon RX 6000 |
-| unjitter | l'image qui tremble quand elle est étirée à l'écran |
-| #2774 dossier des pipelines | plantage au tout premier lancement |
-| FSR 3.1 | redirection FidelityFX et `LEONIDA_FSR_VERSION` |
+| **Entrée** | Lancer le jeu |
+| **P** | Ouvrir les options LARP, jeu fermé |
+| **F7** | Ouvrir le menu Argent |
+| **S** | Demander l’arrêt du jeu |
+| **R** | Ouvrir les outils de rapport |
+| **Échap** | Quitter le lanceur |
 
-Un correctif déjà repris dans mandy est sauté. Un conflit dans le code arrête tout : rien n'est installé et l'exe en place ne change pas.
+**F10 en jeu** ouvre les réglages de LarpCity. Pour revenir au lanceur sans quitter le jeu, utilise **Alt+Tab**. Les options historiques d’autres moteurs peuvent encore apparaître dans certaines pages ; elles ne sont pas appliquées au lancement LARP.
 
-Le journal de la dernière mise à jour se trouve dans `%TEMP%\maj-mandy.log`.
+## Image et génération d’images
 
-> ℹ️ Rien à régler : le script compile dans `%LOCALAPPDATA%\AmericasLauncher\sources\mandy-notre`, à côté du clone de mandy (prévoir environ 2 Go). Il lui faut Rust et git, que l'installation de mandy par Leonida Nights met en place.
+Pour une Radeon, commence avec **Upscaler : FSR**, puis choisis la qualité selon ta carte. Compare la netteté et les performances sur une même scène avant d’ajouter d’autres changements.
 
----
+Dans les options du lanceur, **Génération d’images : 2×** sélectionne automatiquement FSR et le générateur FSR sur Radeon. Si tu désactives ensuite l’upscaler, le lancement rétablit l’upscaler nécessaire au mode 2×.
+
+La génération d’images peut améliorer la fluidité visuelle, mais elle ne supprime pas les ralentissements de compilation, les limites du processeur ou les problèmes de mémoire. À faible fréquence réelle, des saccades et des artefacts peuvent rester visibles.
+
+## Manette PS5
+
+Dans **Options LARP** :
+
+| Option | Valeur pour une DualSense |
+|---|---|
+| Mode de contrôle | `pad` |
+| Boutons affichés | `playstation` |
+| Gâchettes DualSense | `1` ou `auto` |
+
+Si la manette n’est pas détectée, vérifie d’abord sa connexion dans Windows puis les journaux du moteur. La présence de SDL3 peut modifier le chemin d’entrée et les effets disponibles : suis les indications de la version de LarpCity utilisée. Leonida Nights ne fournit pas de pilote ni de remappeur de manette.
+
+## Menu Argent
+
+Le menu F7 est une **interface personnalisée**. L’application de l’argent repose sur **[Xbox Game Trainer, par edupode](https://github.com/edupode/Xbox-game-trainer)**, distribué séparément. Le menu n’est pas fonctionnel sans un module compatible chargé par LARP.
+
+1. Installe le module compatible selon sa documentation ; l’intégration locale utilise `mods\victory_cheats.dll` dans le dossier LARP.
+2. Lance le jeu **depuis Leonida Nights** et charge ta partie.
+3. Reviens au lanceur avec **Alt+Tab**, puis appuie sur **F7**.
+4. Choisis une somme et clique sur **Ajouter l’argent**.
+5. Vérifie le résultat en jeu, puis sauvegarde pour le conserver.
+
+Le montant demandé est compris entre **1 et 50 000 000**. « Demande envoyée » indique l’envoi de la commande, pas la confirmation du nouveau solde. Le module doit reconnaître la version du jeu et être prêt.
+
+**Le compteur à l’écran peut rester ancien.** Lors des essais locaux, le journal du module confirmait une augmentation de l’inventaire avant l’actualisation du HUD. Un achat ou le rechargement d’une sauvegarde peut actualiser le compteur. Vérifie avant de répéter l’ajout pour éviter de cumuler les demandes.
+
+## Mettre LarpCity à jour sans perdre sa progression
+
+1. Ferme le jeu et garde ton ancien dossier LARP.
+2. Extrais la nouvelle version dans **un autre dossier**.
+3. Utilise l’outil de migration fourni par cette version et choisis **Copy** pour conserver les données dans l’ancien dossier. Vérifie le transfert de `data\`, des réglages, des contrôles et des modules nécessaires.
+4. Dans Leonida Nights, ouvre **Options LARP → Dossier LARP…** et sélectionne le nouveau dossier.
+5. Ferme puis rouvre le lanceur avant le prochain essai.
+
+**Copier le cache ne garantit pas sa réutilisation.** Consulte la ligne **Shader Cache Impact** du `BUILD.txt` : `FULL` signifie qu’une reconstruction est attendue. LarpCity **1.2.4-amd annonce FULL par rapport à 1.2.3-amd.2**. Laisse la préparation se terminer ; aucune durée n’est garantie sur ta machine.
+
+Pour revenir en arrière, sélectionne l’ancien dossier. Si tu as progressé entre-temps dans la nouvelle version, copie d’abord ses sauvegardes de côté : l’ancien dossier contient encore la progression au moment de la migration.
 
 ## Dépannage
 
-<details>
-<summary><b>J'appuie sur Entrée et rien ne s'affiche</b></summary>
-
-Après une mise à jour, mandy prépare d'abord ses shaders, **sans fenêtre**, pendant plusieurs minutes (environ 8 min sur un Ryzen 5 3600). **N'appuyez pas une deuxième fois sur Entrée** : chaque appui lance une préparation de plus et elles se gênent. Les lancements suivants sont immédiats.
-</details>
-
-<details>
-<summary><b>Processeur à 100 % et carte graphique à 0 %</b></summary>
-
-C'est normal **pendant la préparation des shaders** (au premier lancement ou après une mise à jour) : c'est le processeur qui traduit les shaders, la carte attend. Si ça dure **pendant le jeu** lui-même, vérifiez que le jeu tourne sur la bonne carte (*Paramètres Windows → Affichage → Graphiques*), surtout sur un PC portable avec deux cartes. Un cas sur RTX 3050 est suivi chez mandy ([#2914](https://github.com/ProjectLeonida/mandy/issues/2914)).
-</details>
-
-<details>
-<summary><b>DLSS affiché « fichiers manquants »</b></summary>
-
-Lancez une fois `d3d12\Get-NVIDIA-DLSS.cmd` dans le dossier de mandy, puis relancez le jeu : la première fois, mandy recompile avec DLSS (environ une minute).
-</details>
-
-<details>
-<summary><b>victory-amd : textures floues ou en gros pixels</b></summary>
-
-C'est la mémoire vidéo saturée sur les cartes 8 Go : le moteur charge les textures en version réduite et ne les remet jamais en pleine qualité. Aucun réglage ne corrige ce problème pour l'instant. Il est suivi chez victory-amd (issue #101). Préférez mandy sur ces cartes.
-</details>
-
-<details>
-<summary><b>victory-amd : intérieurs très sombres, rambardes noires</b></summary>
-
-Il manque au moteur une partie de la lumière indirecte. `VICTORY_AMBIENT=constant:0.35` dans la ligne `Extra=` aide nettement en extérieur. En dessous de 0,35, les ombres redeviennent noires.
-</details>
-
-<details>
-<summary><b>Le jeu tourne dans une fenêtre</b></summary>
-
-Essayez <kbd>Alt</kbd>+<kbd>Entrée</kbd>.
-</details>
-
----
-
-## D'où vient ce code
-
-Leonida Nights est une **version modifiée** du launcher de Julia, créé par **edupode** :
-[edupode/cold-project-vi](https://github.com/edupode/cold-project-vi), dossier `launcher/`, version 0.3.56
-(commit `8439c60c0332bcebfee0044a41fa5837e6e6c01f`). Un grand merci à lui : tout le socle vient de son travail.
-
-**Nos modifications :**
-
-| Fichier | Changement |
+| Symptôme | À vérifier |
 |---|---|
-| `Leonida.cs`, `LeonidaShell.cs`, `Widgets.cs` | Thème « Leonida » : fenêtre façon menu de jeu, logo, textes nets |
-| `Mandy.cs` | Moteur mandy |
-| `VictoryAmd.cs` | Moteur jaxe / victory-amd, et son installation depuis GitHub |
-| `Hardware.cs`, `Setup.cs`, `VIctoryLauncher.cs` | Choix du moteur, retrait de Belobug (dépôt disparu) |
-| `Updater.cs` | Mises à jour automatiques coupées |
-| `Mettre-a-jour-mandy.ps1` | Mise à jour de mandy avec nos correctifs |
+| Entrée ne lance rien | Jeu déjà ouvert ou préparation en cours, dossier LARP, dossier du jeu et messages d’activité du lanceur. |
+| 2× empêche le démarrage | Utiliser cette version du lanceur ; vérifier FSR et le générateur FSR sur Radeon. |
+| Premier lancement très long | Regarder la progression des pipelines et le `BUILD.txt` ; une mise à jour peut imposer une reconstruction. |
+| Argent inchangé à l’écran | Module chargé, partie chargée, journal du trainer et actualisation du compteur. Ne pas répéter à l’aveugle. |
+| Fermeture avec « device removed » | Conserver le journal et le code exact ; le code seul ne prouve pas une cause unique. |
+| Manette non reconnue | Connexion Windows, réglages `pad` et chemin d’entrée utilisé par cette version du moteur. |
 
-**Merci aussi** aux équipes de [mandy](https://github.com/ProjectLeonida/mandy) et de [jaxe, ex victory-amd](https://github.com/eikkapine/jaxe), dont les moteurs font tout le travail.
+Les journaux LARP sont accessibles dans **Options LARP → Journaux LARP**, sous `logs\` dans le dossier sélectionné. Les réglages du lanceur sont conservés dans `%LOCALAPPDATA%\VIctory\launcher.ini` pour compatibilité avec sa base d’origine.
 
----
+## Sources et validation
 
-## Licence
+- [`launcher/Larp.cs`](launcher/Larp.cs) : options, construction de la commande de lancement et menu Argent.
+- [`launcher/LeonidaShell.cs`](launcher/LeonidaShell.cs) : interface et raccourcis.
+- [`launcher/Saves.cs`](launcher/Saves.cs) : sauvegardes et copies de sécurité.
+- [`tests/`](tests/) : contrôles d’intégration et du protocole du menu Argent.
 
-Distribué sous **GPL-3.0**, comme le projet d'origine. Voir [`LICENSE`](LICENSE).
+Pour lancer les contrôles depuis PowerShell :
 
-Leonida Nights est un projet de fans, **ni affilié à Rockstar Games ni approuvé par eux**. Aucun fichier du jeu n'est inclus.
+```powershell
+.\tests\run-tests.ps1
+```
+
+Les contrôles utilisent des fichiers de test et la réflexion .NET, sans lancer le jeu. **Donne toujours un dossier moteur de test isolé à `TestLarp`** : il y écrit des réglages. Les tests de cohérence ne prouvent pas les performances ni la compatibilité en jeu de chaque version du moteur.
+
+## Crédits et licence
+
+Leonida Nights est une **version modifiée du lanceur d’edupode**, issue de [cold-project-vi](https://github.com/edupode/cold-project-vi), historiquement appelé lanceur de Julia. La base initiale documentée est la version 0.3.56, commit `8439c60c0332bcebfee0044a41fa5837e6e6c01f`.
+
+Merci aux auteurs de **LARP / LarpCity**, à **CNF** pour la base d’origine du moteur, à **edupode** pour le lanceur et Xbox Game Trainer, ainsi qu’aux projets Mandy et jaxe utilisés dans les versions précédentes. Le code historique de ces intégrations reste présent ; il n’est plus le parcours principal présenté ici.
+
+Distribué sous **GPL-3.0**. Voir [`LICENSE`](LICENSE). Leonida Nights est un projet de fans, ni affilié à Rockstar Games ni approuvé par eux.
 
 <p align="center"><sub>EI S.O.S INFO LUDO</sub></p>

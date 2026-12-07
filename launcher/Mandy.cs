@@ -24,6 +24,7 @@ namespace VIctoryLauncher
         {
             get
             {
+                if (UseLarp) return File.Exists(LarpExe) ? LarpExe : null;
                 if (UseMandy) { var s = Path.Combine(MandyDir, "scripts", "play-d3d12.ps1"); return File.Exists(s) ? s : null; }
                 if (UseVamd) { var v = Path.Combine(VamdDir, VamdExeName + ".exe"); return File.Exists(v) ? v : null; }
                 return VictoryExe;
@@ -33,6 +34,7 @@ namespace VIctoryLauncher
         {
             get
             {
+                if (UseLarp) return Path.Combine(LarpDir, "cache");
                 if (UseVamd) return Path.Combine(VamdDir, "cache");
                 if (!UseMandy) return ActiveCacheDir;
                 // Le cache de mandy : le plus récent des dossiers cache-N de %LOCALAPPDATA%\Leonida\d3d12.
@@ -157,6 +159,7 @@ namespace VIctoryLauncher
         // NON choisis et des anciens caches de mandy. Jamais celui du moteur choisi, jamais celui du pilote.
         void CleanCaches()
         {
+            if (UseLarp) { Directory.CreateDirectory(Path.Combine(LarpDir, "cache")); Process.Start(new ProcessStartInfo(Path.Combine(LarpDir, "cache")) { UseShellExecute = true }); return; }
             if (busyNow || State() != GameState.None) { Log(T("Ferme d'abord le jeu (ou attends la fin de la préparation).", "Close the game first (or wait for the preparation to end).")); return; }
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var mandyRoot = Path.Combine(local, @"Leonida\d3d12");
@@ -215,6 +218,7 @@ namespace VIctoryLauncher
         // arrêté dès que la fenêtre du jeu s'ouvre. victory-amd : son propre mode -Warm.
         void PrepareEngine()
         {
+            if (UseLarp) { Log(T("LARP prépare ses shaders au lancement ; aucune préparation séparée n’est lancée.", "LARP prepares shaders at launch; no separate warm-up is started.")); return; }
             if (!UseMandy && !UseVamd) { Show(PageSetup); return; }
             if (busyNow || State() != GameState.None) { Log(T("Le moteur travaille déjà (jeu ou préparation) : attends la fin.", "The engine is already working (game or preparation): wait for it to finish.")); return; }
             var dir = gameBox.Text.Trim();
@@ -351,6 +355,7 @@ namespace VIctoryLauncher
         // une fois prêts, une seule fois par moteur.
         bool FirstLaunchWarning()
         {
+            if (UseLarp) return true;
             var key = "first_warned_" + EngineChoice;
             bool prepared = ShadersReady();
             if (prepared && ReadSetting(key) == "1") return true;

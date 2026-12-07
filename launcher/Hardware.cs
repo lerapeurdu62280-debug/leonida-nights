@@ -34,9 +34,9 @@ namespace VIctoryLauncher
         // stable), or amd (Belobug's AMD engine, the alternative for Radeon cards, chosen by the player).
         // The AMD engine is for Radeon cards only: picked on an NVIDIA card it crashed at start (an RTX 4080 SUPER, 27/11/2026).
         // Notre lanceur : edupode, victory-amd (vamd) ou mandy. Belobug (amd) est retiré : son dépôt a disparu de GitHub.
-        string EngineChoice { get { var e = ReadSetting("engine"); return e == "mandy" || e == "vamd" ? e : "edupode"; } }
+        string EngineChoice { get { var e = ReadSetting("engine"); return e == "edupode" || e == "mandy" || e == "vamd" ? e : "larp"; } }
 
-        string EngineName { get { return UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel + " · eikkapine" : "edupode"; } }
+        string EngineName { get { return UseLarp ? "LARP AMD" : UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel + " · eikkapine" : "edupode"; } }
 
         // The graphics cards Windows lists (names only).
         void DetectCards()
@@ -997,10 +997,11 @@ namespace VIctoryLauncher
                 "edupode",
                 VamdLabel + " · eikkapine (Radeon RDNA2/3/4)",
                 "mandy · notre version (ProjectLeonida/mandy, nos correctifs)",
+                "LarpCity · AMD",
             });
-            engineBox.SelectedIndex = UseMandy ? 2 : UseVamd ? 1 : 0;
+            engineBox.SelectedIndex = UseLarp ? 3 : UseMandy ? 2 : UseVamd ? 1 : 0;
             engineBox.SelectedIndexChanged += (s, e) => {
-                WriteSetting("engine", engineBox.SelectedIndex == 2 ? "mandy" : engineBox.SelectedIndex == 1 ? "vamd" : "edupode");
+                WriteSetting("engine", engineBox.SelectedIndex == 3 ? "larp" : engineBox.SelectedIndex == 2 ? "mandy" : engineBox.SelectedIndex == 1 ? "vamd" : "edupode");
                 Log(L("Engine: ", "Motor: ") + EngineName);
                 UpdateBanner(); Refresh2();
             };
@@ -1017,6 +1018,9 @@ namespace VIctoryLauncher
             showEnginePills += hwPills;
             hwPills();
             page.Controls.Add(hwStd); page.Controls.Add(hwAmd); page.Controls.Add(hwMandy);
+            hwStd.Visible = hwAmd.Visible = hwMandy.Visible = false;
+            var hwLarp = new Pill { Text = "LARP AMD · moteur installé", Main = true, Location = new Point(X, y), Size = new Size(300, 36) };
+            hwLarp.Click += (s, e) => { engineBox.SelectedIndex = 3; LarpOptions(); }; page.Controls.Add(hwLarp);
             y += 46;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 52), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
                 Text = T("edupode : le moteur standard d'edupode. jaxe (ex victory-amd) : le fork d'eikkapine réglé pour les Radeon RDNA2/3/4, avec FSR 3/4 et la génération d'images FSR 3 (github.com/eikkapine/jaxe, GPL-3.0 ; tout le mérite est à eikkapine). mandy : ProjectLeonida/mandy, AMD et NVIDIA (DLSS).", "edupode: edupode's standard engine. jaxe (formerly victory-amd): eikkapine's fork tuned for Radeon RDNA2/3/4, with FSR 3/4 and FSR 3 frame generation (github.com/eikkapine/jaxe, GPL-3.0; all credit to eikkapine). mandy: ProjectLeonida/mandy, AMD and NVIDIA (DLSS).") });

@@ -199,7 +199,7 @@ namespace VIctoryLauncher
                 if (OwnVictoryExe != null) File.WriteAllText(Path.Combine(dir, "victory-gpu.txt"), Scrub(RunCapture(OwnVictoryExe, "gpu")));
             }
             // Leonida Nights : les 3 derniers journaux du moteur choisi (mandy : -Log de play-d3d12.ps1 ; jaxe/victory-amd : son dossier logs).
-            var engineLogs = UseMandy ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\logs") : UseVamd ? Path.Combine(VamdDir, "logs") : null;
+            var engineLogs = UseLarp ? LarpLogs : UseMandy ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\logs") : UseVamd ? Path.Combine(VamdDir, "logs") : null;
             if (engineLogs != null && Directory.Exists(engineLogs))
                 foreach (var p in Directory.GetFiles(engineLogs).OrderByDescending(File.GetLastWriteTime).Take(3))
                     CopyScrubbed(p, Path.Combine(dir, "moteur-" + Path.GetFileName(p)));

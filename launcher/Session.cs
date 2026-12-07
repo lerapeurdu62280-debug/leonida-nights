@@ -33,14 +33,14 @@ namespace VIctoryLauncher
             var state = GameState.None;
             // Leonida Nights : avec mandy, tout leonida.exe compte (le jeu, ou sa préparation des shaders sans fenêtre),
             // sinon un deuxième Entrée relance une préparation en double (01/12/2026 : trois à la fois).
-            if (UseMandy)
+            if (UseMandy || UseLarp)
             {
-                foreach (var p in Process.GetProcessesByName("leonida")) { state = GameState.Running; p.Dispose(); }
+                foreach (var p in Process.GetProcessesByName(UseLarp ? "larp" : "leonida")) { state = GameState.Running; p.Dispose(); }
                 return state;
             }
             // (gameProc is set to null by another thread when the game ends: read once.)
             var gp = gameProc;
-            foreach (var p in Process.GetProcessesByName(UseVamd ? VamdExeName : "victory"))
+            foreach (var p in Process.GetProcessesByName(UseLarp ? "larp" : UseVamd ? VamdExeName : "victory"))
             {
                 try
                 {
@@ -116,6 +116,7 @@ namespace VIctoryLauncher
         // (an AMD player's game ended at start that way, 27/11/2026). Asks to stop the other one; false to wait.
         bool ClearOtherPreparations()
         {
+            if (UseLarp) return true;
             var others = OtherPreparations();
             if (others.Count == 0) return true;
             var text = L("Shaders are still being prepared by another launcher window (or one that was closed). Two at once run slowly and can damage the cache.\r\n\r\nStop it and go on? Nothing is lost: what is already translated stays in the cache.",
@@ -213,7 +214,7 @@ namespace VIctoryLauncher
         {
             var ids = new List<int>();
             var gp = gameProc; var aw = afterWarm;
-            foreach (var p in Process.GetProcessesByName(UseVamd ? VamdExeName : "victory"))
+            foreach (var p in Process.GetProcessesByName(UseLarp ? "larp" : UseVamd ? VamdExeName : "victory"))
             {
                 try
                 {

@@ -1,4 +1,4 @@
-﻿// Julia's Launcher: updates from GitHub, the launcher's only way in. Every 5 minutes (and when it opens)
+// Julia's Launcher: updates from GitHub, the launcher's only way in. Every 5 minutes (and when it opens)
 // it reads manifest.json of the newest signed release of felicienradio/cold-project-vi and of
 // edupode/cold-project-vi, with its signature (manifest.sig, RSA-SHA256 by a release key: the public
 // halves are in ReleaseKey.cs), and takes the higher version. A file is installed only when the signature
@@ -23,7 +23,7 @@ namespace VIctoryLauncher
     {
         // This launcher's version; a release with a higher one is an update.
         // felicienradio's 0.3.1 with edupode's fixes: above 0.3.1, on edupode's release channel and key.
-        public const string Version = "1.0.22";
+        public const string Version = "1.0.23";
         // Where releases come from: felicienradio's repository (every launcher from 0.3.3 on) and edupode's
         // (from 0.3.28: felicienradio's releases stopped at HTTP 403 from 0.3.26 on, and 0.3.28 was published
         // from edupode's). The higher signed version of the two is the update.

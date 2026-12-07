@@ -1,4 +1,4 @@
-﻿// Julia's Launcher: "What's new", shown once after each install or update (launcher.ini's seen_version),
+// Julia's Launcher: "What's new", shown once after each install or update (launcher.ini's seen_version),
 // and any time from Help. What changed, what got better, what was removed, in the player's language.
 // The release notes on GitHub (docs/RELEASE-NOTES.md) say the same; keep the two together.
 using System;

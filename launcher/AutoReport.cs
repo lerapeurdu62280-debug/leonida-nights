@@ -62,7 +62,7 @@ namespace VIctoryLauncher
                         try { logs.Add(LogPart("launcher-errors", File.Exists(Program.ErrorFile) ? File.ReadAllText(Program.ErrorFile) : "")); } catch (Exception) { }
                         // Les journaux de JEU : ceux du moteur (mandy : Leonida\logs\play-*.log ; jaxe/victory-amd : logs\run-*.log
                         // et frames-*.csv, le temps de chaque image), puis la sortie du script de lancement (luz\logs\session-*.log).
-                        var dir = UseMandy ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\logs") : UseVamd ? Path.Combine(VamdDir, "logs") : Path.Combine(dataRoot, "logs");
+                        var dir = UseLarp ? LarpLogs : UseMandy ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\logs") : UseVamd ? Path.Combine(VamdDir, "logs") : Path.Combine(dataRoot, "logs");
                         var files = new List<string>();
                         if (Directory.Exists(dir)) files.AddRange(Directory.GetFiles(dir).OrderByDescending(File.GetLastWriteTime).Take(3));
                         var sessions = Path.Combine(dataRoot, "logs");

@@ -267,7 +267,8 @@ namespace VIctoryLauncher
                 else if (playButton.Enabled) Play();
                 else Log(T("Jouer pas disponible : ", "Play not available: ") + (playButton.Text ?? "").Replace("→", "").Trim());
             }
-            else if (k == Keys.P) PrepareEngine();
+            else if (k == Keys.F7 && UseLarp) MoneyMenu();
+            else if (k == Keys.P) { if (UseLarp) LarpOptions(); else PrepareEngine(); }
             else if (k == Keys.M && UseMandy) LeoUpdateMandy();
             else if (k == Keys.M && UseVamd) InstallJaxe();
             else if (k == Keys.C) CleanCaches();
@@ -302,7 +303,7 @@ namespace VIctoryLauncher
                 int x = 150 + LeonidaArt.TxtW(g, "LEONIDA ", f);
                 LeonidaArt.Txt(g, "NIGHTS", f, LeonidaArt.Rose, x, 28);
             }
-            using (var f = LeonidaArt.Ui(9.75f, true)) LeonidaArt.Txt(g, T("NOTRE LANCEUR  ·  MOTEUR ", "OUR LAUNCHER  ·  ENGINE ") + (UseMandy ? "MANDY" : UseVamd ? VamdLabel.ToUpperInvariant() : "EDUPODE"), f, Color.FromArgb(230, 230, 236), 152, 92);
+            using (var f = LeonidaArt.Ui(9.75f, true)) LeonidaArt.Txt(g, T("NOTRE LANCEUR  ·  MOTEUR ", "OUR LAUNCHER  ·  ENGINE ") + (UseLarp ? "LARP AMD" : UseMandy ? "MANDY" : UseVamd ? VamdLabel.ToUpperInvariant() : "EDUPODE"), f, Color.FromArgb(230, 230, 236), 152, 92);
             // L'affichage tête haute, à droite, comme l'argent et l'heure en jeu.
             using (var big = LeonidaArt.Ui(21f, true)) LeonidaArt.Txt(g, DateTime.Now.ToString("HH:mm"), big, Color.White, w - 340, 24, 300, true);
             using (var f = LeonidaArt.Ui(13f, true))
@@ -323,7 +324,7 @@ namespace VIctoryLauncher
             // La barre d'onglets du menu pause.
             // Seulement les onglets du moteur choisi : SHADERS, COMMANDES, INSTALLATION et AIDE sont ceux d'edupode.
             string[] all = { T("JOUER", "PLAY"), T("PERFORMANCES", "PERFORMANCE"), "SHADERS", T("COMMANDES", "CONTROLS"), T("INSTALLATION", "SETUP"), T("MATÉRIEL", "HARDWARE"), T("AIDE", "HELP") };
-            leoTabShown = UseMandy || UseVamd ? new[] { 0, 1, 5 } : new[] { 0, 1, 2, 3, 4, 5, 6 };
+            leoTabShown = UseLarp || UseMandy || UseVamd ? new[] { 0, 1, 5 } : new[] { 0, 1, 2, 3, 4, 5, 6 };
             string[] names = leoTabShown.Select(t => all[t]).ToArray();
             int gap = 4, tw = (w - 80 - gap * (names.Length - 1)) / names.Length;
             leoTabs = new Rectangle[names.Length];
@@ -347,10 +348,15 @@ namespace VIctoryLauncher
         // Les lignes de la liste : nom, valeur, et si la ligne vaut pour le moteur choisi.
         string[][] LeoRows()
         {
-            string engine = UseMandy ? T("mandy · notre version", "mandy · our build") + (EngineExe == null ? T(" · à installer", " · to install") : "")
+            string engine = UseLarp ? "LARP AMD · 1.2.0" : UseMandy ? T("mandy · notre version", "mandy · our build") + (EngineExe == null ? T(" · à installer", " · to install") : "")
                 : UseVamd ? VamdLabel + " · eikkapine" : "Standard · edupode";
             var folder = new[] { T("Dossier du jeu", "Game folder"), gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : T("à choisir", "choose it"), "1", "folder" };
             var eng = new[] { T("Moteur", "Engine"), engine, "1", "engine" };
+            if (UseLarp) return new[] { eng,
+                new[] { "Console", LarpGet("console") == "s" ? "Series S" : "Series X", "1", "larp_console" },
+                new[] { "Upscaler", LarpGet("upscaler") == "default" ? T("Jeu", "Game") : LarpGet("upscaler"), "1", "larp_upscaler" },
+                new[] { T("Génération d'images", "Frame generation"), LarpGet("frame_generation"), "1", "larp_fg" },
+                new[] { "Options LARP", T("Image · mémoire · manette", "Picture · memory · controller"), "1", "larp_options" }, folder };
             if (UseVamd)
                 return new[] {
                     eng,
@@ -376,7 +382,8 @@ namespace VIctoryLauncher
         // Les raccourcis du bas, selon le moteur : M (mise à jour) n'existe que pour mandy.
         string[][] LeoHintList()
         {
-            var list = new List<string[]> { new[] { T("ENTRÉE", "ENTER"), T("JOUER", "PLAY") }, new[] { "P", T("TOUT PRÉPARER", "PREPARE ALL") } };
+            var list = new List<string[]> { new[] { T("ENTRÉE", "ENTER"), T("JOUER", "PLAY") }, new[] { "P", UseLarp ? T("OPTIONS LARP", "LARP OPTIONS") : T("TOUT PRÉPARER", "PREPARE ALL") } };
+            if (UseLarp) list.Add(new[] { "F7", "ARGENT" });
             if (UseMandy) list.Add(new[] { "M", T("METTRE À JOUR MANDY", "UPDATE MANDY") });
             if (UseVamd) list.Add(new[] { "M", File.Exists(Path.Combine(root, "jaxe", "jaxe.exe")) ? T("METTRE À JOUR JAXE", "UPDATE JAXE") : T("PASSER À JAXE", "GET JAXE") });
             if (State() != GameState.None) list.Add(new[] { "S", T("ARRÊTER LE JEU", "STOP THE GAME") });
@@ -394,14 +401,18 @@ namespace VIctoryLauncher
             switch (rows[row][3])
             {
                 case "engine":
-                    string[] order = { "edupode", "vamd", "mandy" };
-                    int i = (Array.IndexOf(order, EngineChoice) + dir + 3) % 3;
-                    if (engineBox != null) engineBox.SelectedIndex = i;
+                    string[] order = { "larp" };
+                    int i = (Math.Max(0, Array.IndexOf(order, EngineChoice)) + dir + order.Length) % order.Length;
+                    if (engineBox != null) engineBox.SelectedIndex = 3;
                     else { WriteSetting("engine", order[i]); UpdateBanner(); Refresh2(); }
                     leoRowSel = 0;
                     // Les vérifications du nouveau moteur tout de suite (sinon jusqu'à 8 s avec celles de l'ancien).
                     new System.Threading.Thread(() => { try { RunChecks(); BeginInvoke(new Action(Refresh2)); } catch (Exception) { } }) { IsBackground = true }.Start();
                     break;
+                case "larp_console": LarpCycle("console", dir); break;
+                case "larp_upscaler": LarpCycle("upscaler", dir); break;
+                case "larp_fg": LarpCycle("frame_generation", dir); break;
+                case "larp_options": LarpOptions(); break;
                 case "preset": SelectMode((modeIndex + dir + modes.Length) % modes.Length); break;
                 case "quality": VamdCycle("Quality", dir); break;
                 case "framegen": if (UseVamd) VamdCycle("FrameGen", dir); else WriteSetting("mandy_fg", NextOf(MandyFgs, MandyFg, dir)); break;
@@ -425,8 +436,9 @@ namespace VIctoryLauncher
             if (leoPlayRect.Contains(p)) { LeoKey(Keys.Enter); return; }
             int k = Array.FindIndex(leoHints, r => r.Contains(p));
             var hint = k >= 0 && k < LeoHintList().Length ? LeoHintList()[k][0] : null;
+            if (hint == "F7") { MoneyMenu(); return; }
             if (hint == T("ENTRÉE", "ENTER")) LeoKey(Keys.Enter);
-            else if (hint == "P") PrepareEngine();
+            else if (hint == "P") { if (UseLarp) LarpOptions(); else PrepareEngine(); }
             else if (hint == "M") { if (UseVamd) InstallJaxe(); else LeoUpdateMandy(); }
             else if (hint == "C") CleanCaches();
             else if (hint == "S") StopGameCleanly();
@@ -517,7 +529,7 @@ namespace VIctoryLauncher
                 int ok = banner != null ? banner.States.Count(s => s == 1) : 0, all = banner != null ? banner.States.Length : 0;
                 LeonidaArt.Txt(g, string.Format(T("●  {0} SUR {1}  ·  {2}", "●  {0} OF {1}  ·  {2}"), ok, all, ok == all ? T("TOUT EST VÉRIFIÉ", "ALL CHECKED") : UseMandy || UseVamd ? T("À VÉRIFIER", "TO CHECK") : T("À CORRIGER DANS INSTALLATION", "FIX IT IN SETUP")), small, ok == all ? LeonidaArt.Vert : Color.FromArgb(255, 198, 92), fx + 24, y);
                 y += 30;
-                string about = UseMandy
+                string about = UseLarp ? T("LARP AMD 1.2.0 · sauvegardes conservées · P : options · F10 en jeu : réglages graphiques.", "LARP AMD 1.2.0 · saves preserved · P: options · F10 in game: picture settings.") : UseMandy
                     ? (EngineExe == null
                         ? T("mandy n'est pas encore installé. Appuie sur Entrée : Leonida Nights installe tout (Rust, outils Microsoft, mandy, DLSS ou FSR 3), compile et prépare les shaders. De 30 min à 1 h la 1re fois.",
                             "mandy is not installed yet. Press Enter: Leonida Nights installs everything (Rust, Microsoft build tools, mandy, DLSS or FSR 3), builds it and prepares the shaders. 30 min to 1 h the first time.")

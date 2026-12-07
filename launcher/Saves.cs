@@ -1,4 +1,4 @@
-﻿// Game saves to share: the title's save folder (data\7952987A\saves, a few hundred KB) exported to a zip on the
+// Game saves to share: the title's save folder (data\7952987A\saves, a few hundred KB) exported to a zip on the
 // Desktop, or a friend's zip imported over it. The emulated console user is the same on every PC, so a save
 // made on one plays on another. Before an import the current saves are kept in a zip of their own
 // (%LOCALAPPDATA%\VIctory\save-backups), and nothing is touched while the game runs.
@@ -22,12 +22,13 @@ namespace VIctoryLauncher
         {
             get
             {
+                if (UseLarp) return Path.Combine(LarpDir, "data", TitleId, "saves");
                 if (UseMandy) return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\d3d12\data", TitleId, "saves");
                 if (UseVamd) return Path.Combine(VamdDir, "data", TitleId, "saves");
                 return Path.Combine(dataDir, TitleId, "saves");
             }
         }
-        string SaveBackups { get { return Path.Combine(Path.GetDirectoryName(dataRoot), "save-backups" + (UseMandy ? "-mandy" : UseVamd ? "-victory-amd" : "")); } }
+        string SaveBackups { get { return Path.Combine(Path.GetDirectoryName(dataRoot), "save-backups" + (UseLarp ? "-larp" : UseMandy ? "-mandy" : UseVamd ? "-victory-amd" : "")); } }
 
         // The section on the Hardware & ID page; returns the y below it.
         int SavesSection(Control page, int X, int y, int W)
@@ -77,7 +78,7 @@ namespace VIctoryLauncher
             restore.Click += (s, e) => RestoreBackup();
             cy = Kit.Row(card, 20, cy, W - 40, export, import, open, gallery, restore);
             // La galerie est celle d'edupode, pour son moteur : cachée avec mandy et victory-amd.
-            Action galleryShown = () => { gallery.Visible = !UseMandy && !UseVamd; };
+            Action galleryShown = () => { gallery.Visible = !UseLarp && !UseMandy && !UseVamd; };
             galleryShown();
             card.VisibleChanged += (s, e) => { if (card.Visible) galleryShown(); };
             card.Height = cy + 18;
