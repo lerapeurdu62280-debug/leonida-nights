@@ -43,9 +43,11 @@ Larp\
 
 LarpCity est un projet distinct. Aucun moteur, fichier de jeu, sauvegarde ou cache personnel n’est inclus dans ce dépôt. Utilise tes propres fichiers de jeu.
 
-### 2. Compiler Leonida Nights
+### 2. Installer ou compiler Leonida Nights
 
-Le compilateur C# du .NET Framework fourni avec Windows suffit ; aucun SDK Rust n’est nécessaire pour compiler **le lanceur**.
+La [release 1.0.23](https://github.com/lerapeurdu62280-debug/leonida-nights/releases/tag/v1.0.23) fournit **Leonida-Nights.exe**, prêt à lancer, et une archive portable. Place l’exécutable dans ton dossier habituel ; conserve ton éventuel `fond.png`. Le moteur LarpCity reste à installer séparément.
+
+Pour compiler les sources toi-même, le compilateur C# du .NET Framework fourni avec Windows suffit ; aucun SDK Rust n’est nécessaire pour compiler **le lanceur**.
 
 Depuis une invite de commandes à la racine du dépôt :
 
