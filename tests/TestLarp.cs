@@ -51,6 +51,10 @@ class TestLarp {
   var hk=assembly.GetType("VIctoryLauncher.OverlayHud").GetMethod("FreeKeys",flags);
   Check(((string[])hk.Invoke(null,new object[]{"jump=Space; map=F9"}))[0]=="F4","overlay takes F4 when the game does not use it");
   Check(((string[])hk.Invoke(null,new object[]{"photo = F4"}))[0]=="F6","overlay skips F4 when the game binds it");
+  string dini=Path.Combine(folder,"draws.ini");File.WriteAllText(dini,";keep"+Environment.NewLine+"[untested]"+Environment.NewLine+"grass_lod = 2"+Environment.NewLine+"tree_quality = default"+Environment.NewLine);
+  var ld=type.GetMethod("LarpApplyLowDraws",flags);int changed=(int)ld.Invoke(null,new object[]{dini});string dtext=File.ReadAllText(dini);
+  Check(changed==5 && dtext.Contains("grass_lod = 2") && dtext.Contains("directional_shadow_quality = low") && dtext.Contains("tree_quality = low") && dtext.Contains(";keep"),"low-draw settings written, player's own value kept");
+  Check((int)ld.Invoke(null,new object[]{dini})==0,"low-draw settings applied only once");
   sp=new object[]{"a.txt","o",null,null,true,null};
   Check(sa.Invoke(null,sp)==null,"unknown shader extension refused");
  }

@@ -108,6 +108,29 @@ namespace VIctoryLauncher
             LarpConfig.Set(launch ? Path.Combine(LarpDir, "options.ini") : LarpSettings,
                 key, value, launch ? null : LarpMenuKey(key) ? "menu" : "picture");
         }
+        // RTX 3050 (rapports #25 #26 #27) : 14-18 FPS en extérieur avec 8 000 à 10 000 appels de dessin par image, la carte à 99 %,
+        // le fil de rendu du jeu à 90-99 % d'un cœur, et les FPS qui suivent le nombre d'appels, pas la définition. Les ombres
+        // redessinent la scène, l'herbe, les arbres et les petits objets ajoutent des milliers d'appels : on les allège (valeurs
+        // listées par le moteur dans settings.ini, section untested). Seules les clés restées à « default » sont touchées.
+        static readonly string[][] LarpLowDraws = {
+            new[] { "directional_shadow_quality", "low" }, new[] { "local_shadow_quality", "low" }, new[] { "small_cull_threshold", "2" },
+            new[] { "grass_lod", "0.5" }, new[] { "tree_quality", "low" }, new[] { "vehicle_hd_count", "2" } };
+        internal static int LarpApplyLowDraws(string ini)
+        {
+            int n = 0;
+            foreach (var kv in LarpLowDraws)
+                if (LarpConfig.Get(ini, kv[0], "default", "untested") == "default") { LarpConfig.Set(ini, kv[0], kv[1], "untested"); n++; }
+            return n;
+        }
+        // Une seule fois par PC, pour les cartes NVIDIA de 8 Go ou moins ; le joueur reprend la main dans le menu F10 du jeu.
+        void LarpLowDrawsOnce()
+        {
+            if (!UseLarp || ReadSetting("larp_draws_v1") != null || vramGb <= 0 || !hasNvidia || hasRadeon || vramGb > 8.5 || LarpGameUp() || !File.Exists(LarpSettings)) return;
+            WriteSetting("larp_draws_v1", "1");
+            int n = LarpApplyLowDraws(LarpSettings);
+            Log(T("Cartes de 8 Go : ombres, herbe, arbres et petits objets allégés (", "8 GB cards: lighter shadows, grass, trees and small objects (") + n + T(" réglages) pour réduire les appels de dessin. Modifiable dans le menu F10 du jeu.", " settings) to cut draw calls. Changeable in the game's F10 menu."));
+        }
+
         // Configurateur de démarrage : les meilleurs réglages LARP pour la machine détectée (carte, mémoire vidéo, RAM).
         // Pas de mesure : des paliers par mémoire vidéo, tirés des essais (RX 6600 8 Go : le mur est la carte et sa mémoire).
         // Retourne les réglages { clé, valeur } dans l'ordre où il faut les écrire, et le résumé de la machine.
@@ -129,6 +152,7 @@ namespace VIctoryLauncher
                 new[] { "frame_generator", dlss && rtx40 ? "dlss" : "fsr" }, new[] { "frame_generation", integratedOnly ? "off" : "2x" },
                 new[] { "texture_detail", tex }, new[] { "stream_budget", stream }, new[] { "frame_rate", "60" }, new[] { "dred", "0" } };
             LarpApplyProfile(plan);
+            if (hasNvidia && !hasRadeon && v <= 8.5 && File.Exists(LarpSettings)) LarpApplyLowDraws(LarpSettings);
             summary = string.Format("{0} · {1:0} {2} · RAM {3:0} {2}", gpuName, v, T("Go", "GB"), ram);
             return plan;
         }
