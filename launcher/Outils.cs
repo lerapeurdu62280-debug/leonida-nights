@@ -142,7 +142,7 @@ namespace VIctoryLauncher
         void StartLarpMonitor()
         {
             LarpProfilesLoad(false);
-            StartLiveTiles();
+            StartLiveTiles(); FanRestore();
             larpMon = new Timer { Interval = 10000 };
             larpMon.Tick += (s, e) =>
             {
@@ -625,6 +625,7 @@ namespace VIctoryLauncher
             add(shaders.DropDownItems, T("Compiler un shader…", "Compile a shader…"), ShaderCompile, false);
             menu.Items.Add(shaders);
             add(menu.Items, T("Logiciels (winget)…", "Software (winget)…"), WingetWindow, false);
+            add(menu.Items, T("Ventilation de la carte graphique…", "Graphics card fan…"), FanWindow, fanMode != "auto");
             if (UseLarp) add(menu.Items, T("Jauges néon dans le jeu", "Neon gauges in the game") + (hud != null && hud.KeyName.Length > 0 ? " (" + hud.KeyName + ")" : ""), OverlayToggle, OverlayOn());
             if (UseLarp) add(menu.Items, T("Préparer les pipelines de shaders (avertit quand c'est prêt)", "Prepare the shader pipelines (tells you when ready)"), PipelinePrepStart, pipePrep);
             var saves = new ToolStripMenuItem(T("Sauvegardes", "Saves"));

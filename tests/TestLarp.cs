@@ -65,6 +65,11 @@ class TestLarp {
   Check(ap.Count==3 && ap[0][0]==69.4 && ap[0][1]==9286,"A/B test reads ms per frame and draws from the game log");
   Check(Math.Abs((double)type.GetMethod("AbMs",flags).Invoke(null,new object[]{ap})-61.95)<0.01,"A/B test averages only in-game samples (menus ignored)");
   Check((double)type.GetMethod("AbMs",flags).Invoke(null,new object[]{new System.Collections.Generic.List<double[]>()})==-1,"A/B test says no measure without an in-game sample");
+  var ft=type.GetMethod("FanTarget",flags);Func<string,int,int> fan=(m,t)=>(int)ft.Invoke(null,new object[]{m,t});
+  Check(fan("quiet",20)==30 && fan("quiet",50)==35 && fan("balanced",65)==60 && fan("perf",72)==90,"fan curves: floor 30 %, interpolated between points");
+  Check(fan("quiet",80)>=90 && fan("balanced",95)==100 && fan("max",10)==100,"fan: at least 90 % from 80 C, max mode always 100");
+  object[] fargs={null};var fb=assembly.GetType("VIctoryLauncher.GpuFanBackend").GetMethod("Create",flags).Invoke(null,fargs);
+  Console.WriteLine("INFO fan backend on this PC: "+(fb==null?"none ("+fargs[0]+")":fb.GetType().Name));
   sp=new object[]{"a.txt","o",null,null,true,null};
   Check(sa.Invoke(null,sp)==null,"unknown shader extension refused");
  }
