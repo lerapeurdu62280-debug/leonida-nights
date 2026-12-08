@@ -12,38 +12,16 @@ using System.Windows.Forms;
 
 namespace VIctoryLauncher
 {
-    // Une tuile : un titre, une grande valeur, une ligne en dessous, une barre qui se remplit et la courbe des dernières mesures.
-    class LiveTile : Control
+    // Une tuile : un titre, une grande valeur, une ligne en dessous, la part remplie (0..1, ou -1 sans mesure) et l'historique.
+    class LiveTile
     {
         public string Title = "", Value = "—", Sub = "";
-        public float Fraction = -1;                     // 0..1, ou -1 : pas de mesure
+        public float Fraction = -1;
         public readonly List<float> History = new List<float>();
-        public LiveTile() { DoubleBuffered = true; SetStyle(ControlStyles.ResizeRedraw, true); }
         public void Push(float fraction, string value, string sub)
         {
             Fraction = fraction; Value = value; Sub = sub;
-            if (fraction >= 0) { History.Add(fraction); if (History.Count > 60) History.RemoveAt(0); }
-            Invalidate();
-        }
-        // La couleur suit la charge : l'accent en dessous de 70 %, orangé jusqu'à 90 %, rouge au-delà.
-        Color Glow() { return Fraction < 0 ? Theme.Line : Fraction < 0.7f ? Theme.Pink : Fraction < 0.9f ? Theme.Warn : Theme.Bad; }
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            var g = e.Graphics; g.Clear(Parent != null ? Parent.BackColor : Theme.Back); Theme.Smooth(g);
-            Theme.Panel(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Theme.Card, Glow(), 14);
-            using (var f = Theme.Ui(8.5f)) using (var b = new SolidBrush(Theme.Dim)) g.DrawString(Title, f, b, 12, 9);
-            using (var f = Theme.UiBold(20f)) using (var b = new SolidBrush(Fraction < 0 ? Theme.Dim : Glow())) g.DrawString(Value, f, b, 10, 26);
-            using (var f = Theme.Ui(8f)) using (var b = new SolidBrush(Theme.Dim)) g.DrawString(Sub, f, b, 12, 64);
-            int bx = 12, bw = Width - 24, by = Height - 12;
-            using (var b = new SolidBrush(Theme.Line)) g.FillRectangle(b, bx, by, bw, 4);
-            if (Fraction >= 0) using (var b = new SolidBrush(Glow())) g.FillRectangle(b, bx, by, Math.Max(2, (int)(bw * Math.Min(1f, Fraction))), 4);
-            if (History.Count > 1)
-            {
-                var pts = new List<PointF>();
-                for (int i = 0; i < History.Count; i++)
-                    pts.Add(new PointF(Width - 12 - (History.Count - 1 - i) * ((Width - 24f) / 59f), 58 - Math.Min(1f, History[i]) * 18));
-                using (var pen = new Pen(Color.FromArgb(150, Glow()), 1.5f)) g.DrawLines(pen, pts.ToArray());
-            }
+            if (fraction >= 0) { History.Add(fraction); if (History.Count > 40) History.RemoveAt(0); }
         }
     }
 
@@ -128,31 +106,58 @@ namespace VIctoryLauncher
         Timer tilesTimer; LiveTile tGpu, tVram, tCpu, tRam, tFps, tPipe;
         volatile int larpPipeMaking, larpPipeMissing; bool pipePrep; DateTime pipePrepAt, pipeQuietSince; long pipeLastSize;
 
-        int LiveTilesBlock(Panel page, int X, int y, int W)
+        // Lancé une fois avec la surveillance du jeu : les mesures tournent tant que l'accueil est visible.
+        void StartLiveTiles()
         {
-            page.Controls.Add(new Heading(T("En direct", "Live")) { Location = new Point(X, y), Width = W });
-            y += 34;
-            int gap = 10, w = (W - gap * 5) / 6;
-            var names = new[] { T("Carte graphique", "Graphics card"), T("Mémoire carte", "Card memory"), T("Processeur", "Processor"), T("Mémoire du PC", "PC memory"), "FPS", "Pipelines" };
+            var names = new[] { T("Carte", "GPU"), T("Mémoire carte", "Card memory"), T("Processeur", "CPU"), T("Mémoire PC", "PC memory"), "FPS", "Pipelines" };
             var tiles = new LiveTile[6];
-            for (int i = 0; i < 6; i++) { tiles[i] = new LiveTile { Title = names[i], Location = new Point(X + i * (w + gap), y), Size = new Size(w, 96) }; page.Controls.Add(tiles[i]); }
+            for (int i = 0; i < 6; i++) tiles[i] = new LiveTile { Title = names[i] };
             tGpu = tiles[0]; tVram = tiles[1]; tCpu = tiles[2]; tRam = tiles[3]; tFps = tiles[4]; tPipe = tiles[5];
-            if (tilesTimer == null)
-            {
-                tilesTimer = new Timer { Interval = 2000 };
-                tilesTimer.Tick += (s, e) => { if (tGpu != null && tGpu.Visible && tGpu.Parent != null && tGpu.Parent.Visible) System.Threading.ThreadPool.QueueUserWorkItem(_ => LiveTilesSample()); };
-                tilesTimer.Start();
-            }
-            return y + 96 + 18;
+            tilesTimer = new Timer { Interval = 2000 };
+            tilesTimer.Tick += (s, e) => { OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (hud != null && hud.Visible)) System.Threading.ThreadPool.QueueUserWorkItem(_ => LiveTilesSample()); };
+            tilesTimer.Start();
+        }
+
+        // Les widgets de l'accueil : une rangée de verre en haut à gauche, une jauge en anneau par mesure.
+        Rectangle liveArea;
+        void PaintLiveTiles(Graphics g, int x, int y, int width)
+        {
+            var all = new[] { tGpu, tVram, tCpu, tRam, tFps, tPipe };
+            if (tGpu == null || width < 360) { liveArea = Rectangle.Empty; return; }
+            int gap = 10, w = Math.Min(150, (width - gap * 5) / 6), h = 112;
+            liveArea = new Rectangle(x, y, (w + gap) * 6 - gap, h);
+            using (var small = LeonidaArt.Ui(8.2f)) using (var val = LeonidaArt.Titre(10.5f))
+                for (int i = 0; i < 6; i++)
+                {
+                    var t = all[i]; var r = new Rectangle(x + i * (w + gap), y, w, h);
+                    Color glow = t.Fraction < 0 ? LeonidaArt.Gris : t.Fraction < 0.7f ? LeonidaArt.Ambre : t.Fraction < 0.9f ? LeonidaArt.Orange : LeonidaArt.Alerte;
+                    LeonidaArt.Glass(leoPlay, g, r, 18, 104);
+                    LeonidaArt.TxtIn(g, t.Title.ToUpperInvariant(), small, LeonidaArt.Gris, new Rectangle(r.X, r.Y + 8, r.Width, 14), true);
+                    var ring = new Rectangle(r.X + (w - 58) / 2, r.Y + 26, 58, 58);
+                    using (var pen = new Pen(Color.FromArgb(40, 255, 255, 255), 4f)) g.DrawArc(pen, ring, 135, 270);
+                    if (t.Fraction >= 0)
+                    {
+                        using (var halo = new Pen(Color.FromArgb(46, glow), 9f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawArc(halo, ring, 135, Math.Max(2f, 270f * Math.Min(1f, t.Fraction)));
+                        using (var pen = new Pen(glow, 4f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round }) g.DrawArc(pen, ring, 135, Math.Max(2f, 270f * Math.Min(1f, t.Fraction)));
+                    }
+                    LeonidaArt.TxtIn(g, t.Value, val, t.Fraction < 0 ? LeonidaArt.Gris : LeonidaArt.Texte, new Rectangle(ring.X - 6, ring.Y + 19, ring.Width + 12, 20), true);
+                    LeonidaArt.TxtIn(g, t.Sub, small, LeonidaArt.Doux, new Rectangle(r.X + 4, r.Y + 88, r.Width - 8, 16), true);
+                }
         }
 
         void LiveTilesSample()
+        {
+            try { LiveTilesSampleCore(); } catch (Exception e) { Log("widgets : " + e.GetType().Name + " " + e.Message); }
+        }
+
+        void LiveTilesSampleCore()
         {
             double used, total; LiveStats.Ram(out used, out total);
             float gpu = LiveStats.GpuLoad(), cpu = LiveStats.Cpu(); double vram = LiveStats.VramMb(); string nv = LiveStats.Nvidia();
             double fps = larpFps, vt = vramGb * 1024; int making = larpPipeMaking, missing = larpPipeMissing; bool up = LarpGameUp(); double cacheMb = PipelineCacheBytes() / 1048576.0;
             Post(() =>
             {
+              try {
                 var ci = CultureInfo.InvariantCulture; string go = T(" Go", " GB"), of = T("sur ", "of ");
                 tGpu.Push(gpu, gpu < 0 ? "—" : (gpu * 100).ToString("0", ci) + " %", nv.Length > 0 ? nv : (gpuName ?? ""));
                 tVram.Push(vram < 0 || vt <= 0 ? -1 : (float)(vram / vt), vram < 0 ? "—" : (vram / 1024).ToString("0.0", ci) + go, vt > 0 ? of + (vt / 1024).ToString("0.#", ci) + go : "");
@@ -160,6 +165,8 @@ namespace VIctoryLauncher
                 tRam.Push((float)(used / total), used.ToString("0.0", ci) + go, of + total.ToString("0", ci) + go);
                 tFps.Push(fps > 0 ? (float)Math.Min(1.0, fps / 60.0) : -1, fps > 0 ? fps.ToString("0", ci) : "—", fps > 0 ? T("le jeu tourne", "game running") : T("jeu fermé", "game closed"));
                 tPipe.Push(!up ? -1 : making > 0 ? (float)Math.Min(1.0, 0.3 + making / 200.0) : 0f, !up ? "—" : making > 0 ? making + T(" en cours", " building") : T("au repos", "idle"), cacheMb.ToString("0", ci) + T(" Mo de cache", " MB cache") + (up && missing > 0 ? " · " + missing + T(" manquent", " missing") : ""));
+                if (leoPlay != null && !liveArea.IsEmpty) leoPlay.Invalidate();
+              } catch (Exception e) { Log("widgets : " + e.GetType().Name + " " + e.Message); }
             });
         }
 

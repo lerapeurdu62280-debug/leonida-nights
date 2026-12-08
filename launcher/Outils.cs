@@ -142,6 +142,7 @@ namespace VIctoryLauncher
         void StartLarpMonitor()
         {
             LarpProfilesLoad(false);
+            StartLiveTiles();
             larpMon = new Timer { Interval = 10000 };
             larpMon.Tick += (s, e) =>
             {
@@ -622,6 +623,7 @@ namespace VIctoryLauncher
             add(shaders.DropDownItems, T("Compiler un shader…", "Compile a shader…"), ShaderCompile, false);
             menu.Items.Add(shaders);
             add(menu.Items, T("Logiciels (winget)…", "Software (winget)…"), WingetWindow, false);
+            if (UseLarp) add(menu.Items, T("Jauges néon dans le jeu", "Neon gauges in the game") + (hud != null && hud.KeyName.Length > 0 ? " (" + hud.KeyName + ")" : ""), OverlayToggle, OverlayOn());
             if (UseLarp) add(menu.Items, T("Préparer les pipelines de shaders (avertit quand c'est prêt)", "Prepare the shader pipelines (tells you when ready)"), PipelinePrepStart, pipePrep);
             var saves = new ToolStripMenuItem(T("Sauvegardes", "Saves"));
             add(saves.DropDownItems, T("Restaurer une copie…", "Restore a backup…"), RestoreBackup, false);
@@ -675,7 +677,6 @@ namespace VIctoryLauncher
 
         int LarpPerfBlock(Panel page, int X, int y, int W)
         {
-            y = LiveTilesBlock(page, X, y, W);
             page.Controls.Add(new Heading(T("Dernière partie", "Last game")) { Location = new Point(X, y), Width = W });
             y += 34;
             larpPerfLabel = new Label { Location = new Point(X, y), Size = new Size(W, 58), ForeColor = Theme.Text, BackColor = Theme.Back };

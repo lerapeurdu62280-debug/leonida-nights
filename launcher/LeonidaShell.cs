@@ -717,6 +717,9 @@ namespace VIctoryLauncher
                         LeonidaArt.TxtIn(g, tools[i][1], lab, idle ? Color.FromArgb(120, 110, 100) : LeonidaArt.Doux, new Rectangle(r.X, r.Y + (itemH < 60 ? 36 : 41), r.Width, 16), true);
                     }
 
+                // Les widgets en direct : carte, mémoire, processeur, FPS, pipelines (LiveTiles.cs).
+                PaintLiveTiles(g, 36, 22, barX - 36 - 24);
+
                 // La légende, à gauche au-dessus de la console : le titre, puis l'état en une ligne.
                 int ok = banner != null ? banner.States.Count(s => s == 1) : 0, total = banner != null ? banner.States.Length : 0;
                 bool allOk = ok == total;

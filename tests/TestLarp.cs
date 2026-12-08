@@ -48,6 +48,9 @@ class TestLarp {
   var gl=ls.GetMethod("GpuLoad",flags);gl.Invoke(null,null);System.Threading.Thread.Sleep(1200);float g1=(float)gl.Invoke(null,null);
   Check((double)ra[1]>1 && (double)ra[0]>0 && (double)ra[0]<(double)ra[1],"live tiles read the PC memory");
   Check(g1>=-1f && g1<=1f,"live tiles read a GPU load between 0 and 1 (or none)");
+  var hk=assembly.GetType("VIctoryLauncher.OverlayHud").GetMethod("FreeKeys",flags);
+  Check(((string[])hk.Invoke(null,new object[]{"jump=Space; map=F9"}))[0]=="F4","overlay takes F4 when the game does not use it");
+  Check(((string[])hk.Invoke(null,new object[]{"photo = F4"}))[0]=="F6","overlay skips F4 when the game binds it");
   sp=new object[]{"a.txt","o",null,null,true,null};
   Check(sa.Invoke(null,sp)==null,"unknown shader extension refused");
  }
