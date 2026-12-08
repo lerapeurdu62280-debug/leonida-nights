@@ -120,6 +120,8 @@ namespace VIctoryLauncher
             string mode = v >= 10 ? "quality" : v >= 7 ? "balanced" : "performance";
             string tex = v >= 10 ? "full" : v >= 7 ? "1 level down" : "2 levels down";
             string stream = v >= 10 ? "3000" : v >= 7 ? "2500" : "2000";
+            // NVIDIA 8 Go ou moins (ex. RTX 3050 : budget réel ~7,2 Go, saturé avec « 1 level down ») : textures plus légères. AMD inchangé.
+            if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = "2000"; }
             // DLSS sur GeForce RTX (la génération d'images DLSS seulement en RTX 40/50) ; FSR partout ailleurs.
             bool dlss = hasNvidia && anyRtx && !integratedOnly;
             var plan = new List<string[]> {
