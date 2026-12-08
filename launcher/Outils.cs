@@ -273,7 +273,12 @@ namespace VIctoryLauncher
             string seen = ReadSetting("larp_oversize");
             if (ow > sw || oh > sh)
             {
-                if (seen != outSize + ">" + sw + "x" + sh) { WriteSetting("larp_oversize", outSize + ">" + sw + "x" + sh); Log(string.Format(T("Le jeu calcule l'image en {0} pour un écran {1}x{2} : des pixels inutiles. Outils > Taille de sortie > Taille de mon écran.", "The game renders at {0} for a {1}x{2} screen: wasted pixels. Tools > Output size > My screen size."), outSize, sw, sh)); }
+                if (seen != outSize + ">" + sw + "x" + sh)
+                {
+                    WriteSetting("larp_oversize", outSize + ">" + sw + "x" + sh);
+                    if (string.IsNullOrEmpty(ReadSetting("larp_resolution"))) { WriteSetting("larp_resolution", sw + "x" + sh); SaveSettings(); Log(T("Taille de sortie réglée sur ton écran (", "Output size set to your screen (") + sw + "x" + sh + T(") dès la prochaine partie. Outils > Taille de sortie pour revenir en arrière.", ") from the next game. Tools > Output size to undo.")); return; }
+                    Log(string.Format(T("Le jeu calcule l'image en {0} pour un écran {1}x{2} : des pixels inutiles. Outils > Taille de sortie > Taille de mon écran.", "The game renders at {0} for a {1}x{2} screen: wasted pixels. Tools > Output size > My screen size."), outSize, sw, sh));
+                }
             }
             else if (seen != null) WriteSetting("larp_oversize", "");
         }
@@ -676,6 +681,8 @@ namespace VIctoryLauncher
                 T("•  Ferme les navigateurs, émulateurs et autres jeux pendant que tu joues.", "•  Close browsers, emulators and other games while you play."),
                 T("•  Discord : Paramètres > Avancés > Accélération matérielle : désactivée. Wallpaper Engine : pause ou quitte-le.", "•  Discord: Settings > Advanced > Hardware acceleration: off. Wallpaper Engine: pause or quit it."),
                 T("•  Portables avec MUX (PredatorSense, Armoury Crate, Legion Vantage) : en mode Hybride le bureau tourne sur la carte intégrée, ce qui libère 0,5 à 1,5 Go.", "•  Laptops with a MUX switch: in Hybrid mode the desktop runs on the integrated GPU, which frees 0.5 to 1.5 GB."),
+                T("•  Le jeu calcule l'image à la taille de ton écran (Outils > Taille de sortie) : au-delà, des pixels sont faits pour rien.", "•  The game renders at your screen size (Tools > Output size): beyond it, pixels are made for nothing."),
+                T("•  Premier démarrage d'une nouvelle version de LARP : le cache de shaders se reconstruit (30 à 60 min), les saccades ne reflètent pas le vrai FPS.", "•  First start of a new LARP version: the shader cache rebuilds (30 to 60 min), stutters do not show the real FPS."),
                 T("•  Carte de 8 Go ou moins : « Détail des textures » sur « 2 levels down » (le bouton Auto le règle).", "•  8 GB card or less: \"Texture detail\" on \"2 levels down\" (the Auto button sets it).") };
             if (hasNvidia)
             {
