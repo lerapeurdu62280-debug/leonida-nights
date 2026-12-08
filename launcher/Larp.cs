@@ -342,7 +342,7 @@ namespace VIctoryLauncher
             string dir = LarpDir;
             Directory.CreateDirectory(Path.Combine(dir, "cache")); Directory.CreateDirectory(LarpLogs);
             string log = Path.Combine(LarpLogs, "play-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
-            var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), ReadSetting("larp_resolution"));
+            var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), larpResOverride ?? ReadSetting("larp_resolution"));
             string commandFile = Path.Combine(dir, "leonida-money-command.txt");
             File.WriteAllText(commandFile, ""); // Never replay a command from a previous session.
             psi.EnvironmentVariables["VICTORY_CHEATS_WATCH_FILE"] = commandFile;

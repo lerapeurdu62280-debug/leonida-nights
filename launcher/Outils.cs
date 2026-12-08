@@ -300,13 +300,17 @@ namespace VIctoryLauncher
         }
 
         // ---------------------------------------------------------------- mesure de 2 minutes
-        bool testOn;
+        bool testOn, causeMode;
+        int testPhase = 1;
+        double causeAvg1;
+        string larpResOverride;   // résolution réduite le temps de la 2e mesure (jamais écrite dans les réglages)
         DateTime testFirst = DateTime.MinValue;
         readonly List<double> testFps = new List<double>(), testMem = new List<double>();
 
         string testStatus()
         {
-            if (testFirst == DateTime.MinValue) return T("test : en attente du jeu", "test: waiting for the game");
+            string ph = causeMode ? " " + testPhase + "/2" : "";
+            if (testFirst == DateTime.MinValue) return T("test" + ph + " : en attente du jeu", "test" + ph + ": waiting for the game");
             double s = (DateTime.Now - testFirst).TotalSeconds;
             return s < 60 ? string.Format(T("test : chauffe {0}/60 s", "test: warm-up {0}/60 s"), (int)s) : string.Format(T("test : mesure {0}/120 s", "test: measuring {0}/120 s"), Math.Min(120, (int)s - 60));
         }
@@ -366,8 +370,57 @@ namespace VIctoryLauncher
             return ch;
         }
 
+        // Chercher la cause des FPS bas : deux mesures du même jeu, la 2e avec 4 fois moins de pixels (largeur et hauteur divisées par 2).
+        // Si les FPS ne bougent presque pas, la carte n'est pas la limite.
+        void LarpCauseStart()
+        {
+            if (!UseLarp || !LarpInstalled) { Log(T("Installe LARP d'abord.", "Install LARP first.")); return; }
+            if (busyNow || State() != GameState.None) { Log(T("Ferme le jeu avant de lancer la recherche.", "Close the game before starting.")); return; }
+            if (!playButton.Enabled) { Log(T("Choisis d'abord le dossier du jeu : le bouton Jouer doit être prêt.", "Choose the game folder first: the Play button must be ready.")); return; }
+            if (MessageBox.Show(this, T("Deux mesures de 3 minutes chacune (1 minute de chauffe, 2 minutes mesurées).\n\n1. Le jeu se lance avec tes réglages : charge ta partie et joue normalement.\n2. Le jeu est relancé avec 4 fois moins de pixels : recharge la partie et joue au même endroit.\n\nÀ la fin, Leonida Nights dit si la carte est la limite. Rien n'est changé dans tes réglages.",
+                "Two measures of 3 minutes each (1 minute warm-up, 2 minutes measured).\n\n1. The game starts with your settings: load your game and play normally.\n2. The game restarts with 4 times fewer pixels: load the game again and play at the same place.\n\nAt the end Leonida Nights tells whether the card is the limit. Your settings are not changed."),
+                T("Chercher la cause des FPS bas", "Find why FPS are low"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            causeMode = true; testPhase = 1; larpResOverride = null;
+            testOn = true; testFirst = DateTime.MinValue; testFps.Clear(); testMem.Clear();
+            Play();
+        }
+
+        void CauseReport()
+        {
+            if (testFps.Count < 5) { causeMode = false; testPhase = 1; larpResOverride = null; Log(T("Recherche de la cause : pas assez de mesures (le jeu doit tourner en partie, pas au menu).", "Cause search: not enough measures (the game must be in a game, not at the menu).")); return; }
+            double avg = testFps.Average();
+            if (testPhase == 1)
+            {
+                causeAvg1 = avg;
+                if (MessageBox.Show(this, string.Format(CultureInfo.InvariantCulture, T("Mesure 1 : {0:0.0} FPS.\n\nOn relance le jeu avec 4 fois moins de pixels. Recharge ta partie et joue au même endroit. Continuer ?", "Measure 1: {0:0.0} FPS.\n\nThe game restarts with 4 times fewer pixels. Load your game again and play at the same place. Continue?"), avg),
+                    T("Chercher la cause des FPS bas", "Find why FPS are low"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { causeMode = false; return; }
+                int w, h;
+                if (!SizeOf(LarpScreenSize(), out w, out h)) { w = 1920; h = 1080; }
+                larpResOverride = (w / 4 * 2) + "x" + (h / 4 * 2);
+                stopNoAsk = true; StopGameCleanly(); stopNoAsk = false;
+                new System.Threading.Thread(() =>
+                {
+                    var until = DateTime.Now.AddSeconds(60);
+                    while (DateTime.Now < until && (State() != GameState.None || stoppingGame)) System.Threading.Thread.Sleep(500);
+                    Post(() => { testPhase = 2; testFirst = DateTime.MinValue; testFps.Clear(); testMem.Clear(); testOn = true; Play(); });
+                }) { IsBackground = true }.Start();
+                return;
+            }
+            double gain = causeAvg1 > 0 ? avg / causeAvg1 : 1;
+            larpResOverride = null; causeMode = false; testPhase = 1;
+            string verdict = gain < 1.15
+                ? T("Les FPS ne changent presque pas avec 4 fois moins de pixels : la carte n'est PAS la limite. Le frein est côté jeu (nombre de commandes de dessin, traduction, processeur). Baisser la définition ou les textures ne servira pas.", "FPS barely change with 4 times fewer pixels: the card is NOT the limit. The bottleneck is the game side (draw calls, translation, CPU). Lowering resolution or textures will not help.")
+                : gain < 1.4
+                    ? T("Les FPS montent un peu : la carte est en partie la limite. Une définition interne plus basse aide un peu, mais le frein principal est ailleurs.", "FPS rise a little: the card is partly the limit. A lower internal resolution helps a bit, but the main bottleneck is elsewhere.")
+                    : T("Les FPS montent nettement : la carte est la limite. Baisse la définition interne (mode de l'upscaler) ou active la génération d'images.", "FPS rise clearly: the card is the limit. Lower the internal resolution (upscaler mode) or turn on frame generation.");
+            MessageBox.Show(this, string.Format(CultureInfo.InvariantCulture, T("Mesure 1 (réglages normaux) : {0:0.0} FPS\nMesure 2 (4 fois moins de pixels) : {1:0.0} FPS\nN", "Measure 1 (normal settings): {0:0.0} FPS\nMeasure 2 (4 times fewer pixels): {1:0.0} FPS\nN"), causeAvg1, avg) + verdict
+                + T("\nNSeuils indicatifs : moins de +15 % = pas la carte, plus de +40 % = la carte. Tes réglages n'ont pas été modifiés.", "\nNIndicative thresholds: under +15% = not the card, over +40% = the card. Your settings were not changed."),
+                T("Chercher la cause des FPS bas", "Find why FPS are low"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
         void TestReport()
         {
+            if (causeMode) { CauseReport(); return; }
             if (testFps.Count < 5) { Log(T("Test de 2 minutes : pas assez de mesures (le jeu doit tourner en partie, pas au menu).", "2-minute test: not enough measures (the game must be in a game, not at the menu).")); return; }
             var sorted = testFps.OrderBy(x => x).ToList();
             double avg = testFps.Average(), low = sorted[(int)(sorted.Count * 0.05)], mem = testMem.Count > 0 ? testMem.Average() : 0;
@@ -554,6 +607,7 @@ namespace VIctoryLauncher
             if (UseLarp)
             {
                 add(menu.Items, T("Test de 2 minutes : mesurer et régler", "2-minute test: measure and tune"), LarpTestStart, false);
+                add(menu.Items, T("Chercher la cause des FPS bas (2 mesures)", "Find why FPS are low (2 measures)"), LarpCauseStart, false);
                 add(menu.Items, T("Vérifier l'installation de LARP", "Check the LARP install"), LarpVerify, false);
                 var chan = new ToolStripMenuItem(T("Version de LARP à installer", "LARP version to install"));
                 add(chan.DropDownItems, T("La plus récente (candidates comprises)", "Newest (release candidates included)"), () => { WriteSetting("larp_channel", "recent"); larpNewAt = DateTime.MinValue; larpNewTag = null; }, LarpChannel == "recent");
