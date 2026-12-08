@@ -1,4 +1,4 @@
-﻿// Julia's Launcher: the PC's hardware, its permanent ID, the hardware-only report (opt-in, write-only),
+// Julia's Launcher: the PC's hardware, its permanent ID, the hardware-only report (opt-in, write-only),
 // the engine (edupode for every card; Belobug's AMD fork as the Radeon alternative), and frame generation for each card.
 using System;
 using System.Collections.Generic;
@@ -1023,7 +1023,7 @@ namespace VIctoryLauncher
             hwLarp.Click += (s, e) => { engineBox.SelectedIndex = 3; LarpOptions(); }; page.Controls.Add(hwLarp);
             y += 46;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 52), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
-                Text = T("edupode : le moteur standard d'edupode. jaxe (ex victory-amd) : le fork d'eikkapine réglé pour les Radeon RDNA2/3/4, avec FSR 3/4 et la génération d'images FSR 3 (github.com/eikkapine/jaxe, GPL-3.0 ; tout le mérite est à eikkapine). mandy : ProjectLeonida/mandy, AMD et NVIDIA (DLSS).", "edupode: edupode's standard engine. jaxe (formerly victory-amd): eikkapine's fork tuned for Radeon RDNA2/3/4, with FSR 3/4 and FSR 3 frame generation (github.com/eikkapine/jaxe, GPL-3.0; all credit to eikkapine). mandy: ProjectLeonida/mandy, AMD and NVIDIA (DLSS).") });
+                Text = T("LARP est le moteur officiel de LarpCity (github.com/larpcity/larp). Leonida Nights l'installe et le met à jour (bouton Installer ; la version se choisit dans Outils). Tes sauvegardes, tes réglages et le cache des shaders ne sont jamais touchés.", "LARP is LarpCity's official engine (github.com/larpcity/larp). Leonida Nights installs and updates it (Install button; pick the version in Tools). Your saves, settings and shader cache are never touched.") });
             y += 60;
 
             y = SavesSection(page, X, y, W);

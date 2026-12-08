@@ -13,7 +13,7 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         System.Windows.Forms.Timer saveGuard;
-        bool stoppingGame;
+        bool stoppingGame, stopNoAsk;
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wparam, IntPtr lparam);
 
         // Toutes les 5 minutes, tant que le jeu tourne : une copie des sauvegardes si elles ont changé (en cas de
@@ -33,7 +33,8 @@ namespace VIctoryLauncher
             if (stoppingGame) return;
             var running = GameProcessNames.SelectMany(n => Process.GetProcessesByName(n)).ToList();
             if (running.Count == 0) { Log(T("Aucun jeu en cours.", "No game running.")); return; }
-            if (MessageBox.Show(this, T("Arrêter le jeu ?\r\n\r\nTes sauvegardes sont d'abord copiées en lieu sûr, puis le jeu est fermé normalement (forcé seulement s'il ne répond plus après 20 secondes).\r\n\r\nCe que le jeu n'a pas encore sauvegardé lui-même (depuis sa dernière sauvegarde) est perdu.",
+            bool ask = !stopNoAsk; stopNoAsk = false;
+            if (ask && MessageBox.Show(this, T("Arrêter le jeu ?\r\n\r\nTes sauvegardes sont d'abord copiées en lieu sûr, puis le jeu est fermé normalement (forcé seulement s'il ne répond plus après 20 secondes).\r\n\r\nCe que le jeu n'a pas encore sauvegardé lui-même (depuis sa dernière sauvegarde) est perdu.",
                                         "Stop the game?\r\n\r\nYour saves are first copied somewhere safe, then the game is closed normally (forced only if it stops answering after 20 seconds).\r\n\r\nWhat the game has not saved itself yet (since its last save) is lost."),
                                 T("Arrêter le jeu", "Stop the game"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             stoppingGame = true;

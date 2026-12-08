@@ -128,6 +128,7 @@ namespace VIctoryLauncher
                 new[] { "console", console }, new[] { "upscaler", dlss ? "dlss" : "fsr" }, new[] { "upscaler_mode", mode },
                 new[] { "frame_generator", dlss && rtx40 ? "dlss" : "fsr" }, new[] { "frame_generation", integratedOnly ? "off" : "2x" },
                 new[] { "texture_detail", tex }, new[] { "stream_budget", stream }, new[] { "frame_rate", "60" }, new[] { "dred", "0" } };
+            LarpApplyProfile(plan);
             summary = string.Format("{0} · {1:0} {2} · RAM {3:0} {2}", gpuName, v, T("Go", "GB"), ram);
             return plan;
         }
@@ -157,9 +158,9 @@ namespace VIctoryLauncher
         {
             if (busyNow || State() != GameState.None) { Log(T("Le moteur travaille déjà : attends la fin.", "The engine is already working: wait for it to finish.")); return; }
             bool update = LarpInstalled;
-            if (MessageBox.Show(this, update
+            if (MessageBox.Show(this, (update
                 ? T("LARP est déjà installé. Télécharger la dernière version et la mettre à la place ?\n\nTes sauvegardes, réglages, mods et le cache des shaders sont gardés (le cache est reconstruit si le traducteur a changé).", "LARP is already installed. Download the latest version and install it over?\n\nYour saves, settings, mods and the shader cache are kept (the cache is rebuilt if the translator changed).")
-                : T("Télécharger et installer LARP (moteur LarpCity officiel, environ 130 Mo) dans :\n", "Download and install LARP (the official LarpCity engine, about 130 MB) into:\n") + LarpDir + "\n\n" + T("Continuer ?", "Continue?"),
+                : T("Télécharger et installer LARP (moteur LarpCity officiel, environ 130 Mo) dans :\n", "Download and install LARP (the official LarpCity engine, about 130 MB) into:\n") + LarpDir + "\n\n" + T("Continuer ?", "Continue?")) + LarpNewsText(),
                 "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             bool amdOnly = hasRadeon && !hasNvidia;
             string target = LarpDir;
@@ -174,27 +175,9 @@ namespace VIctoryLauncher
                     {
                         web.Headers["User-Agent"] = "Leonida-Nights-launcher";
                         say(T("LARP : recherche de la dernière version…", "LARP: looking for the latest version…"));
-                        var releases = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue }
-                            .DeserializeObject(web.DownloadString("https://api.github.com/repos/larpcity/larp/releases?per_page=30")) as object[];
-                        string url = null, name = null, shaUrl = null;
-                        foreach (Dictionary<string, object> r in releases ?? new object[0])
-                        {
-                            bool pre = r.ContainsKey("prerelease") && (bool)r["prerelease"];
-                            string asset = null, assetUrl = null, sums = null;
-                            foreach (Dictionary<string, object> a in (object[])r["assets"])
-                            {
-                                string n = (string)a["name"];
-                                if (n == "sha256.txt") sums = (string)a["browser_download_url"];
-                                if (!n.EndsWith("FULL.zip") || n.IndexOf("windows", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                                bool isAmd = n.IndexOf("amd", StringComparison.OrdinalIgnoreCase) >= 0;
-                                if (isAmd != amdOnly) continue;
-                                asset = n; assetUrl = (string)a["browser_download_url"];
-                            }
-                            // La plus récente version qui convient (NVIDIA : build standard, y compris candidate ; Radeon : build « amd »).
-                            if (asset == null) continue;
-                            name = asset; url = assetUrl; shaUrl = sums; break;
-                        }
-                        if (url == null) throw new InvalidOperationException(T("Aucune version de LARP trouvée pour cette carte.", "No LARP version found for this card."));
+                        var found = LarpFindRelease(web, amdOnly, LarpChannel);
+                        if (found == null) throw new InvalidOperationException(T("Aucune version de LARP trouvée pour cette carte.", "No LARP version found for this card."));
+                        string url = found.Url, name = found.Asset, shaUrl = found.SumsUrl;
                         Directory.CreateDirectory(tmp);
                         string zip = Path.Combine(tmp, name);
                         int last = -1;
@@ -238,7 +221,7 @@ namespace VIctoryLauncher
                 Post(() => {
                     Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
                     if (error != null) { Log(T("LARP : installation impossible : ", "LARP: install failed: ") + error); MessageBox.Show(this, error, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
-                    Log(T("LARP installé : ", "LARP installed: ") + version);
+                    larpNewTag = null; larpNewAt = DateTime.Now; Log(T("LARP installé : ", "LARP installed: ") + version);
                     LarpPrepareShadersAsk();
                 });
             }) { IsBackground = true }.Start();
@@ -329,7 +312,7 @@ namespace VIctoryLauncher
                 form.Controls.AddRange(new Control[] { info, amount, add, status, credit }); form.AcceptButton = add; form.ShowDialog(this);
             }
         }
-        internal static ProcessStartInfo LarpStartInfo(string folder, string game, string console, string budget, string fps, string dred, string controls, string prompts, string triggers)
+        internal static ProcessStartInfo LarpStartInfo(string folder, string game, string console, string budget, string fps, string dred, string controls, string prompts, string triggers, string resolution = null)
         {
             if (console != "s" && console != "x") throw new ArgumentException("Console invalide.");
             ulong mb;
@@ -344,6 +327,7 @@ namespace VIctoryLauncher
             foreach (var pair in new[] { new[] { "CACHE_DIR", "cache" }, new[] { "DATA_DIR", "data" }, new[] { "DLSS_PATH", "bin/dlss" }, new[] { "FSR_PATH", "bin/fsr" }, new[] { "SDL_PATH", "bin" } })
                 psi.EnvironmentVariables["LARP_" + pair[0]] = Path.Combine(folder, pair[1].Replace('/', Path.DirectorySeparatorChar));
             psi.EnvironmentVariables["LARP_FRAME_RATE"] = fps;
+            if (System.Text.RegularExpressions.Regex.IsMatch(resolution ?? "", @"^\d+x\d+$")) psi.EnvironmentVariables["LARP_RESOLUTION"] = resolution;
             psi.EnvironmentVariables["LARP_D3D12_DRED"] = dred;
             psi.EnvironmentVariables["LARP_CONTROLS"] = controls;
             psi.EnvironmentVariables["LARP_PROMPTS"] = prompts;
@@ -358,7 +342,7 @@ namespace VIctoryLauncher
             string dir = LarpDir;
             Directory.CreateDirectory(Path.Combine(dir, "cache")); Directory.CreateDirectory(LarpLogs);
             string log = Path.Combine(LarpLogs, "play-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
-            var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"));
+            var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), ReadSetting("larp_resolution"));
             string commandFile = Path.Combine(dir, "leonida-money-command.txt");
             File.WriteAllText(commandFile, ""); // Never replay a command from a previous session.
             psi.EnvironmentVariables["VICTORY_CHEATS_WATCH_FILE"] = commandFile;

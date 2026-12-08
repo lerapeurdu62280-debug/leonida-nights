@@ -48,6 +48,8 @@ namespace VIctoryLauncher
             if (args.Contains("--rebar-status")) return SmoothMotion.RebarSet() ? 0 : 1;
             // AMD Fluid Motion Frames through ADLX, in a process of its own (AmdFluidMotion.cs).
             if (args.Contains("--afmf")) return AmdFluidMotion.Child(args);
+            // Vérifie les mises à jour sans fenêtre (scriptserifier-release.ps1).
+            if (args.Contains("--check-update")) return LauncherForm.SelfCheckUpdate(args);
             // After an update: the launcher it replaced ends first (it still holds the one-launcher lock).
             int wait = Array.IndexOf(args, "--wait-pid");
             int pid;
@@ -312,6 +314,7 @@ namespace VIctoryLauncher
             later.Tick += (s, a) => { later.Stop(); later.Dispose(); if (UseLarp) return; CleanupOldLaunchers(); AskAutoReportOnce(); if (!setupBusy) ShowNotices(); UpgradeMandyOnce(); };
             later.Start();
             StartUpdates(); // aussi avec LARP : sans ça le lanceur ne se mettait jamais à jour
+            StartLarpMonitor();
             StartSaveGuard();
             if (!UseLarp) StartHardwareShare();
             if (!UseLarp) RepairEngine();
@@ -466,7 +469,7 @@ namespace VIctoryLauncher
             for (int i = 0; i < nav.Count; i++) nav[i].Active = i == page || (page == PageCustom && i == PagePlay);
             PlacePlayButton(page);
             if (page == PageSetup) CheckAll();
-            if (page == PagePerf) ScanMemory();
+            if (page == PagePerf) { ScanMemory(); LarpPerfRefresh(); }
             if (page == PageShaders) RefreshShaders();
             if (page == PageHardware) RefreshHardware();
             if (page == PageUpdates) RefreshUpdates();
@@ -496,7 +499,7 @@ namespace VIctoryLauncher
         PageHead Head(string eyeValue, string heavy, string accent, string sub)
         {
             var h = new PageHead { Location = new Point(0, 0), Eye = "Leonida Nights", EyeValue = eyeValue, Title = heavy, Accent = accent, Sub = sub };
-            using (var f = Theme.Ui(10f)) h.Height = 150 + (string.IsNullOrEmpty(sub) ? 0 : Kit.TextH(sub, f, h.SubWidth) + 8);
+            using (var f = Theme.Ui(10f)) h.Height = (Theme.Current == "leonida" ? 84 : 150) + (string.IsNullOrEmpty(sub) ? 0 : Kit.TextH(sub, f, h.SubWidth) + 8);
             return h;
         }
 
@@ -1086,6 +1089,9 @@ namespace VIctoryLauncher
             page.Controls.Add(close);
             y += 58;
 
+            if (UseLarp) y = LarpPerfBlock(page, X, y, W);
+            else
+            {
             page.Controls.Add(new Heading("NVIDIA Smooth Motion") { Location = new Point(X, y), Width = W });
             y += 34;
             smoothStatus = new Label { Location = new Point(X, y), Size = new Size(W, 58), ForeColor = Theme.Text, BackColor = Theme.Back };
@@ -1099,10 +1105,11 @@ namespace VIctoryLauncher
             page.Controls.Add(smoothOff);
             y += 58;
 
+            }
             page.Controls.Add(new Heading(L("Getting the most video memory", "Ter o maximo de VRAM")) { Location = new Point(X, y), Width = W });
             y += 34;
             var tips = new Label { Location = new Point(X, y), Size = new Size(W, 250), ForeColor = Theme.Dim, BackColor = Theme.Back };
-            tips.Text = string.Join("\r\n", Pt ? new[] {
+            tips.Text = UseLarp ? LarpTips() : string.Join("\r\n", Pt ? new[] {
                 "Mais VRAM livre = mais texturas na placa = menos coisas pretas, texturas lisas e recarregamentos.",
                 "•  NVIDIA App > Definicoes > Funcionalidades: desliga o Instant Replay e o overlay (o 'NVIDIA Overlay' pode ter 1-2 GB).",
                 "•  Discord: Definicoes > Avancado > Aceleracao de hardware: desligada. Wallpaper Engine: pausa ou fecha.",

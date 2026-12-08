@@ -195,6 +195,10 @@ namespace VIctoryLauncher
                         g.DrawArc(pen, 4, 4, 16, 16, 30, 290);
                         g.DrawLine(pen, 18.9f, 16, 18.9f, 11); g.DrawLine(pen, 18.9f, 16, 14, 16);
                         break;
+                    case "outils":
+                        foreach (var q in new[] { new PointF(4.5f, 4.5f), new PointF(13.5f, 4.5f), new PointF(4.5f, 13.5f), new PointF(13.5f, 13.5f) })
+                            using (var p = Rounded(new RectangleF(q.X, q.Y, 6, 6), 1.8f)) g.DrawPath(pen, p);
+                        break;
                     default: // arrêter
                         using (var p = Rounded(new RectangleF(6, 6, 12, 12), 2.5f)) g.DrawPath(pen, p);
                         break;
@@ -307,9 +311,10 @@ namespace VIctoryLauncher
 
             leoTop = new LeonidaSurface { Dock = DockStyle.Top, Height = 96 };
             leoTop.Paint += (s, e) => PaintLeoTop(e.Graphics);
-            leoTop.MouseMove += (s, e) => { int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); leoTop.Cursor = h >= 0 || leoRebarRect.Contains(e.Location) ? Cursors.Hand : Cursors.Default; };
+            leoTop.MouseMove += (s, e) => { int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); leoTop.Cursor = h >= 0 || leoRebarRect.Contains(e.Location) || leoUpdRect.Contains(e.Location) ? Cursors.Hand : Cursors.Default; };
             leoTop.MouseClick += (s, e) => {
                 if (leoRebarRect.Contains(e.Location)) { ShowRebarGuide(); return; }
+                if (leoUpdRect.Contains(e.Location)) { UpdatePillClick(); return; }
                 int h = Array.FindIndex(leoTabs, r => r.Contains(e.Location)); if (h >= 0) Show(leoTabPages[leoTabShown[h]]);
             };
             Controls.Add(leoTop);
@@ -330,7 +335,7 @@ namespace VIctoryLauncher
                 if (hot != leoHot) { leoHot = hot; leoPlay.Invalidate(); }
             };
             leoPlay.MouseLeave += (s, e) => { leoHot = -1; leoPlay.Invalidate(); };
-            leoPlay.MouseClick += (s, e) => LeoClick(e.Location, e.Button);
+            leoPlay.MouseClick += (s, e) => { if (autoplayPending) autoplayCancel = true; LeoClick(e.Location, e.Button); };
             play.Controls.Add(leoPlay);
             leoPlay.BringToFront();
 
@@ -341,6 +346,7 @@ namespace VIctoryLauncher
         // Les cases de texte cachées de Julia (dossier du jeu) ne prennent jamais les touches : un « p » y remplaçait le dossier (01/12/2026).
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (autoplayPending) autoplayCancel = true;
             if (leoPlay != null && shownPage == PagePlay && !(ActiveControl is TextBoxBase && leoPlay.Contains(ActiveControl)) && LeoKey(keyData)) { leoPlay.Invalidate(); return true; }
             return base.ProcessCmdKey(ref msg, keyData);
         }
@@ -369,6 +375,7 @@ namespace VIctoryLauncher
             else if (k == Keys.F7 && UseLarp) MoneyMenu();
             else if (k == Keys.A && UseLarp) LarpAutoConfigure();
             else if (k == Keys.D && UseLarp) LarpInstall();
+            else if (k == Keys.T) LarpToolsMenu();
             else if (k == Keys.P) { if (UseLarp) LarpOptions(); else PrepareEngine(); }
             else if (k == Keys.M && UseMandy) LeoUpdateMandy();
             else if (k == Keys.M && UseVamd) InstallJaxe();
@@ -394,6 +401,7 @@ namespace VIctoryLauncher
             if (footPanel != null) footPanel.Visible = page != PagePlay;
             leoTop.Invalidate();
             if (page == PagePlay && leoPlay != null) { leoPlay.Invalidate(); leoPlay.Focus(); }
+            if (page == PagePlay) LarpAutoplayStart();
             // Premier démarrage avec LARP : on propose une fois les réglages de la machine.
             if (page == PagePlay && UseLarp && ReadSetting("larp_autoconf") == null) { WriteSetting("larp_autoconf", "1"); var t = new Timer { Interval = 1500 }; t.Tick += (s2, e2) => { t.Stop(); t.Dispose(); LarpAutoConfigure(); }; t.Start(); }
         }
@@ -420,6 +428,22 @@ namespace VIctoryLauncher
             LeonidaArt.Logo(g, new RectangleF(34, 24, 46, 46));
             using (var f = LeonidaArt.Titre(15.75f)) LeonidaArt.Txt(g, "Leonida Nights", f, LeonidaArt.Texte, 94, 24);
             using (var f = LeonidaArt.Ui(9.4f)) LeonidaArt.Txt(g, T("Moteur ", "Engine ") + LeoEngineName() + (UseLarp && LarpVersion().Length > 0 ? " · " + LarpVersion() : ""), f, LeonidaArt.Doux, 94, 52);
+            leoUpdRect = Rectangle.Empty;
+            bool updBad; string updText = UpdatePillText(out updBad);
+            if (updText != null)
+                using (var f = LeonidaArt.Ui(8.6f, true))
+                {
+                    int pw = LeonidaArt.TxtW(g, updText, f) + 24;
+                    var pr = new Rectangle(94, 72, pw, 20);
+                    leoUpdRect = pr;
+                    var tone = updBad ? LeonidaArt.Alerte : LeonidaArt.Ambre;
+                    using (var path = LeonidaArt.Rounded(pr, 10))
+                    {
+                        using (var b = new SolidBrush(Color.FromArgb(40, tone))) g.FillPath(b, path);
+                        using (var pen = new Pen(Color.FromArgb(150, tone), 1f)) g.DrawPath(pen, path);
+                    }
+                    LeonidaArt.Txt(g, updText, f, tone, pr.X + 12, pr.Y + 3);
+                }
 
             // La navigation : une capsule de verre au centre, l'onglet courant en pastille ambre.
             // Seulement les onglets du moteur choisi : SHADERS, COMMANDES, INSTALLATION et AIDE sont ceux d'edupode.
@@ -532,10 +556,11 @@ namespace VIctoryLauncher
         string[][] LeoTools()
         {
             var list = new List<string[]>();
-            if (UseLarp) { list.Add(new[] { "D", T("Installer", "Install"), "dl" }); list.Add(new[] { "A", T("Auto", "Auto"), "auto" }); list.Add(new[] { "F7", T("Argent", "Money"), "argent" }); }
+            if (UseLarp) { list.Add(new[] { "D", larpNewTag != null ? T("Nouveau !", "New!") : T("Installer", "Install"), "dl" }); list.Add(new[] { "A", T("Auto", "Auto"), "auto" }); list.Add(new[] { "F7", T("Argent", "Money"), "argent" }); }
             list.Add(new[] { "C", T("Caches", "Caches"), "caches" });
             list.Add(new[] { "R", T("Rapport", "Report"), "rapport" });
             list.Add(new[] { "P", UseLarp ? T("Options", "Options") : T("Préparer", "Prepare"), "options" });
+            list.Add(new[] { "T", T("Outils", "Tools"), "outils" });
             if (UseMandy || UseVamd) list.Add(new[] { "M", T("Mise à jour", "Update"), "maj" });
             list.Add(new[] { "S", T("Arrêter", "Stop"), "stop" });
             return list.ToArray();
@@ -548,6 +573,7 @@ namespace VIctoryLauncher
                 case "F7": MoneyMenu(); break;
                 case "A": LarpAutoConfigure(); break;
                 case "D": LarpInstall(); break;
+                case "T": LarpToolsMenu(); break;
                 case "P": if (UseLarp) LarpOptions(); else PrepareEngine(); break;
                 case "M": if (UseVamd) InstallJaxe(); else LeoUpdateMandy(); break;
                 case "C": CleanCaches(); break;
@@ -644,6 +670,7 @@ namespace VIctoryLauncher
             if (UseMandy && MandyDlss && !DlssFilesThere)
                 return T("DLSS choisi, mais les fichiers NVIDIA manquent : lance une fois d3d12\\Get-NVIDIA-DLSS.cmd dans le dossier de mandy (environ 70 Mo), sinon l'image est simplement étirée.",
                          "DLSS is chosen but NVIDIA's files are missing: run d3d12\\Get-NVIDIA-DLSS.cmd once in mandy's folder (about 70 MB), else the picture is just stretched.");
+            if (UseLarp) return LarpExtraWarning();
             return null;
         }
 
@@ -673,7 +700,7 @@ namespace VIctoryLauncher
             using (var body = LeonidaArt.Ui(10.1f))
             {
                 // La barre d'outils, à droite : une colonne de verre, icône au-dessus du nom.
-                int barW = 72, itemH = 66, barH = tools.Length * itemH + 20, barX = w - 34 - barW;
+                int barW = 72, itemH = tools.Length > 7 ? 58 : 66, barH = tools.Length * itemH + 20, barX = w - 34 - barW;
                 int barY = Math.Max(10, Math.Min((conTop - barH) / 2, conTop - 14 - barH));
                 LeonidaArt.Glass(leoPlay, g, new RectangleF(barX, barY, barW, barH), 24, 118);
                 leoHints = new Rectangle[tools.Length];
@@ -686,8 +713,8 @@ namespace VIctoryLauncher
                         if (leoHot == 200 + i) using (var pill = LeonidaArt.Rounded(new RectangleF(r.X + 6, r.Y + 3, r.Width - 12, r.Height - 6), 16)) using (var b = new SolidBrush(Color.FromArgb(26, 255, 255, 255))) g.FillPath(b, pill);
                         if (i > 0) using (var pen = new Pen(Color.FromArgb(22, 255, 255, 255))) g.DrawLine(pen, r.X + 12, r.Y, r.Right - 12, r.Y);
                         var ink = idle ? Color.FromArgb(120, 110, 100) : stop ? Color.FromArgb(255, 163, 138) : LeonidaArt.Texte;
-                        LeonidaArt.Icon(g, tools[i][2], r.X + barW / 2f, r.Y + 26, ink);
-                        LeonidaArt.TxtIn(g, tools[i][1], lab, idle ? Color.FromArgb(120, 110, 100) : LeonidaArt.Doux, new Rectangle(r.X, r.Y + 41, r.Width, 16), true);
+                        LeonidaArt.Icon(g, tools[i][2], r.X + barW / 2f, r.Y + (itemH < 60 ? 22 : 26), ink);
+                        LeonidaArt.TxtIn(g, tools[i][1], lab, idle ? Color.FromArgb(120, 110, 100) : LeonidaArt.Doux, new Rectangle(r.X, r.Y + (itemH < 60 ? 36 : 41), r.Width, 16), true);
                     }
 
                 // La légende, à gauche au-dessus de la console : le titre, puis l'état en une ligne.
@@ -702,6 +729,7 @@ namespace VIctoryLauncher
                     sub += T(" · à voir : ", " · to check: ") + string.Join(", ", bad.ToArray());
                 }
                 if (lastLog != null) sub += T(" · dernière partie ", " · last game ") + (lastLog.LastWriteTime.Date == DateTime.Today ? T("aujourd'hui à ", "today at ") + lastLog.LastWriteTime.ToString("HH:mm") : lastLog.LastWriteTime.ToString("dd/MM HH:mm"));
+                if (UseLarp && larpLive != null) sub = larpLive;
                 int subY = conTop - 18 - 22, titleY = subY - 52;
                 using (var f = LeonidaArt.Titre(30f)) LeonidaArt.Txt(g, playButton.Enabled ? T("Prêt à jouer", "Ready to play") : T("Pas encore prêt", "Not ready yet"), f, LeonidaArt.Texte, 36, titleY);
                 using (var b = new SolidBrush(allOk ? LeonidaArt.Vert : LeonidaArt.Alerte)) g.FillEllipse(b, 37, subY + 7, 7, 7);
@@ -767,7 +795,7 @@ namespace VIctoryLauncher
                 leoFolderRect = new Rectangle(34, fy - 6, lw + 12, 26);
                 LeonidaArt.Txt(g, left, small, leoHot == 103 ? Color.White : LeonidaArt.Doux, 40, fy);
                 var pend = pending;
-                string ver = "v" + Updater.Version + (pend != null ? T(" · mise à jour v", " · updating to v") + pend.Version + T(" en cours…", "…") : "");
+                string ver = "v" + Updater.Version + (pend != null ? T(" · mise à jour v", " · update v") + pend.Version + (State() != GameState.None || busyNow ? T(" prête", " ready") : T(" en cours…", "…")) : "");
                 string lang = (Fr ? "Français" : "English") + " ▾", quit = T("Quitter · Échap", "Quit · Esc");
                 int x = w - 40;
                 int qw = LeonidaArt.TxtW(g, quit, small); x -= qw;

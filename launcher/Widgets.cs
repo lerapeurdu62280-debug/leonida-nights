@@ -1,4 +1,4 @@
-﻿// The launcher's own drawn controls, in the PayDrop style: a deep plum window, cards one
+// The launcher's own drawn controls, in the PayDrop style: a deep plum window, cards one
 // shade up with a 1 px border, round corners, one butter-yellow accent.
 // Plain GDI+, .NET Framework 4, C# 5.
 using System;
@@ -877,7 +877,7 @@ namespace VIctoryLauncher
             if (!Enabled) Theme.Panel(g, r, Theme.Wash, Color.FromArgb(60, Theme.Ink), pr);
             else
             {
-                Color ghostFill = Color.FromArgb((int)(22 * h + 20 * d), Theme.Ink);
+                Color ghostFill = Color.FromArgb((int)((Theme.Current == "leonida" ? 16 : 0) + 22 * h + 20 * d), Theme.Ink);
                 Color ghostEdge = Fx.Lerp(Theme.Outline, Color.FromArgb(235, Theme.Ink), hd);
                 Color mainFill = Fx.Lerp(Fx.Lerp(Theme.Cyan, Theme.AccentHover, h), Theme.Violet, d);
                 Theme.Panel(g, r, Fx.Lerp(ghostFill, mainFill, m), Fx.Lerp(ghostEdge, mainFill, m), pr);
@@ -1411,6 +1411,21 @@ namespace VIctoryLauncher
             float lx = 40, rx = Width - 40, k = Intro, dy = (1f - k) * 10f;
             // Leonida Nights : ni étiquettes ni filet, le titre en capitales comme les menus du jeu.
             bool leo = Theme.Current == "leonida";
+            if (leo)
+            {
+                float lk = Intro, ldy = (1f - lk) * 10f;
+                using (var tf = LeonidaArt.Titre(27f))
+                using (var uf = LeonidaArt.Ui(10.2f))
+                {
+                    string head = Title ?? "", acc = (Accent ?? "").TrimEnd('.');
+                    int hw = LeonidaArt.TxtW(g, head, tf);
+                    LeonidaArt.Txt(g, head, tf, Fx.Alpha(LeonidaArt.Texte, lk), 40, (int)(24 + ldy));
+                    if (acc.Length > 0) LeonidaArt.Txt(g, acc, tf, Fx.Alpha(LeonidaArt.Ambre, lk), 40 + hw + 12, (int)(24 + ldy));
+                    if (!string.IsNullOrEmpty(Sub))
+                        TextRenderer.DrawText(g, Sub, uf, new Rectangle(40, (int)(68 + ldy), SubWidth, Math.Max(20, Height - 68)), Fx.Lerp(Theme.Back, LeonidaArt.Doux, lk), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+                }
+                return;
+            }
             string title = leo ? (Title ?? "").ToUpperInvariant() : Title, accent = leo ? (Accent ?? "").ToUpperInvariant().TrimEnd('.') : Accent;
             if (!leo)
             {

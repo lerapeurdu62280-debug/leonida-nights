@@ -23,7 +23,7 @@ namespace VIctoryLauncher
     {
         // This launcher's version; a release with a higher one is an update.
         // felicienradio's 0.3.1 with edupode's fixes: above 0.3.1, on edupode's release channel and key.
-        public const string Version = "1.0.28";
+        public const string Version = "1.0.29";
         // Where releases come from: felicienradio's repository (every launcher from 0.3.3 on) and edupode's
         // (from 0.3.28: felicienradio's releases stopped at HTTP 403 from 0.3.26 on, and 0.3.28 was published
         // from edupode's). The higher signed version of the two is the update.
@@ -110,11 +110,13 @@ namespace VIctoryLauncher
                 }
                 if (m == null)
                 {
+                    updateProblem = refused ? T("Une mise à jour a été refusée : sa signature ne correspond pas à notre clé. Rien n'a été installé.", "An update was refused: its signature does not match our key. Nothing was installed.") : null;
                     SetUpdateState(refused ? L("An update was refused: its signature or its list is not the project's.", "Um update foi recusado: a assinatura ou a lista nao sao do projeto.")
                         : reached ? L("Up to date (no release published yet).", "Atualizado (ainda nao ha versoes publicadas).")
                         : L("Could not reach GitHub; trying again in 5 minutes.", "Sem ligacao ao GitHub; nova tentativa daqui a 5 minutos."));
                     return;
                 }
+                updateProblem = null;
                 if (Updater.Number(m.Version) <= Updater.Number(Updater.Version) || m.Version == installedVersion)
                 {
                     SetUpdateState(string.Format(L("Up to date (v{0}).", "Atualizado (v{0})."), Updater.Version));
@@ -135,6 +137,7 @@ namespace VIctoryLauncher
                         if (new FileInfo(to).Length != f.Size || Sha256(to) != f.Sha256)
                         {
                             File.Delete(to);
+                            updateProblem = T("Une mise à jour a été refusée : ses fichiers ne correspondent pas à la signature.", "An update was refused: its files do not match the signature.");
                             SetUpdateState(string.Format(L("v{0} was refused: {1} does not match its SHA-256.", "A v{0} foi recusada: o {1} nao bate com o SHA-256."), m.Version, f.Name));
                             return;
                         }
@@ -144,7 +147,7 @@ namespace VIctoryLauncher
                 try { BeginInvoke(new Action(() => { Log(string.Format(L("Update v{0} downloaded and checked.", "Update v{0} descarregado e verificado."), m.Version)); RefreshUpdates(); })); } catch (Exception) { }
                 TryInstall(false);
             }
-            catch (Exception e) { SetUpdateState(L("Update check failed: ", "A verificacao falhou: ") + e.Message); }
+            catch (Exception e) { updateProblem = e is WebException ? null : T("La vérification des mises à jour a échoué : ", "The update check failed: ") + e.Message; SetUpdateState(L("Update check failed: ", "A verificacao falhou: ") + e.Message); }
             finally { Interlocked.Exchange(ref checking, 0); }
         }
 
@@ -212,6 +215,7 @@ namespace VIctoryLauncher
                     var checkedFile = Path.Combine(pendingDir, f.Name.Replace('/', '\\'));
                     if (!File.Exists(checkedFile) || new FileInfo(checkedFile).Length != f.Size || Sha256(checkedFile) != f.Sha256)
                     {
+                        updateProblem = T("Une mise à jour a été refusée : ses fichiers ne correspondent pas à la signature.", "An update was refused: its files do not match the signature.");
                         SetUpdateState(string.Format(L("v{0} was refused: {1} does not match its SHA-256.", "A v{0} foi recusada: o {1} nao bate com o SHA-256."), m.Version, f.Name));
                         pending = null;
                         return;
@@ -261,6 +265,7 @@ namespace VIctoryLauncher
                     {
                         // A running program may be renamed but not overwritten: the new one takes its name.
                         if (File.Exists(oldMe)) File.Delete(oldMe);
+                        try { File.Copy(me, Path.ChangeExtension(me, ".prev.exe"), true); WriteSetting("prev_version", Updater.Version); } catch (Exception) { }
                         File.Move(me, oldMe);
                         meMoved = true;
                         File.Copy(Path.Combine(pendingDir, Updater.ExeName), me, true);
@@ -485,7 +490,7 @@ namespace VIctoryLauncher
         void SetUpdateState(string text)
         {
             updateState = text;
-            try { BeginInvoke(new Action(RefreshUpdates)); } catch (Exception) { }
+            try { BeginInvoke(new Action(() => { RefreshUpdates(); if (leoTop != null) leoTop.Invalidate(); })); } catch (Exception) { }
         }
 
         // ---------------------------------------------------------------- Updates page
