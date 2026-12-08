@@ -1,51 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="Leonida Nights">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="Leonida Nights">
   <defs>
     <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1a0b2e"/>
-      <stop offset="0.6" stop-color="#3b1450"/>
-      <stop offset="1" stop-color="#ff4fa3"/>
+      <stop offset="0" stop-color="#0d0618"/><stop offset="0.45" stop-color="#2a0f46"/><stop offset="0.78" stop-color="#ff4fa3"/><stop offset="1" stop-color="#ffb347"/>
     </linearGradient>
-    <linearGradient id="tuile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffb347"/>
-      <stop offset="0.45" stop-color="#ff4fa3"/>
-      <stop offset="1" stop-color="#5b2dff"/>
-    </linearGradient>
-    <linearGradient id="titre" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#ffb347"/>
-      <stop offset="0.5" stop-color="#ff4fa3"/>
-      <stop offset="1" stop-color="#8a6bff"/>
-    </linearGradient>
-    <clipPath id="coupe"><rect x="4" y="4" width="112" height="112" rx="26"/></clipPath>
+    <linearGradient id="titre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6d8"/><stop offset="0.55" stop-color="#ffb347"/><stop offset="1" stop-color="#ff4fa3"/></linearGradient>
+    <linearGradient id="soleil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#ffb347"/></linearGradient>
+    <linearGradient id="filet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb347" stop-opacity="0"/><stop offset="0.5" stop-color="#ffb347"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></linearGradient>
+    <clipPath id="moitie"><rect x="0" y="0" width="1280" height="318"/></clipPath>
   </defs>
-  <rect width="1280" height="400" fill="url(#ciel)"/>
-  <circle cx="1180" cy="300" r="80" fill="#fff6d8" opacity="0.9"/>
-  <rect y="300" width="1280" height="100" fill="#1a0b2e"/>
-  <g fill="#ffb37a">
-    <rect x="1080" y="316" width="200" height="4" opacity="0.8"/>
-    <rect x="1120" y="334" width="120" height="4" opacity="0.55"/>
-    <rect x="1150" y="352" width="60" height="4" opacity="0.35"/>
-  </g>
-  <g transform="translate(96 110) scale(1.5)">
-    <g clip-path="url(#coupe)">
-      <rect x="4" y="4" width="112" height="112" rx="26" fill="url(#tuile)"/>
-      <circle cx="74" cy="78" r="26" fill="#fff6d8" opacity="0.95"/>
-      <rect y="86" width="120" height="34" fill="#1a0b2e"/>
-      <rect x="44" y="92" width="60" height="3" fill="#ffb37a" opacity="0.8"/>
-      <rect x="52" y="100" width="44" height="3" fill="#ffb37a" opacity="0.55"/>
-      <rect x="60" y="108" width="28" height="3" fill="#ffb37a" opacity="0.35"/>
-      <g fill="#1a0b2e">
-        <path d="M36 92 C38 70 40 52 46 36 L49 37 C44 54 42 72 42 92 Z"/>
-        <path d="M47 36 C36 28 22 30 12 40 C24 34 36 35 46 40 Z"/>
-        <path d="M47 36 C42 22 30 16 18 18 C30 22 40 28 45 39 Z"/>
-        <path d="M47 36 C54 22 68 18 80 22 C68 24 56 30 49 39 Z"/>
-        <path d="M47 36 C60 30 76 34 86 46 C74 40 60 38 49 40 Z"/>
-        <path d="M47 36 C50 26 50 14 44 6 C52 14 54 26 49 38 Z"/>
-      </g>
-    </g>
-    <rect x="4" y="4" width="112" height="112" rx="26" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="2"/>
-  </g>
-  <g font-family="Bahnschrift, 'Arial Narrow', 'Segoe UI', sans-serif">
-    <text x="320" y="200" font-size="96" font-weight="700" letter-spacing="4" fill="url(#titre)">LEONIDA NIGHTS</text>
-    <text x="324" y="252" font-size="24" letter-spacing="6" fill="#f4f4f6">LE LANCEUR · MANDY · VICTORY-AMD · EDUPODE</text>
-  </g>
+  <rect width="1280" height="420" fill="url(#ciel)"/>
+  <g fill="#fff6d8" opacity="0.8"><circle cx="120" cy="60" r="1.6"/><circle cx="300" cy="110" r="1.2"/><circle cx="520" cy="42" r="1.6"/><circle cx="760" cy="84" r="1.2"/><circle cx="980" cy="48" r="1.6"/><circle cx="1180" cy="120" r="1.2"/><circle cx="640" cy="130" r="1"/><circle cx="60" cy="150" r="1"/></g>
+  <g clip-path="url(#moitie)"><circle cx="640" cy="318" r="122" fill="url(#soleil)"/></g>
+  <g fill="#1a0b2e" opacity="0.55"><rect x="520" y="250" width="240" height="5"/><rect x="540" y="272" width="200" height="7"/><rect x="560" y="294" width="160" height="9"/></g>
+  <rect y="318" width="1280" height="102" fill="#0d0618"/>
+  <g fill="#ff8fc4" opacity="0.6"><rect x="360" y="336" width="560" height="3"/><rect x="430" y="352" width="420" height="3" opacity="0.7"/><rect x="500" y="368" width="280" height="3" opacity="0.5"/></g>
+  <g fill="#0d0618"><path d="M120 318 C124 250 130 200 150 150 C140 170 120 172 96 176 C118 150 142 140 160 138 C150 120 134 112 110 112 C140 100 166 110 176 132 C186 108 210 96 240 100 C214 106 196 122 190 146 C214 140 240 148 258 170 C230 160 206 160 184 178 C172 214 156 260 150 318 Z"/>
+  <path d="M1110 318 C1114 262 1122 220 1140 180 C1130 196 1112 198 1090 202 C1110 178 1132 170 1148 168 C1140 152 1124 146 1104 146 C1130 136 1152 144 1160 162 C1168 142 1188 132 1214 136 C1192 142 1178 156 1174 176 C1194 172 1216 180 1230 198 C1206 190 1186 192 1168 206 C1158 238 1146 276 1142 318 Z"/></g>
+  <text x="640" y="126" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="84" font-weight="800" font-style="italic" letter-spacing="10" fill="url(#titre)">LEONIDA NIGHTS</text>
+  <rect x="340" y="148" width="600" height="2" fill="url(#filet)"/>
+  <text x="640" y="184" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="20" letter-spacing="8" fill="#fff6d8">LE LANCEUR LARP · NVIDIA &amp; AMD</text>
 </svg>

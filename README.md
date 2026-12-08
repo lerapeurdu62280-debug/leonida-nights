@@ -3,169 +3,216 @@
 </p>
 
 <p align="center">
-  <strong>Ton lanceur Windows pour LarpCity, dans une interface façon menu de jeu.</strong><br>
-  Choisis ton dossier de jeu, règle l’image et lance ta partie avec Entrée.
+  <strong>Le lanceur Windows de LarpCity pour cartes NVIDIA et AMD.</strong><br>
+  Il installe le moteur, règle l'image, surveille la machine en direct, pilote le ventilateur et diagnostique les lenteurs.<br>
+  Une interface façon menu de jeu. <kbd>Entrée</kbd> pour jouer.
 </p>
 
 <p align="center">
-  <a href="LICENSE">GPL-3.0</a> · Windows 10/11 · Interface française · Lanceur 1.0.33
+  <a href="https://github.com/lerapeurdu62280-debug/leonida-nights/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/lerapeurdu62280-debug/leonida-nights?style=for-the-badge&color=ff4fa3&labelColor=1a0b2e&label=version"></a>
+  <img alt="Windows 10 / 11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-ffb347?style=for-the-badge&labelColor=1a0b2e">
+  <img alt="NVIDIA et AMD" src="https://img.shields.io/badge/GPU-NVIDIA%20%C2%B7%20AMD-8a6bff?style=for-the-badge&labelColor=1a0b2e">
+  <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-38e8c6?style=for-the-badge&labelColor=1a0b2e"></a>
 </p>
 
-## Ce qui change
+<p align="center">
+  <a href="#-installation-en-3-minutes">Installation</a> ·
+  <a href="#-le-tableau-de-bord">Tableau de bord</a> ·
+  <a href="#-ventilation-sans-msi-afterburner">Ventilation</a> ·
+  <a href="#-pipelines-de-shaders">Pipelines</a> ·
+  <a href="#-diagnostic-des-fps">Diagnostic</a> ·
+  <a href="#-boîte-à-outils">Outils</a> ·
+  <a href="#-dépannage">Dépannage</a>
+</p>
 
-Cette version intègre **LARP / LarpCity** dans Leonida Nights. Le lanceur conserve son interface et utilise directement le moteur installé séparément. La configuration locale a été migrée vers **LarpCity 1.2.4-amd** ; le lanceur ne télécharge pas cette version automatiquement.
+---
 
-- **Options LARP** : console Series S/X, upscaler, netteté, génération d’images, limite de FPS, textures et budget de streaming.
-- **Radeon et 2×** : choisir 2× active aussi FSR et son générateur pour éviter une combinaison qui bloque le lancement.
-- **Manette PS5** : sélection du mode manette, des symboles PlayStation et des gâchettes DualSense. Leur fonctionnement dépend du moteur, de la connexion et de ses bibliothèques d’entrée.
-- **Sauvegardes** : les sauvegardes et copies de sécurité suivent le dossier du moteur sélectionné.
-- **Menu Argent F7** : interface Leonida Nights pour envoyer une demande au module optionnel Xbox Game Trainer d’edupode.
-- **Journaux** : accès au dossier LARP et lecture des journaux actifs sans bloquer leur écriture.
+## ✦ L'essentiel
 
-**Pas de promesse de FPS :** les performances dépendent du moteur, de la scène, du processeur, du GPU et des réglages. Le mode 2× augmente les images affichées ; il ne double pas la vitesse de simulation du jeu.
-
-## Démarrer
-
-### 1. Préparer LarpCity
-
-Télécharge une version adaptée à ta carte sur les [releases officielles de LarpCity](https://github.com/larpcity/larp/releases). Les versions Windows AMD portent un suffixe `-amd` et peuvent être marquées **Test**.
-
-Extrais l’archive dans un dossier dédié. Le dossier à sélectionner dans Leonida Nights est celui qui contient **`bin\larp.exe`**.
-
-```text
-Larp\
-├── bin\
-│   └── larp.exe
-├── data\       # sauvegardes et réglages, créés par le moteur
-├── cache\      # shaders et pipelines
-└── options.ini
-```
-
-LarpCity est un projet distinct. Aucun moteur, fichier de jeu, sauvegarde ou cache personnel n’est inclus dans ce dépôt. Utilise tes propres fichiers de jeu.
-
-### 2. Installer ou compiler Leonida Nights
-
-La [release 1.0.33](https://github.com/lerapeurdu62280-debug/leonida-nights/releases/tag/v1.0.33) fournit **Leonida-Nights.exe**, prêt à lancer, et une archive portable. Place l’exécutable dans ton dossier habituel ; conserve ton éventuel `fond.png`. Le moteur LarpCity reste à installer séparément.
-
-Pour compiler les sources toi-même, le compilateur C# du .NET Framework fourni avec Windows suffit ; aucun SDK Rust n’est nécessaire pour compiler **le lanceur**.
-
-Depuis une invite de commandes à la racine du dépôt :
-
-```bat
-launcher\build-launcher.cmd
-```
-
-Le résultat est `Leonida Nights.exe` à la racine du dépôt. Pour choisir une autre destination :
-
-```bat
-launcher\build-launcher.cmd "C:\Mon dossier\Leonida Nights.exe"
-```
-
-Tu peux placer ton propre `fond.png` à côté de l’exécutable pour personnaliser le fond. Ce fichier est ignoré par Git.
-
-### 3. Choisir les dossiers
-
-1. Ouvre **Leonida Nights.exe**.
-2. Dans **Options LARP** (`P`), clique sur **Dossier LARP…** et sélectionne le dossier contenant `bin\larp.exe`.
-3. Choisis ton dossier de jeu, celui qui contient `game_scarlett_master.exe`.
-4. Ajuste les options puis enregistre.
-5. Appuie sur **Entrée** pour démarrer.
-
-Les nouvelles installations choisissent LARP par défaut. Les anciens choix de moteur explicitement enregistrés restent reconnus pour compatibilité ; cette documentation décrit le parcours LARP.
-
-## Commandes utiles
-
-| Touche | Action dans la page Jouer |
+| | |
 |---|---|
-| **Entrée** | Lancer le jeu |
-| **P** | Ouvrir les options LARP, jeu fermé |
-| **F7** | Ouvrir le menu Argent |
-| **S** | Demander l’arrêt du jeu |
-| **R** | Ouvrir les outils de rapport |
-| **Échap** | Quitter le lanceur |
+| **🎮 Jouer sans friction** | Choisis ton dossier de jeu, règle l'upscaler, la génération d'images, la limite de FPS et le budget de streaming, puis lance. Les réglages adaptés à ta carte sont proposés d'emblée. |
+| **📦 Le moteur, installé pour toi** | Leonida Nights télécharge le moteur officiel [LarpCity](https://github.com/larpcity/larp/releases) qui convient à ta carte (build NVIDIA ou AMD), vérifie l'archive et la met à jour. Tes sauvegardes, réglages et caches ne sont jamais touchés. |
+| **📊 Un tableau de bord vivant** | Processeur, carte, mémoire vidéo, RAM, température et puissance en tuiles néon sur l'accueil, et en jauges dans le jeu (<kbd>F4</kbd> pour les masquer). |
+| **🌀 Ventilation intégrée** | Cinq modes pour le ventilateur de ta carte, avec garde-fous. Plus besoin d'ouvrir MSI Afterburner. |
+| **🧪 Pipelines sous contrôle** | Préparation des pipelines de shaders avec notification « prêt », et avertissement avant de jouer s'il en reste à fabriquer. |
+| **🔎 Diagnostic des lenteurs** | Test de 2 minutes, recherche de la cause des FPS bas, rapport de performances détaillé (envoi uniquement si tu l'acceptes). |
+| **🧰 Une boîte à outils** | Vérification et installation des DLL nécessaires, compilateur de shaders, installation de logiciels utiles par winget. |
 
-**F10 en jeu** ouvre les réglages de LarpCity. Pour revenir au lanceur sans quitter le jeu, utilise **Alt+Tab**. Les options historiques d’autres moteurs peuvent encore apparaître dans certaines pages ; elles ne sont pas appliquées au lancement LARP.
+> **Pas de promesse de FPS.** Les performances dépendent du moteur, de la scène, du processeur, de la carte et des réglages. Leonida Nights règle, mesure et explique ; il ne change pas ce que le moteur peut faire. À titre de repère, les développeurs de LarpCity mesurent environ 20 à 22 FPS de médiane sur une RTX 3070 Ti en conduite.
 
-## Image et génération d’images
+---
 
-Pour une Radeon, commence avec **Upscaler : FSR**, puis choisis la qualité selon ta carte. Compare la netteté et les performances sur une même scène avant d’ajouter d’autres changements.
+## ✦ Installation en 3 minutes
 
-Dans les options du lanceur, **Génération d’images : 2×** sélectionne automatiquement FSR et le générateur FSR sur Radeon. Si tu désactives ensuite l’upscaler, le lancement rétablit l’upscaler nécessaire au mode 2×.
+1. **Télécharge** `Leonida-Nights.exe` sur la [page des releases](https://github.com/lerapeurdu62280-debug/leonida-nights/releases/latest) et place-le dans le dossier de ton choix. Il se met ensuite à jour tout seul (mises à jour signées et vérifiées).
+2. **Ouvre-le**, puis laisse-lui installer le moteur : le bouton d'installation choisit le bon build pour ta carte. Dans **Outils → Version de LARP à installer**, tu règles le canal :
+   - *La plus récente* (candidates comprises), par défaut ;
+   - *Stable seulement*.
+3. **Indique ton dossier de jeu**, celui qui contient `game_scarlett_master.exe`, puis appuie sur <kbd>Entrée</kbd>.
 
-La génération d’images peut améliorer la fluidité visuelle, mais elle ne supprime pas les ralentissements de compilation, les limites du processeur ou les problèmes de mémoire. À faible fréquence réelle, des saccades et des artefacts peuvent rester visibles.
+Le premier démarrage d'un nouveau moteur construit les shaders et les pipelines : c'est long, une seule fois (voir [Pipelines](#-pipelines-de-shaders)).
 
-## Manette PS5
+> Leonida Nights ne fournit aucun fichier de jeu. Utilise les tiens. LarpCity est un projet distinct, installé à côté.
 
-Dans **Options LARP** :
+### Commandes de la page Jouer
 
-| Option | Valeur pour une DualSense |
+| Touche | Action |
 |---|---|
-| Mode de contrôle | `pad` |
-| Boutons affichés | `playstation` |
-| Gâchettes DualSense | `1` ou `auto` |
+| <kbd>Entrée</kbd> | Lancer le jeu |
+| <kbd>P</kbd> | Options LARP (jeu fermé) |
+| <kbd>F7</kbd> | Menu Argent |
+| <kbd>S</kbd> | Demander l'arrêt du jeu |
+| <kbd>R</kbd> | Outils de rapport |
+| <kbd>Échap</kbd> | Quitter le lanceur |
+| <kbd>F4</kbd> (en jeu) | Afficher / masquer les jauges néon |
+| <kbd>F10</kbd> (en jeu) | Menu de réglages de LarpCity |
 
-Si la manette n’est pas détectée, vérifie d’abord sa connexion dans Windows puis les journaux du moteur. La présence de SDL3 peut modifier le chemin d’entrée et les effets disponibles : suis les indications de la version de LarpCity utilisée. Leonida Nights ne fournit pas de pilote ni de remappeur de manette.
+---
 
-## Menu Argent
+## ✦ Le tableau de bord
 
-Le menu F7 est une **interface personnalisée**. L’application de l’argent repose sur **[Xbox Game Trainer, par edupode](https://github.com/edupode/Xbox-game-trainer)**, distribué séparément. Le menu n’est pas fonctionnel sans un module compatible chargé par LARP.
+Sur l'accueil, des **tuiles de verre** affichent des mesures réelles, rafraîchies toutes les 2 secondes : charge du processeur, charge de la carte, mémoire vidéo, RAM, et sur NVIDIA température et puissance. Chaque tuile a son anneau néon et son historique.
 
-1. Installe le module compatible selon sa documentation ; l’intégration locale utilise `mods\victory_cheats.dll` dans le dossier LARP.
-2. Lance le jeu **depuis Leonida Nights** et charge ta partie.
-3. Reviens au lanceur avec **Alt+Tab**, puis appuie sur **F7**.
-4. Choisis une somme et clique sur **Ajouter l’argent**.
-5. Vérifie le résultat en jeu, puis sauvegarde pour le conserver.
+En jeu, les mêmes mesures s'affichent en **jauges colorées** par-dessus l'image, sans capturer la souris. La touche <kbd>F4</kbd> les masque ; si le jeu l'utilise déjà, le lanceur prend la première touche libre parmi <kbd>F6</kbd>, <kbd>F8</kbd> et <kbd>F12</kbd>. Menu **Outils → Jauges néon dans le jeu**.
 
-Le montant demandé est compris entre **1 et 50 000 000**. « Demande envoyée » indique l’envoi de la commande, pas la confirmation du nouveau solde. Le module doit reconnaître la version du jeu et être prêt.
+---
 
-**Le compteur à l’écran peut rester ancien.** Lors des essais locaux, le journal du module confirmait une augmentation de l’inventaire avant l’actualisation du HUD. Un achat ou le rechargement d’une sauvegarde peut actualiser le compteur. Vérifie avant de répéter l’ajout pour éviter de cumuler les demandes.
+## ✦ Ventilation, sans MSI Afterburner
 
-## Mettre LarpCity à jour sans perdre sa progression
+**Outils → Ventilation de la carte graphique…** affiche la carte, sa température et son ventilateur, et propose cinq modes.
 
-1. Ferme le jeu et garde ton ancien dossier LARP.
-2. Extrais la nouvelle version dans **un autre dossier**.
-3. Utilise l’outil de migration fourni par cette version et choisis **Copy** pour conserver les données dans l’ancien dossier. Vérifie le transfert de `data\`, des réglages, des contrôles et des modules nécessaires.
-4. Dans Leonida Nights, ouvre **Options LARP → Dossier LARP…** et sélectionne le nouveau dossier.
-5. Ferme puis rouvre le lanceur avant le prochain essai.
+<p align="center">
+  <img src="docs/ventilation.svg" alt="Courbes de ventilation des modes Silencieux, Équilibré, Performance et Maximum" width="760">
+</p>
 
-**Copier le cache ne garantit pas sa réutilisation.** Consulte la ligne **Shader Cache Impact** du `BUILD.txt` : `FULL` signifie qu’une reconstruction est attendue. LarpCity **1.2.4-amd annonce FULL par rapport à 1.2.3-amd.2**. Laisse la préparation se terminer ; aucune durée n’est garantie sur ta machine.
+| Mode | Principe |
+|---|---|
+| **Automatique** | Le pilote décide, comme d'origine. |
+| **Silencieux** | 30 % à 40 °C, 100 % dès 80 °C. |
+| **Équilibré** | 35 % à 40 °C, 100 % dès 78 °C. |
+| **Performance** | 50 % à 40 °C, 100 % dès 78 °C. |
+| **Maximum** | 100 % tout le temps. |
 
-Pour revenir en arrière, sélectionne l’ancien dossier. Si tu as progressé entre-temps dans la nouvelle version, copie d’abord ses sauvegardes de côté : l’ancien dossier contient encore la progression au moment de la migration.
+**Garde-fous, toujours actifs :** jamais sous 30 %, au moins 90 % dès 80 °C, retour au mode automatique si le réglage échoue, et à la fermeture du lanceur sur NVIDIA.
 
-## Dépannage
+| Carte | Fonctionnement |
+|---|---|
+| **NVIDIA** | Le lanceur lit la température et règle le ventilateur toutes les 3 secondes (NVAPI). Le pilote exige en général les droits administrateur : en cas de refus, le lanceur le dit avec les codes du pilote et propose de se relancer en administrateur. Fonction **expérimentale**. |
+| **AMD Radeon RX 5000 et plus** | Le lanceur écrit la courbe du mode dans la carte (Overdrive 8), qui la suit seule. La courbe d'origine est rétablie en mode Automatique. Vérifié sur une RX 6600. |
+| **Radeon plus anciennes** | Réglage direct du pourcentage (Overdrive 5) quand la carte le permet. |
+
+Si ta carte ne laisse pas le lanceur régler son ventilateur, la fenêtre l'indique et ne modifie rien.
+
+---
+
+## ✦ Pipelines de shaders
+
+Le moteur traduit les shaders puis fabrique des pipelines. Tant qu'il en reste, le processeur est occupé et les FPS sont faussés.
+
+- **Préparer les pipelines** (menu Outils) lance la préparation, suit sa progression et **te prévient quand c'est prêt**.
+- **Avant de jouer**, si la dernière partie s'est arrêtée avec des pipelines encore en fabrication, le lanceur t'avertit. Tu peux jouer quand même ou annuler.
+- Chaque mise à jour du moteur indique son **impact sur le cache** (`BUILD.txt`) : *FULL* veut dire reconstruction, une fois. Garde ton dossier `cache\`, il est remplacé automatiquement.
+
+---
+
+## ✦ Diagnostic des FPS
+
+- **Test de 2 minutes** : mesure puis règle.
+- **Chercher la cause des FPS bas** : deux mesures comparées.
+- **Trouver quels effets ralentissent** : jeu lancé et immobile, le lanceur coupe un groupe d'effets à la fois (lancer de rayons, reflets, éclairage global, volumétrique, eau, particules, ombres), mesure le gain et remet tes réglages d'origine, même si le jeu se ferme.
+- **Rapport de performances** : analyse du journal du jeu, mesures de la machine (processeur, mémoire, disque, carte) et vérifications (Resizable BAR, vitesse de la RAM, DLL, pilote).
+
+**Confidentialité.** Aucun envoi sans ton accord. Le rapport contient le matériel, l'analyse des mesures et l'activité du lanceur ; les chemins de dossiers ne sont pas envoyés et seuls quelques programmes connus (Afterburner, Discord, etc.) sont nommés, jamais les autres.
+
+---
+
+## ✦ Boîte à outils
+
+| Outil | À quoi ça sert |
+|---|---|
+| **Vérifier / installer les DLL nécessaires** | Détecte les DLL du moteur, de DLSS, de Streamline et de FSR manquantes, le runtime Visual C++ et les fichiers bloqués par Windows, puis répare. |
+| **Compilateur de shaders** | Installe le Vulkan SDK (glslc et DXC) et compile un shader depuis le lanceur. |
+| **Logiciels (winget)** | Fenêtre séparée pour installer ou mettre à jour des logiciels utiles, avec vérification de ce qui est déjà présent. |
+| **Vérifier l'installation de LARP** | Contrôle le moteur sans toucher aux sauvegardes. |
+| **Sauvegardes** | Copies de sécurité avant chaque partie, restauration et export. |
+
+---
+
+## ✦ Image, manette, argent
+
+<details>
+<summary><strong>Image et génération d'images</strong></summary>
+
+Sur Radeon, commence avec **Upscaler : FSR**. Choisir **Génération d'images : 2×** active aussi FSR et son générateur pour éviter une combinaison qui bloque le lancement. La génération d'images améliore la fluidité visuelle ; elle ne supprime ni les ralentissements de compilation, ni les limites du processeur, ni les problèmes de mémoire. Si tu actives la génération d'images avec une résolution de sortie plus grande que ton écran, les images générées coûtent des FPS : règle `LARP_RESOLUTION` sur la taille de ta fenêtre.
+</details>
+
+<details>
+<summary><strong>Manette PS5</strong></summary>
+
+Dans **Options LARP** : mode de contrôle `pad`, boutons affichés `playstation`, gâchettes DualSense `1` ou `auto`. Si la manette n'est pas détectée, vérifie sa connexion dans Windows, puis la présence de `bin\SDL3.dll` (Outils → Vérifier / installer les DLL) et les journaux du moteur.
+</details>
+
+<details>
+<summary><strong>Menu Argent (<kbd>F7</kbd>)</strong></summary>
+
+Interface personnalisée : l'application de l'argent repose sur le module **[Xbox Game Trainer d'edupode](https://github.com/edupode/Xbox-game-trainer)**, distribué séparément. Sans module compatible chargé par LARP, le menu ne fait rien.
+
+1. Installe le module (`mods\victory_cheats.dll` dans le dossier LARP).
+2. Lance le jeu depuis Leonida Nights et charge ta partie.
+3. <kbd>Alt</kbd>+<kbd>Tab</kbd> vers le lanceur, <kbd>F7</kbd>, choisis une somme (de 1 à 50 000 000) et valide.
+
+« Demande envoyée » confirme l'envoi, pas le nouveau solde : le compteur à l'écran peut se mettre à jour plus tard. Ne répète pas à l'aveugle.
+</details>
+
+---
+
+## ✦ Mettre LarpCity à jour sans perdre sa progression
+
+Le lanceur le fait pour toi (bouton d'installation, canal au choix) et garde `data\`, `cache\`, `mods\`, `logs\`, `options.ini` et `controls.ini`. Pour le faire à la main : extrais la nouvelle version dans un autre dossier, migre avec l'outil fourni en choisissant **Copy**, puis sélectionne le nouveau dossier. Pour revenir en arrière, sélectionne l'ancien.
+
+---
+
+## ✦ Dépannage
 
 | Symptôme | À vérifier |
 |---|---|
-| Entrée ne lance rien | Jeu déjà ouvert ou préparation en cours, dossier LARP, dossier du jeu et messages d’activité du lanceur. |
-| 2× empêche le démarrage | Utiliser cette version du lanceur ; vérifier FSR et le générateur FSR sur Radeon. |
-| Premier lancement très long | Regarder la progression des pipelines et le `BUILD.txt` ; une mise à jour peut imposer une reconstruction. |
-| Argent inchangé à l’écran | Module chargé, partie chargée, journal du trainer et actualisation du compteur. Ne pas répéter à l’aveugle. |
+| <kbd>Entrée</kbd> ne lance rien | Jeu déjà ouvert ou préparation en cours, dossier LARP, dossier du jeu, messages d'activité du lanceur. |
+| Premier lancement très long | Progression des pipelines, `BUILD.txt` : une mise à jour peut imposer une reconstruction. |
+| FPS bas, carte à 99 % | Pipelines terminés ? RAM à sa vitesse annoncée (XMP/EXPO) ? Resizable BAR actif ? Overlays fermés ? Lance « Chercher la cause des FPS bas ». |
 | Fermeture avec « device removed » | Conserver le journal et le code exact ; le code seul ne prouve pas une cause unique. |
-| Manette non reconnue | Connexion Windows, réglages `pad` et chemin d’entrée utilisé par cette version du moteur. |
+| Manette non reconnue | Connexion Windows, réglages `pad`, `bin\SDL3.dll`. |
+| Ventilation refusée | Lire le message (codes du pilote) ; sur NVIDIA, accepter la relance en administrateur. |
 
-Les journaux LARP sont accessibles dans **Options LARP → Journaux LARP**, sous `logs\` dans le dossier sélectionné. Les réglages du lanceur sont conservés dans `%LOCALAPPDATA%\VIctory\launcher.ini` pour compatibilité avec sa base d’origine.
+Les journaux sont dans **Options LARP → Journaux LARP** (`logs\` du dossier moteur). Les réglages du lanceur sont dans `%LOCALAPPDATA%\VIctory\launcher.ini`.
 
-## Sources et validation
+---
 
-- [`launcher/Larp.cs`](launcher/Larp.cs) : options, construction de la commande de lancement et menu Argent.
-- [`launcher/LeonidaShell.cs`](launcher/LeonidaShell.cs) : interface et raccourcis.
-- [`launcher/Saves.cs`](launcher/Saves.cs) : sauvegardes et copies de sécurité.
-- [`tests/`](tests/) : contrôles d’intégration et du protocole du menu Argent.
+## ✦ Compiler et tester
 
-Pour lancer les contrôles depuis PowerShell :
+Le compilateur C# du .NET Framework fourni avec Windows suffit ; aucun SDK Rust n'est nécessaire pour le **lanceur**.
+
+```bat
+launcher\build-launcher.cmd
+launcher\build-launcher.cmd "C:\Mon dossier\Leonida Nights.exe"
+```
 
 ```powershell
 .\tests\run-tests.ps1
 ```
 
-Les contrôles utilisent des fichiers de test et la réflexion .NET, sans lancer le jeu. **Donne toujours un dossier moteur de test isolé à `TestLarp`** : il y écrit des réglages. Les tests de cohérence ne prouvent pas les performances ni la compatibilité en jeu de chaque version du moteur.
+Les contrôles utilisent des fichiers de test et la réflexion .NET, sans lancer le jeu. Ils ne prouvent ni les performances, ni la compatibilité en jeu de chaque version du moteur. Pour personnaliser le fond, place un `fond.png` à côté de l'exécutable (ignoré par Git).
 
-## Crédits et licence
+Fichiers clés : [`launcher/Larp.cs`](launcher/Larp.cs) (options et lancement), [`launcher/LeonidaShell.cs`](launcher/LeonidaShell.cs) (interface), [`launcher/Fans.cs`](launcher/Fans.cs) (ventilation), [`launcher/LiveTiles.cs`](launcher/LiveTiles.cs) (tuiles et pipelines), [`launcher/OverlayHud.cs`](launcher/OverlayHud.cs) (jauges), [`launcher/Dlls.cs`](launcher/Dlls.cs) (DLL), [`tests/`](tests/).
 
-Leonida Nights est une **version modifiée du lanceur d’edupode**, issue de [cold-project-vi](https://github.com/edupode/cold-project-vi), historiquement appelé lanceur de Julia. La base initiale documentée est la version 0.3.56, commit `8439c60c0332bcebfee0044a41fa5837e6e6c01f`.
+---
 
-Merci aux auteurs de **LARP / LarpCity**, à **CNF** pour la base d’origine du moteur, à **edupode** pour le lanceur et Xbox Game Trainer, ainsi qu’aux projets Mandy et jaxe utilisés dans les versions précédentes. Le code historique de ces intégrations reste présent ; il n’est plus le parcours principal présenté ici.
+## ✦ Crédits et licence
 
-Distribué sous **GPL-3.0**. Voir [`LICENSE`](LICENSE). Leonida Nights est un projet de fans, ni affilié à Rockstar Games ni approuvé par eux.
+Leonida Nights est une **version modifiée du lanceur d'edupode**, issue de [cold-project-vi](https://github.com/edupode/cold-project-vi), historiquement le lanceur de Julia (base 0.3.56, commit `8439c60c0332bcebfee0044a41fa5837e6e6c01f`).
+
+Merci aux auteurs de **LARP / LarpCity**, à **CNF** pour la base d'origine du moteur, à **edupode** pour le lanceur et Xbox Game Trainer, aux projets Mandy et jaxe des versions précédentes, et aux projets publics dont les interfaces ont servi de référence pour la ventilation (LibreHardwareMonitor, TempMonitor).
+
+Distribué sous **GPL-3.0**, voir [`LICENSE`](LICENSE). Leonida Nights est un projet de fans, ni affilié à Rockstar Games ni approuvé par eux.
 
 <p align="center"><sub>EI S.O.S INFO LUDO</sub></p>

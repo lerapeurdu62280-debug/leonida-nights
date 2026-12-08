@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -201,5 +202,36 @@ namespace VIctoryLauncher
                 MessageBox.Show(this, T("Les pipelines sont construits : plus rien ne se fabrique depuis 2 minutes et le cache est stable (", "The pipelines are built: nothing has been made for 2 minutes and the cache is stable (") + (size / 1048576) + T(" Mo). Tu peux fermer le jeu.", " MB). You can close the game."), T("Pipelines de shaders", "Shader pipelines"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
-    }
+    
+        // Les pipelines encore en fabrication à la fin du dernier journal « play-*.log » (0 = tout était prêt ou aucun journal).
+        internal static int PipelinesPendingIn(string text)
+        {
+            int n = 0;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text ?? "", @"\((\d+) being made\)")) n = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            return n;
+        }
+
+        // Avant de jouer : si la dernière partie s'est arrêtée avec des pipelines à fabriquer, on prévient (saccades en jeu).
+        bool PipelinePendingCheck()
+        {
+            if (!UseLarp) return true;
+            int pending = 0;
+            try
+            {
+                foreach (var f in new DirectoryInfo(LarpLogs).GetFiles("play-*.log").OrderByDescending(x => x.LastWriteTime).Take(1))
+                    using (var fs = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                    {
+                        long take = Math.Min(fs.Length, 400000);
+                        fs.Seek(-take, SeekOrigin.End);
+                        var buf = new byte[take]; int got = fs.Read(buf, 0, buf.Length);
+                        pending = PipelinesPendingIn(System.Text.Encoding.UTF8.GetString(buf, 0, got));
+                    }
+            }
+            catch (Exception) { return true; }
+            if (pending < 50) return true;
+            return MessageBox.Show(this, T("Les pipelines de shaders ne sont pas tous prêts : la dernière partie s'est arrêtée avec " + pending + " encore en fabrication. Jouer maintenant donne des saccades et des FPS faussés (ils occupent le processeur)." + Environment.NewLine + Environment.NewLine + "Oui : jouer quand même.   Non : annuler (Outils > « Préparer les pipelines de shaders » les termine et prévient quand c'est prêt).",
+                "Not all the shader pipelines are ready: the last session stopped with " + pending + " still being made. Playing now means stutter and skewed FPS (they use the CPU)." + Environment.NewLine + Environment.NewLine + "Yes: play anyway.   No: cancel (Tools > \"Prepare the shader pipelines\" finishes them and tells you when ready)."),
+                "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+        }
+}
 }

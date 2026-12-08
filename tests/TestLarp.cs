@@ -70,6 +70,9 @@ class TestLarp {
   Check(fan("quiet",80)>=90 && fan("quiet",76)==75 && fan("balanced",95)==100 && fan("max",10)==100,"fan: at least 90 % from 80 C, max mode always 100");
   object[] fargs={null};var fb=assembly.GetType("VIctoryLauncher.GpuFanBackend").GetMethod("Create",flags).Invoke(null,fargs);
   Console.WriteLine("INFO fan backend on this PC: "+(fb==null?"none ("+fargs[0]+")":fb.GetType().Name));
+  var pp=type.GetMethod("PipelinesPendingIn",flags);
+  Check((int)pp.Invoke(null,new object[]{alog+" dropped per frame: 0 without a host pipeline (83578 being made), 0"+Environment.NewLine+"x (120 being made)"})==120,"pending pipelines: the last count of the log is used");
+  Check((int)pp.Invoke(null,new object[]{"nothing here"})==0 && (int)pp.Invoke(null,new object[]{null})==0,"pending pipelines: no count means none");
   sp=new object[]{"a.txt","o",null,null,true,null};
   Check(sa.Invoke(null,sp)==null,"unknown shader extension refused");
  }
