@@ -44,6 +44,10 @@ class TestLarp {
   Check(((string)sa.Invoke(null,sp)).Contains("-spirv") && (string)sp[5]=="dxc.exe","hlsl goes to dxc with spirv");
   sp=new object[]{"a.hlsl","o","ps_6_0 & calc","main",true,null};
   Check(sa.Invoke(null,sp)==null,"hlsl profile with injection refused");
+  var ls=assembly.GetType("VIctoryLauncher.LiveStats");object[] ra={0.0,0.0};ls.GetMethod("Ram",flags).Invoke(null,ra);
+  var gl=ls.GetMethod("GpuLoad",flags);gl.Invoke(null,null);System.Threading.Thread.Sleep(1200);float g1=(float)gl.Invoke(null,null);
+  Check((double)ra[1]>1 && (double)ra[0]>0 && (double)ra[0]<(double)ra[1],"live tiles read the PC memory");
+  Check(g1>=-1f && g1<=1f,"live tiles read a GPU load between 0 and 1 (or none)");
   sp=new object[]{"a.txt","o",null,null,true,null};
   Check(sa.Invoke(null,sp)==null,"unknown shader extension refused");
  }

@@ -149,7 +149,7 @@ namespace VIctoryLauncher
                 if (!LarpGameUp())
                 {
                     if (testOn) { testOn = false; Log(T("Test de 2 minutes interrompu : le jeu s'est fermé avant la fin.", "2-minute test stopped: the game closed before the end.")); }
-                    if (larpLive != null) { larpLive = null; larpMemHigh = 0; larpMemAlerted = false; larpLogPath = null; larpFps = 0; if (leoPlay != null) leoPlay.Invalidate(); }
+                    if (larpLive != null) { larpLive = null; larpMemHigh = 0; larpMemAlerted = false; larpLogPath = null; larpFps = 0; larpPipeMaking = 0; larpPipeMissing = 0; pipePrep = false; if (leoPlay != null) leoPlay.Invalidate(); }
                     if ((DateTime.Now - larpNewAt).TotalMinutes >= 30) { larpNewAt = DateTime.Now; System.Threading.ThreadPool.QueueUserWorkItem(_ => LarpCheckNew()); }
                     return;
                 }
@@ -193,13 +193,15 @@ namespace VIctoryLauncher
                     double b = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
                     if (b > 0) mem.Add(double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) * 100.0 / b);
                 }
+                foreach (Match m in Regex.Matches(text, @"\((\d+) being made\)")) larpPipeMaking = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                foreach (Match m in Regex.Matches(text, @"(\d+) without a host pipeline")) larpPipeMissing = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
                 int shaders = -1;
                 if (larpTick++ % 3 == 0) shaders = LarpShaderCount();
                 // La taille de l'image que le jeu calcule (sortie de l'upscaler) et celle de la fenêtre, lues dans le journal.
                 string outSize = null;
                 var mu = Regex.Matches(text, @"max_upscale=(\d+)x(\d+)");
                 if (mu.Count > 0) outSize = mu[mu.Count - 1].Groups[1].Value + "x" + mu[mu.Count - 1].Groups[2].Value;
-                Post(() => { if (outSize != null) LarpCheckOutput(outSize); LarpSampleDone(fps, mem, shaders); });
+                Post(() => { if (outSize != null) LarpCheckOutput(outSize); LarpSampleDone(fps, mem, shaders); PipelineWatch(); });
             }
             catch (Exception) { }
         }
@@ -620,6 +622,7 @@ namespace VIctoryLauncher
             add(shaders.DropDownItems, T("Compiler un shader…", "Compile a shader…"), ShaderCompile, false);
             menu.Items.Add(shaders);
             add(menu.Items, T("Logiciels (winget)…", "Software (winget)…"), WingetWindow, false);
+            if (UseLarp) add(menu.Items, T("Préparer les pipelines de shaders (avertit quand c'est prêt)", "Prepare the shader pipelines (tells you when ready)"), PipelinePrepStart, pipePrep);
             var saves = new ToolStripMenuItem(T("Sauvegardes", "Saves"));
             add(saves.DropDownItems, T("Restaurer une copie…", "Restore a backup…"), RestoreBackup, false);
             add(saves.DropDownItems, T("Exporter (zip sur le Bureau)…", "Export (zip on the Desktop)…"), ExportSave, false);
@@ -672,6 +675,7 @@ namespace VIctoryLauncher
 
         int LarpPerfBlock(Panel page, int X, int y, int W)
         {
+            y = LiveTilesBlock(page, X, y, W);
             page.Controls.Add(new Heading(T("Dernière partie", "Last game")) { Location = new Point(X, y), Width = W });
             y += 34;
             larpPerfLabel = new Label { Location = new Point(X, y), Size = new Size(W, 58), ForeColor = Theme.Text, BackColor = Theme.Back };
