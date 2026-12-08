@@ -51,15 +51,20 @@ class TestLarp {
   var hk=assembly.GetType("VIctoryLauncher.OverlayHud").GetMethod("FreeKeys",flags);
   Check(((string[])hk.Invoke(null,new object[]{"jump=Space; map=F9"}))[0]=="F4","overlay takes F4 when the game does not use it");
   Check(((string[])hk.Invoke(null,new object[]{"photo = F4"}))[0]=="F6","overlay skips F4 when the game binds it");
-  string dini=Path.Combine(folder,"draws.ini");File.WriteAllText(dini,";keep"+Environment.NewLine+"[untested]"+Environment.NewLine+"grass_lod = 2"+Environment.NewLine+"tree_quality = default"+Environment.NewLine);
-  var ld=type.GetMethod("LarpApplyLowDraws",flags);int changed=(int)ld.Invoke(null,new object[]{dini});string dtext=File.ReadAllText(dini);
-  Check(changed==5 && dtext.Contains("grass_lod = 2") && dtext.Contains("directional_shadow_quality = low") && dtext.Contains("tree_quality = low") && dtext.Contains(";keep"),"low-draw settings written, player's own value kept");
-  Check((int)ld.Invoke(null,new object[]{dini})==0,"low-draw settings applied only once");
+  string dini=Path.Combine(folder,"draws.ini");File.WriteAllText(dini,";keep"+Environment.NewLine+"[untested]"+Environment.NewLine+"grass_lod = 2"+Environment.NewLine+"tree_quality = low"+Environment.NewLine+"small_cull_threshold = 2"+Environment.NewLine);
+  var ld=type.GetMethod("LarpUndoLowDraws",flags);int changed=(int)ld.Invoke(null,new object[]{dini});string dtext=File.ReadAllText(dini);
+  Check(changed==2 && dtext.Contains("grass_lod = 2") && dtext.Contains("tree_quality = default") && dtext.Contains("small_cull_threshold = default") && dtext.Contains(";keep"),"the 1.0.40 low-draw settings are undone, the player's own value kept");
+  Check((int)ld.Invoke(null,new object[]{dini})==0,"undo happens only once");
   var dm=type.GetMethod("DllMissing",flags);string dbin=Path.Combine(folder,"dllbin");Directory.CreateDirectory(Path.Combine(dbin,"fsr"));
   File.WriteAllText(Path.Combine(dbin,"msvcp140.dll"),"x");File.WriteAllText(Path.Combine(dbin,"fsr","amd_fidelityfx_loader_dx12.dll"),"x");
   var dmiss=(System.Collections.Generic.List<string>)dm.Invoke(null,new object[]{dbin,false});
   Check(dmiss.Contains("SDL3.dll") && !dmiss.Contains("msvcp140.dll") && !dmiss.Any(x=>x.StartsWith("dlss")),"missing DLLs found, NVIDIA ones only on NVIDIA");
   Check(((System.Collections.Generic.List<string>)dm.Invoke(null,new object[]{dbin,true})).Contains(@"dlss\nvngx_dlss.dll"),"NVIDIA DLLs required on a GeForce");
+  string alog="x 14.4 fps, 69.4 ms/frame (10.8 ms preparing: copies 0.1 ms 0.3 MB; 0.0 ms on the GPU; 0.1 ms copying back 0.0 MB), 9286 draws/frame; dropped"+Environment.NewLine+"60.0 fps, 16.7 ms/frame (1.0 ms preparing: copies 0.1 ms 0.0 MB; 0.0 ms on the GPU; 0.1 ms copying back 0.0 MB), 12 draws/frame; dropped"+Environment.NewLine+"18.4 fps, 54.5 ms/frame (9.9 ms preparing: copies 0.1 ms 0.3 MB; 0.1 ms on the GPU; 0.1 ms copying back 0.0 MB), 7310 draws/frame; dropped";
+  var ap=(System.Collections.Generic.List<double[]>)type.GetMethod("AbParse",flags).Invoke(null,new object[]{alog});
+  Check(ap.Count==3 && ap[0][0]==69.4 && ap[0][1]==9286,"A/B test reads ms per frame and draws from the game log");
+  Check(Math.Abs((double)type.GetMethod("AbMs",flags).Invoke(null,new object[]{ap})-61.95)<0.01,"A/B test averages only in-game samples (menus ignored)");
+  Check((double)type.GetMethod("AbMs",flags).Invoke(null,new object[]{new System.Collections.Generic.List<double[]>()})==-1,"A/B test says no measure without an in-game sample");
   sp=new object[]{"a.txt","o",null,null,true,null};
   Check(sa.Invoke(null,sp)==null,"unknown shader extension refused");
  }

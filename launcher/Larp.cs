@@ -108,27 +108,25 @@ namespace VIctoryLauncher
             LarpConfig.Set(launch ? Path.Combine(LarpDir, "options.ini") : LarpSettings,
                 key, value, launch ? null : LarpMenuKey(key) ? "menu" : "picture");
         }
-        // RTX 3050 (rapports #25 #26 #27) : 14-18 FPS en extérieur avec 8 000 à 10 000 appels de dessin par image, la carte à 99 %,
-        // le fil de rendu du jeu à 90-99 % d'un cœur, et les FPS qui suivent le nombre d'appels, pas la définition. Les ombres
-        // redessinent la scène, l'herbe, les arbres et les petits objets ajoutent des milliers d'appels : on les allège (valeurs
-        // listées par le moteur dans settings.ini, section untested). Seules les clés restées à « default » sont touchées.
+        // La 1.0.40 allégeait ces six réglages (ombres, herbe, arbres, petits objets, véhicules) pour réduire les appels de dessin d'une
+        // RTX 3050. Le rapport #29 (1.0.42) montre qu'ils ne les réduisent pas (6 412 contre 6 500 à 8 500) : ils ne faisaient que
+        // dégrader l'image. On remet « default » une seule fois, et seulement là où la valeur est encore celle que le lanceur avait écrite.
         static readonly string[][] LarpLowDraws = {
             new[] { "directional_shadow_quality", "low" }, new[] { "local_shadow_quality", "low" }, new[] { "small_cull_threshold", "2" },
             new[] { "grass_lod", "0.5" }, new[] { "tree_quality", "low" }, new[] { "vehicle_hd_count", "2" } };
-        internal static int LarpApplyLowDraws(string ini)
+        internal static int LarpUndoLowDraws(string ini)
         {
             int n = 0;
             foreach (var kv in LarpLowDraws)
-                if (LarpConfig.Get(ini, kv[0], "default", "untested") == "default") { LarpConfig.Set(ini, kv[0], kv[1], "untested"); n++; }
+                if (LarpConfig.Get(ini, kv[0], "default", "untested") == kv[1]) { LarpConfig.Set(ini, kv[0], "default", "untested"); n++; }
             return n;
         }
-        // Une seule fois par PC, pour les cartes NVIDIA de 8 Go ou moins ; le joueur reprend la main dans le menu F10 du jeu.
-        void LarpLowDrawsOnce()
+        void LarpLowDrawsUndoOnce()
         {
-            if (!UseLarp || ReadSetting("larp_draws_v1") != null || vramGb <= 0 || !hasNvidia || hasRadeon || vramGb > 8.5 || LarpGameUp() || !File.Exists(LarpSettings)) return;
-            WriteSetting("larp_draws_v1", "1");
-            int n = LarpApplyLowDraws(LarpSettings);
-            Log(T("Cartes de 8 Go : ombres, herbe, arbres et petits objets allégés (", "8 GB cards: lighter shadows, grass, trees and small objects (") + n + T(" réglages) pour réduire les appels de dessin. Modifiable dans le menu F10 du jeu.", " settings) to cut draw calls. Changeable in the game's F10 menu."));
+            if (!UseLarp || ReadSetting("larp_draws_v1") != "1" || ReadSetting("larp_draws_v2") != null || LarpGameUp() || !File.Exists(LarpSettings)) return;
+            WriteSetting("larp_draws_v2", "1");
+            int n = LarpUndoLowDraws(LarpSettings);
+            if (n > 0) Log(T("Ombres, herbe, arbres et petits objets remis aux valeurs du jeu (", "Shadows, grass, trees and small objects back to the game's values (") + n + T(" réglages) : l'allègement de la 1.0.40 ne réduisait pas les appels de dessin.", " settings): the 1.0.40 lightening did not cut draw calls."));
         }
 
         // Configurateur de démarrage : les meilleurs réglages LARP pour la machine détectée (carte, mémoire vidéo, RAM).
@@ -144,7 +142,7 @@ namespace VIctoryLauncher
             string tex = v >= 10 ? "full" : v >= 7 ? "1 level down" : "2 levels down";
             string stream = v >= 10 ? "3000" : v >= 7 ? "2500" : "2000";
             // NVIDIA 8 Go ou moins (ex. RTX 3050 : budget réel ~7,2 Go, saturé avec « 1 level down ») : textures plus légères. AMD inchangé.
-            if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = "3000"; } // 3000 : rapport RTX 3050 (#25, 08/12/2026), 2500/2500 Mo plein, 1,3 Go libre, 14-18 FPS en extérieur ; 2000 puis 2500 sont restés pleins, à confirmer par le prochain rapport
+            if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = v <= 6.5 ? "1500" : "3000"; } // 1500 sur 6 Go : conseil des développeurs LARP (rc.2, budget auto trop haut) ; 3000 : rapport RTX 3050 (#25, 08/12/2026), 2500/2500 Mo plein, 1,3 Go libre, 14-18 FPS en extérieur ; 2000 puis 2500 sont restés pleins, à confirmer par le prochain rapport
             // DLSS sur GeForce RTX (la génération d'images DLSS seulement en RTX 40/50) ; FSR partout ailleurs.
             bool dlss = hasNvidia && anyRtx && !integratedOnly;
             var plan = new List<string[]> {
@@ -152,7 +150,6 @@ namespace VIctoryLauncher
                 new[] { "frame_generator", dlss && rtx40 ? "dlss" : "fsr" }, new[] { "frame_generation", integratedOnly ? "off" : "2x" },
                 new[] { "texture_detail", tex }, new[] { "stream_budget", stream }, new[] { "frame_rate", "60" }, new[] { "dred", "0" } };
             LarpApplyProfile(plan);
-            if (hasNvidia && !hasRadeon && v <= 8.5 && File.Exists(LarpSettings)) LarpApplyLowDraws(LarpSettings);
             summary = string.Format("{0} · {1:0} {2} · RAM {3:0} {2}", gpuName, v, T("Go", "GB"), ram);
             return plan;
         }

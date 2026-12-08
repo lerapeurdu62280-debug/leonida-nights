@@ -611,6 +611,7 @@ namespace VIctoryLauncher
             {
                 add(menu.Items, T("Test de 2 minutes : mesurer et régler", "2-minute test: measure and tune"), LarpTestStart, false);
                 add(menu.Items, T("Chercher la cause des FPS bas (2 mesures)", "Find why FPS are low (2 measures)"), LarpCauseStart, false);
+                add(menu.Items, T("Trouver quels effets ralentissent (jeu lancé, immobile)", "Find which effects slow the game (game running, standing still)"), AbTestStart, false);
                 add(menu.Items, T("Vérifier l'installation de LARP", "Check the LARP install"), LarpVerify, false);
                 add(menu.Items, T("Vérifier / installer les DLL nécessaires", "Check / install the required DLLs"), LarpDllCheck, false);
                 var chan = new ToolStripMenuItem(T("Version de LARP à installer", "LARP version to install"));
