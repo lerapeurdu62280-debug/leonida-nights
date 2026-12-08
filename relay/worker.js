@@ -2,10 +2,10 @@
 // l'issue sur github.com/lerapeurdu62280-debug/leonida-nights avec la clé GITHUB_TOKEN, qui ne quitte jamais
 // Cloudflare (wrangler secret put GITHUB_TOKEN). Une clé fine, limitée aux issues de ce seul dépôt.
 // Contre les abus : par jour et par adresse IP, 20 rapports de plantage ou de problème et 3 de matériel (un testeur
-// actif atteignait l'ancienne limite de 5 en tout, 02/12/2026) ; 200 par jour en tout (KV LIMITS), taille bornée,
+// actif atteignait l'ancienne limite de 5 en tout, 02/12/2026) ; 2000 par jour en tout (KV LIMITS), taille bornée,
 // aucune mention @ ni lien d'image, titre et étiquettes fixés ici et pas par le client.
 const REPO = 'lerapeurdu62280-debug/leonida-nights';
-const PER_IP = { problem: 20, crash: 20, hardware: 3 }, PER_DAY = 200, MAX_BYTES = 60000;
+const PER_IP = { problem: 100, crash: 100, hardware: 10 }, PER_DAY = 2000, MAX_BYTES = 60000;
 
 export default {
   async fetch(request, env) {
