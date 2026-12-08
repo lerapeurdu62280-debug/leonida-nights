@@ -615,6 +615,11 @@ namespace VIctoryLauncher
                 menu.Items.Add(chan);
                 menu.Items.Add(new ToolStripSeparator());
             }
+            var shaders = new ToolStripMenuItem(T("Compilateur de shaders", "Shader compiler"));
+            add(shaders.DropDownItems, T("Installer le compilateur (Vulkan SDK : glslc + DXC)", "Install the compiler (Vulkan SDK: glslc + DXC)"), ShaderInstall, VulkanBin() != null);
+            add(shaders.DropDownItems, T("Compiler un shader…", "Compile a shader…"), ShaderCompile, false);
+            menu.Items.Add(shaders);
+            add(menu.Items, T("Logiciels (winget)…", "Software (winget)…"), WingetWindow, false);
             var saves = new ToolStripMenuItem(T("Sauvegardes", "Saves"));
             add(saves.DropDownItems, T("Restaurer une copie…", "Restore a backup…"), RestoreBackup, false);
             add(saves.DropDownItems, T("Exporter (zip sur le Bureau)…", "Export (zip on the Desktop)…"), ExportSave, false);

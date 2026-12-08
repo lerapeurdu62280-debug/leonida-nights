@@ -38,5 +38,13 @@ class TestLarp {
   Check(!psi.EnvironmentVariables.ContainsKey("LARP_FRAME_GENERATION"),"frame generation not forced over F10 settings");
   values[3]="2500 --bad";bool refused=false;try{type.GetMethod("LarpStartInfo",flags).Invoke(null,values);}catch(TargetInvocationException ex){refused=ex.InnerException is ArgumentException;}
   Check(refused,"invalid command-line budget refused");
+  var sa=type.GetMethod("ShaderArgs",flags);object[] sp={"a.frag","a.frag.spv",null,null,true,null};
+  Check((string)sa.Invoke(null,sp)!=null && (string)sp[5]=="glslc.exe","glsl goes to glslc");
+  sp=new object[]{"a.hlsl","a.hlsl.spv","ps_6_0","main",true,null};
+  Check(((string)sa.Invoke(null,sp)).Contains("-spirv") && (string)sp[5]=="dxc.exe","hlsl goes to dxc with spirv");
+  sp=new object[]{"a.hlsl","o","ps_6_0 & calc","main",true,null};
+  Check(sa.Invoke(null,sp)==null,"hlsl profile with injection refused");
+  sp=new object[]{"a.txt","o",null,null,true,null};
+  Check(sa.Invoke(null,sp)==null,"unknown shader extension refused");
  }
 }
