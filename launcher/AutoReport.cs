@@ -70,6 +70,8 @@ namespace VIctoryLauncher
                         foreach (var f in files)
                             try { var text = ReadShared(f); logs.Add(LogPart(Path.GetFileName(f), FpsLine(text) + text)); } catch (Exception) { }
                     }
+                    // Leonida Nights : l'analyse du journal entier, les mesures de la partie et la machine au lancement passent en premier (Telemetry.cs).
+                    if (withLogs) { var bundle = ReportBundle(); for (int b = 0; b < bundle.Count; b++) logs.Insert(b, LogPart(bundle[b].Key, bundle[b].Value)); }
                     var payload = new Dictionary<string, object> {
                         { "kind", kind }, { "said", said }, { "version", Updater.Version }, { "engine", EngineName },
                         { "gpu", h.Gpu }, { "cpu", h.Cpu }, { "summary", HardwareSummary(h) }, { "logs", logs } };
@@ -115,7 +117,7 @@ namespace VIctoryLauncher
         static Dictionary<string, object> LogPart(string name, string text)
         {
             // Sans les codes de couleur du terminal ([2m, [32m...), illisibles dans une page web.
-            return new Dictionary<string, object> { { "name", name }, { "text", Excerpt(Scrub(Ansi.Replace(text ?? "", "")), 12000) } };
+            return new Dictionary<string, object> { { "name", name }, { "text", Excerpt(Scrub(Ansi.Replace(text ?? "", "")), name.StartsWith("analyse-") ? 20000 : 12000) } };
         }
 
         // Les vraies images par seconde d'une partie mandy, depuis ses lignes « frame times over 5.1 s, 62 frames: median

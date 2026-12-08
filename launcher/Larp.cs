@@ -121,7 +121,7 @@ namespace VIctoryLauncher
             string tex = v >= 10 ? "full" : v >= 7 ? "1 level down" : "2 levels down";
             string stream = v >= 10 ? "3000" : v >= 7 ? "2500" : "2000";
             // NVIDIA 8 Go ou moins (ex. RTX 3050 : budget réel ~7,2 Go, saturé avec « 1 level down ») : textures plus légères. AMD inchangé.
-            if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = "2000"; }
+            if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = "2500"; } // 2500 : rapport RTX 3050 du 08/12/2026, 2000/2000 Mo plein, 1,6 Go libre, 77 % de mémoire au pire
             // DLSS sur GeForce RTX (la génération d'images DLSS seulement en RTX 40/50) ; FSR partout ailleurs.
             bool dlss = hasNvidia && anyRtx && !integratedOnly;
             var plan = new List<string[]> {
@@ -347,6 +347,8 @@ namespace VIctoryLauncher
             File.WriteAllText(commandFile, ""); // Never replay a command from a previous session.
             psi.EnvironmentVariables["VICTORY_CHEATS_WATCH_FILE"] = commandFile;
             Log("LARP : " + dir + " · " + log);
+            TelemetryStart(Path.GetFileNameWithoutExtension(log)); // mesures toutes les 5 s + machine au lancement (Telemetry.cs)
+            try {
             using (var writer = new StreamWriter(log, false, new UTF8Encoding(false)))
             using (var process = new Process { StartInfo = psi })
             {
@@ -357,6 +359,8 @@ namespace VIctoryLauncher
                 try { process.WaitForExit(); Log("LARP : code " + process.ExitCode + " · " + log); }
                 finally { if (gameProc == process) gameProc = null; }
             }
+            } finally { TelemetryStop(); }
+            TelemetryFinish(log); // analyse du journal entier, écrite dans logs\mesures
         }
     }
 }

@@ -203,6 +203,9 @@ namespace VIctoryLauncher
             if (engineLogs != null && Directory.Exists(engineLogs))
                 foreach (var p in Directory.GetFiles(engineLogs).OrderByDescending(File.GetLastWriteTime).Take(3))
                     CopyScrubbed(p, Path.Combine(dir, "moteur-" + Path.GetFileName(p)));
+            // Leonida Nights : analyse, mesures et machine de la dernière partie LARP.
+            foreach (var kv in ReportBundle()) File.WriteAllText(Path.Combine(dir, kv.Key + ".txt"), kv.Value, new UTF8Encoding(false));
+            try { var csv = Directory.Exists(MesuresDir) ? Directory.GetFiles(MesuresDir, "mesures-*.csv").OrderByDescending(File.GetLastWriteTime).FirstOrDefault() : null; if (csv != null) File.Copy(csv, Path.Combine(dir, Path.GetFileName(csv)), true); } catch (Exception) { }
             // The pictures the player kept (problem marks, files, the launcher), small JPEGs.
             int k = 0;
             foreach (var p in photos ?? new List<string>())
