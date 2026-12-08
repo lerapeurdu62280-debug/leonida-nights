@@ -250,7 +250,8 @@ namespace VIctoryLauncher
         {
             if (!File.Exists(csv)) return "== Mesures pendant la partie ==\r\n(pas de fichier de mesures pour cette partie : lancée avec une version du lanceur sans mesures)\r\n";
             string[] lines;
-            try { lines = File.ReadAllLines(csv); } catch (Exception e) { return "== Mesures pendant la partie ==\r\n(illisible : " + e.Message + ")\r\n"; }
+            // ReadShared : le relevé écrit encore le fichier quand le rapport part (« en cours d'utilisation » sur le rapport #28).
+            try { lines = ReadShared(csv).Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToArray(); } catch (Exception e) { return "== Mesures pendant la partie ==\r\n(illisible : " + e.Message + ")\r\n"; }
             if (lines.Length < 3) return "== Mesures pendant la partie ==\r\n(moins de 2 relevés)\r\n";
             var head = lines[0].Split(',');
             var rows = lines.Skip(1).Select(l => l.Split(',')).Where(r => r.Length == head.Length).ToList();
