@@ -195,23 +195,26 @@ namespace VIctoryLauncher
                 var known = new[] { "MSIAfterburner", "RTSS", "RTSSHooksLoader", "Discord", "GameBar", "GameBarFTServer", "obs64", "Overwolf", "OverwolfBrowser", "Steam", "steamwebhelper", "EpicGamesLauncher", "NVIDIA Overlay", "NVIDIA app", "nvcontainer", "RadeonSoftware", "iCUE", "SignalRgb", "wallpaper32", "wallpaper64", "Razer Synapse 3", "LogiOverlay", "HWiNFO64", "OneDrive", "MsMpEng", "SearchIndexer", "chrome", "msedge", "firefox" };
                 var found = all.Where(p => known.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)).GroupBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase).Select(g => g.Key + (g.Count() > 1 ? " x" + g.Count() : "")).OrderBy(x => x).ToArray();
                 add("Programmes connus en cours : " + (found.Length == 0 ? "aucun" : string.Join(", ", found)));
-                var mem = new Dictionary<string, long>();
-                foreach (var p in all) try { long cur; mem.TryGetValue(p.ProcessName, out cur); mem[p.ProcessName] = cur + p.WorkingSet64 / 1048576; } catch (Exception) { }
-                var top = mem.OrderByDescending(x => x.Value).Take(8).Select(x => x.Key + " " + x.Value + " Mo").ToArray();
-                add("Plus gros en mémoire : " + string.Join(", ", top));
-                add("Processus au total : " + all.Length);
+                add("Processus au total : " + all.Length + " (seuls les programmes de la liste ci-dessus sont nommés : jamais les autres)");
                 foreach (var p in all) p.Dispose();
             } catch (Exception) { }
             add("");
             add("== Réglages du lanceur (launcher.ini) ==");
-            try { foreach (var l in File.ReadAllLines(settingsFile)) if (l.Trim().Length > 0) add(l); } catch (Exception) { }
+            try { foreach (var l in File.ReadAllLines(settingsFile)) if (l.Trim().Length > 0) add(NoPath(l)); } catch (Exception) { }
             add("");
             add("== options.ini (lancement du moteur) ==");
-            try { foreach (var l in File.ReadAllLines(Path.Combine(LarpDir, "options.ini"))) if (l.Trim().Length > 0) add(l); } catch (Exception) { add("(absent)"); }
+            try { foreach (var l in File.ReadAllLines(Path.Combine(LarpDir, "options.ini"))) if (l.Trim().Length > 0) add(NoPath(l)); } catch (Exception) { add("(absent)"); }
             add("");
             add("== settings.ini du jeu (lignes réglées) ==");
-            try { foreach (var l in File.ReadAllLines(LarpSettings).Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith(";") && !x.StartsWith("#")).Take(150)) add(l); } catch (Exception) { add("(absent)"); }
+            try { foreach (var l in File.ReadAllLines(LarpSettings).Select(x => x.Trim()).Where(x => x.Length > 0 && !x.StartsWith(";") && !x.StartsWith("#")).Take(150)) add(NoPath(l)); } catch (Exception) { add("(absent)"); }
             return sb.ToString();
+        }
+
+        // Une valeur qui est un chemin de dossier n'est pas envoyée : un nom de personne peut s'y trouver hors de C:\Users, et les rapports sont publics.
+        static string NoPath(string line)
+        {
+            int eq = line.IndexOf('=');
+            return eq > 0 && Regex.IsMatch(line.Substring(eq + 1), @"[A-Za-z]:[\\/]|^\s*\\\\") ? line.Substring(0, eq + 1) + " <chemin non envoyé>" : line;
         }
 
         // Type du disque (SSD NVMe, SSD SATA, disque dur), place libre, pour le dossier donné.
