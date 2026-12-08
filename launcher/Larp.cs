@@ -145,6 +145,112 @@ namespace VIctoryLauncher
             Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
         }
 
+        // ---------------------------------------------------------------- installation de LARP depuis GitHub
+        // Télécharge la dernière version officielle (github.com/larpcity/larp) qui convient à la carte : le build « amd »
+        // sur Radeon seule, le build standard (version stable) sinon. Vérifie le SHA-256 s'il est publié, extrait, puis propose
+        // de préparer les shaders (le jeu les construit au premier démarrage : 30 à 60 minutes, une seule fois).
+        bool LarpInstalled { get { return File.Exists(LarpExe); } }
+
+        void LarpInstall()
+        {
+            if (busyNow || State() != GameState.None) { Log(T("Le moteur travaille déjà : attends la fin.", "The engine is already working: wait for it to finish.")); return; }
+            bool update = LarpInstalled;
+            if (MessageBox.Show(this, update
+                ? T("LARP est déjà installé. Télécharger la dernière version et la mettre à la place ?\n\nTes sauvegardes, réglages, mods et le cache des shaders sont gardés (le cache est reconstruit si le traducteur a changé).", "LARP is already installed. Download the latest version and install it over?\n\nYour saves, settings, mods and the shader cache are kept (the cache is rebuilt if the translator changed).")
+                : T("Télécharger et installer LARP (moteur LarpCity officiel, environ 130 Mo) dans :\n", "Download and install LARP (the official LarpCity engine, about 130 MB) into:\n") + LarpDir + "\n\n" + T("Continuer ?", "Continue?"),
+                "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            bool amdOnly = hasRadeon && !hasNvidia;
+            string target = LarpDir;
+            Busy(true);
+            new System.Threading.Thread(() => {
+                string error = null, version = null, tmp = Path.Combine(Path.GetTempPath(), "leonida-larp-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    System.Net.ServicePointManager.SecurityProtocol |= (System.Net.SecurityProtocolType)3072;
+                    Action<string> say = m => Post(() => Log(m));
+                    using (var web = new System.Net.WebClient())
+                    {
+                        web.Headers["User-Agent"] = "Leonida-Nights-launcher";
+                        say(T("LARP : recherche de la dernière version…", "LARP: looking for the latest version…"));
+                        var releases = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue }
+                            .DeserializeObject(web.DownloadString("https://api.github.com/repos/larpcity/larp/releases?per_page=30")) as object[];
+                        string url = null, name = null, shaUrl = null;
+                        foreach (Dictionary<string, object> r in releases ?? new object[0])
+                        {
+                            bool pre = r.ContainsKey("prerelease") && (bool)r["prerelease"];
+                            string asset = null, assetUrl = null, sums = null;
+                            foreach (Dictionary<string, object> a in (object[])r["assets"])
+                            {
+                                string n = (string)a["name"];
+                                if (n == "sha256.txt") sums = (string)a["browser_download_url"];
+                                if (!n.EndsWith("FULL.zip") || n.IndexOf("windows", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                                bool isAmd = n.IndexOf("amd", StringComparison.OrdinalIgnoreCase) >= 0;
+                                if (isAmd != amdOnly) continue;
+                                asset = n; assetUrl = (string)a["browser_download_url"];
+                            }
+                            // Sur NVIDIA on ne prend qu'une version stable ; sur Radeon, le build « amd » est publié en test.
+                            if (asset == null || (pre && !amdOnly)) continue;
+                            name = asset; url = assetUrl; shaUrl = sums; break;
+                        }
+                        if (url == null) throw new InvalidOperationException(T("Aucune version de LARP trouvée pour cette carte.", "No LARP version found for this card."));
+                        Directory.CreateDirectory(tmp);
+                        string zip = Path.Combine(tmp, name);
+                        int last = -1;
+                        web.DownloadProgressChanged += (s, e) => { int pct = e.ProgressPercentage / 10 * 10; if (pct != last) { last = pct; say("LARP : " + name + " " + pct + " %"); } };
+                        say(T("LARP : téléchargement de ", "LARP: downloading ") + name);
+                        web.DownloadFileTaskAsync(new Uri(url), zip).Wait();
+                        if (shaUrl != null)
+                        {
+                            string sums = web.DownloadString(shaUrl), want = null;
+                            foreach (var line in sums.Split('\n')) if (line.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0) { want = line.Trim().Split(' ')[0].ToLowerInvariant(); break; }
+                            if (want != null)
+                            {
+                                string got;
+                                using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(zip)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
+                                if (got != want) throw new InvalidOperationException(T("Le fichier téléchargé est corrompu (SHA-256 différent) : réessaie.", "The downloaded file is corrupt (SHA-256 differs): try again."));
+                            }
+                        }
+                        say(T("LARP : extraction…", "LARP: extracting…"));
+                        string ex = Path.Combine(tmp, "x");
+                        System.IO.Compression.ZipFile.ExtractToDirectory(zip, ex);
+                        string src = Directory.GetFiles(ex, "larp.exe", SearchOption.AllDirectories).Select(Path.GetDirectoryName).FirstOrDefault(d => Path.GetFileName(d) == "bin");
+                        if (src == null) throw new InvalidOperationException(T("Le zip ne contient pas bin\\larp.exe.", "The zip has no bin\\larp.exe."));
+                        src = Path.GetDirectoryName(src);
+                        Directory.CreateDirectory(target);
+                        // On garde ce qui est au joueur : sauvegardes, cache, options, commandes, mods, dossier du jeu.
+                        var keep = new[] { "data", "cache", "mods", "logs", "options.ini", "controls.ini", "game-dir.txt" };
+                        foreach (var file in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
+                        {
+                            string rel = file.Substring(src.Length).TrimStart('\\');
+                            string top = rel.Split('\\')[0];
+                            string dest = Path.Combine(target, rel);
+                            if (keep.Contains(top, StringComparer.OrdinalIgnoreCase) && File.Exists(dest)) continue;
+                            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                            File.Copy(file, dest, true);
+                        }
+                        version = name;
+                    }
+                }
+                catch (Exception ex) { error = ex is AggregateException && ex.InnerException != null ? ex.InnerException.Message : ex.Message; }
+                finally { try { Directory.Delete(tmp, true); } catch (Exception) { } try { if (busyNow) Busy(false); } catch (Exception) { } }
+                Post(() => {
+                    Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
+                    if (error != null) { Log(T("LARP : installation impossible : ", "LARP: install failed: ") + error); MessageBox.Show(this, error, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                    Log(T("LARP installé : ", "LARP installed: ") + version);
+                    LarpPrepareShadersAsk();
+                });
+            }) { IsBackground = true }.Start();
+        }
+
+        // Le jeu construit le cache des shaders à son premier démarrage (sur l'écran d'accueil, avec une barre de progression).
+        void LarpPrepareShadersAsk()
+        {
+            string ask = T("LARP est installé.\n\nPréparer les shaders maintenant ? Le jeu se lance et construit son cache : c'est LENT (30 à 60 minutes, barre de progression en haut de l'écran d'accueil), mais une seule fois. Ne le ferme pas avant la fin.", "LARP is installed.\n\nPrepare the shaders now? The game starts and builds its cache: it is SLOW (30 to 60 minutes, progress bar at the top of the landing screen), but only once. Do not close it before it finishes.");
+            if (MessageBox.Show(this, ask, T("Préparer les shaders", "Prepare shaders"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            if (!playButton.Enabled) { Log(T("Choisis d'abord le dossier du jeu : le bouton Jouer doit être prêt.", "Choose the game folder first: the Play button must be ready.")); return; }
+            Play();
+        }
+
         void LarpCycle(string key, int dir)
         {
             if (busyNow || State() != GameState.None) { Log(T("Ferme le jeu avant de modifier LARP.", "Close the game before changing LARP.")); return; }

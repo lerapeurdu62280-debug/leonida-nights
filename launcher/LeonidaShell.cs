@@ -185,6 +185,9 @@ namespace VIctoryLauncher
                         g.DrawLine(pen, 4, 17, 6, 17); g.DrawLine(pen, 10, 17, 20, 17);
                         g.DrawEllipse(pen, 14, 5, 4, 4); g.DrawEllipse(pen, 6, 15, 4, 4);
                         break;
+                    case "dl":
+                        g.DrawLine(pen, 12, 4, 12, 15); g.DrawLines(pen, new[] { new PointF(7.5f, 10.5f), new PointF(12, 15), new PointF(16.5f, 10.5f) }); g.DrawLines(pen, new[] { new PointF(5, 19), new PointF(19, 19) });
+                        break;
                     case "auto":
                         g.DrawLines(pen, new[] { new PointF(13, 3), new PointF(5.5f, 13), new PointF(11.5f, 13), new PointF(10.5f, 21), new PointF(18.5f, 10.5f), new PointF(12.5f, 10.5f), new PointF(13, 3) });
                         break;
@@ -357,13 +360,15 @@ namespace VIctoryLauncher
             // Jouer grisé (une préparation victory.exe warm compte comme un jeu en cours) : on dit pourquoi au lieu de rien.
             if (k == Keys.Enter)
             {
-                if (UseMandy && EngineExe == null) InstallMandy();
+                if (UseLarp && !LarpInstalled) LarpInstall();
+                else if (UseMandy && EngineExe == null) InstallMandy();
                 else if (UseVamd && EngineExe == null) InstallJaxe();
                 else if (playButton.Enabled) Play();
                 else Log(T("Jouer pas disponible : ", "Play not available: ") + (playButton.Text ?? "").Replace("→", "").Trim());
             }
             else if (k == Keys.F7 && UseLarp) MoneyMenu();
             else if (k == Keys.A && UseLarp) LarpAutoConfigure();
+            else if (k == Keys.D && UseLarp) LarpInstall();
             else if (k == Keys.P) { if (UseLarp) LarpOptions(); else PrepareEngine(); }
             else if (k == Keys.M && UseMandy) LeoUpdateMandy();
             else if (k == Keys.M && UseVamd) InstallJaxe();
@@ -527,7 +532,7 @@ namespace VIctoryLauncher
         string[][] LeoTools()
         {
             var list = new List<string[]>();
-            if (UseLarp) { list.Add(new[] { "A", T("Auto", "Auto"), "auto" }); list.Add(new[] { "F7", T("Argent", "Money"), "argent" }); }
+            if (UseLarp) { list.Add(new[] { "D", T("Installer", "Install"), "dl" }); list.Add(new[] { "A", T("Auto", "Auto"), "auto" }); list.Add(new[] { "F7", T("Argent", "Money"), "argent" }); }
             list.Add(new[] { "C", T("Caches", "Caches"), "caches" });
             list.Add(new[] { "R", T("Rapport", "Report"), "rapport" });
             list.Add(new[] { "P", UseLarp ? T("Options", "Options") : T("Préparer", "Prepare"), "options" });
@@ -542,6 +547,7 @@ namespace VIctoryLauncher
             {
                 case "F7": MoneyMenu(); break;
                 case "A": LarpAutoConfigure(); break;
+                case "D": LarpInstall(); break;
                 case "P": if (UseLarp) LarpOptions(); else PrepareEngine(); break;
                 case "M": if (UseVamd) InstallJaxe(); else LeoUpdateMandy(); break;
                 case "C": CleanCaches(); break;
@@ -630,6 +636,8 @@ namespace VIctoryLauncher
         // Ce qui gêne avant de jouer, dit en clair au-dessus du titre (sinon : rien).
         string LeoWarning()
         {
+            if (UseLarp && !LarpInstalled)
+                return T("LARP n'est pas installé. Appuie sur Entrée : Leonida Nights le télécharge (moteur LarpCity officiel, environ 130 Mo), l'installe, puis te propose de préparer les shaders.", "LARP is not installed. Press Enter: Leonida Nights downloads it (the official LarpCity engine, about 130 MB), installs it, then offers to prepare the shaders.");
             if (UseMandy && EngineExe == null)
                 return T("mandy n'est pas encore installé. Appuie sur Entrée : Leonida Nights installe tout (Rust, outils Microsoft, mandy, DLSS ou FSR 3), compile et prépare les shaders. De 30 min à 1 h la 1re fois.",
                          "mandy is not installed yet. Press Enter: Leonida Nights installs everything (Rust, Microsoft build tools, mandy, DLSS or FSR 3), builds it and prepares the shaders. 30 min to 1 h the first time.");
@@ -655,7 +663,8 @@ namespace VIctoryLauncher
             var tiles = LeoTiles(rows);
             if (tiles.Length > 0 && Array.IndexOf(tiles, leoRowSel) < 0) leoRowSel = tiles[0];
             int conX = 34, conW = w - 68, conH = 170, conTop = h - 56 - conH;
-            bool install = (UseMandy || UseVamd) && EngineExe == null;
+            bool larpMissing = UseLarp && !LarpInstalled;
+            bool install = ((UseMandy || UseVamd) && EngineExe == null) || larpMissing;
             bool ready = playButton.Enabled || install;
             var tools = LeoTools();
 
@@ -741,7 +750,7 @@ namespace VIctoryLauncher
                     if (leoHot == 100 && ready) using (var b = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillPath(b, path);
                     using (var pen = new Pen(Color.FromArgb(ready ? 120 : 30, 255, 255, 255), 1f)) g.DrawPath(pen, path);
                 }
-                string label = install ? (UseVamd ? T("Installer jaxe", "Install jaxe") : T("Installer mandy", "Install mandy")) : (playButton.Text ?? "").Replace("→", "").Trim();
+                string label = install ? (larpMissing ? T("Installer LARP", "Install LARP") : UseVamd ? T("Installer jaxe", "Install jaxe") : T("Installer mandy", "Install mandy")) : (playButton.Text ?? "").Replace("→", "").Trim();
                 if (label.Length > 0 && label == label.ToUpperInvariant()) label = label.Substring(0, 1) + label.Substring(1).ToLowerInvariant();
                 using (var f = LeonidaArt.Titre(label.Length > 9 ? 16f : 24f))
                 {

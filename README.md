@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE">GPL-3.0</a> · Windows 10/11 · Interface française · Lanceur 1.0.24
+  <a href="LICENSE">GPL-3.0</a> · Windows 10/11 · Interface française · Lanceur 1.0.25
 </p>
 
 ## Ce qui change
@@ -45,7 +45,7 @@ LarpCity est un projet distinct. Aucun moteur, fichier de jeu, sauvegarde ou cac
 
 ### 2. Installer ou compiler Leonida Nights
 
-La [release 1.0.24](https://github.com/lerapeurdu62280-debug/leonida-nights/releases/tag/v1.0.24) fournit **Leonida-Nights.exe**, prêt à lancer, et une archive portable. Place l’exécutable dans ton dossier habituel ; conserve ton éventuel `fond.png`. Le moteur LarpCity reste à installer séparément.
+La [release 1.0.25](https://github.com/lerapeurdu62280-debug/leonida-nights/releases/tag/v1.0.25) fournit **Leonida-Nights.exe**, prêt à lancer, et une archive portable. Place l’exécutable dans ton dossier habituel ; conserve ton éventuel `fond.png`. Le moteur LarpCity reste à installer séparément.
 
 Pour compiler les sources toi-même, le compilateur C# du .NET Framework fourni avec Windows suffit ; aucun SDK Rust n’est nécessaire pour compiler **le lanceur**.
 

@@ -1,4 +1,4 @@
-﻿// Julia's Launcher (edupode): one window to set up and play the edupode build of VIctory.
+// Julia's Launcher (edupode): one window to set up and play the edupode build of VIctory.
 // Built with the C# compiler that ships with Windows (.NET Framework 4.x):
 //   launcher\build-launcher.cmd   ->   "Julia's Launcher.exe" in the repository's root.
 // No game files are included or downloaded; the player points it at their own dump.
@@ -274,7 +274,7 @@ namespace VIctoryLauncher
             Show(PagePlay);
             Refresh2();
             // A first run (nothing built or no game yet): the Setup page, checked.
-            if (EngineExe == null || !File.Exists(GameExe)) Show(PageSetup);
+            if ((EngineExe == null && !UseLarp) || !File.Exists(GameExe)) Show(PageSetup); // LARP absent : la page Jouer propose de l'installer
             // `--page N` opens on that page (0 Play, 1 Performance, 2 Shaders, 3 Controls, 4 Setup,
             // 5 Hardware, 6 Updates, 7 Help, 8 Advanced Tweaks).
             var argv = Environment.GetCommandLineArgs();
@@ -1805,7 +1805,7 @@ namespace VIctoryLauncher
                 : state == GameState.Stuck ? L("Close and play  →", "Fechar e jogar  →", "Fermer et jouer  →")
                 : setupBusy ? L("Setup is working...", "O Preparar esta a trabalhar...", "La préparation travaille...")
                 : !game ? L("Choose the game first", "Escolhe o jogo primeiro", "Choisis le jeu d'abord")
-                : exe == null ? (UseMandy ? T("Installer mandy", "Install mandy") : UseVamd ? T("Installe jaxe d'abord", "Install jaxe first") : L("Build VIctory first", "Compila o VIctory primeiro", "Compile VIctory d'abord"))
+                : exe == null ? (UseLarp ? T("Installer LARP", "Install LARP") : UseMandy ? T("Installer mandy", "Install mandy") : UseVamd ? T("Installe jaxe d'abord", "Install jaxe first") : L("Build VIctory first", "Compila o VIctory primeiro", "Compile VIctory d'abord"))
                 : L("Play  →", "Jogar  →", "Jouer  →");
             closeButton.Visible = state != GameState.None;
             closeButton.Text = state == GameState.Stuck ? L("Close stuck game", "Fechar jogo preso") : L("Close game", "Fechar o jogo");
