@@ -311,7 +311,7 @@ namespace VIctoryLauncher
             // Leonida Nights : pas les Nouveautés de Julia (ce ne sont pas les nôtres). Older copies of the launcher to remove, then the notices.
             later.Tick += (s, a) => { later.Stop(); later.Dispose(); if (UseLarp) return; CleanupOldLaunchers(); AskAutoReportOnce(); if (!setupBusy) ShowNotices(); UpgradeMandyOnce(); };
             later.Start();
-            if (!UseLarp) StartUpdates();
+            StartUpdates(); // aussi avec LARP : sans ça le lanceur ne se mettait jamais à jour
             StartSaveGuard();
             if (!UseLarp) StartHardwareShare();
             if (!UseLarp) RepairEngine();
