@@ -1,4 +1,4 @@
-﻿// Local LARP integration: existing AMD installation, no automatic downloads or updates.
+// Local LARP integration: existing AMD installation, no automatic downloads or updates.
 using System;
 using System.IO;
 using System.Linq;
@@ -108,6 +108,43 @@ namespace VIctoryLauncher
             LarpConfig.Set(launch ? Path.Combine(LarpDir, "options.ini") : LarpSettings,
                 key, value, launch ? null : LarpMenuKey(key) ? "menu" : "picture");
         }
+        // Configurateur de démarrage : les meilleurs réglages LARP pour la machine détectée (carte, mémoire vidéo, RAM).
+        // Pas de mesure : des paliers par mémoire vidéo, tirés des essais (RX 6600 8 Go : le mur est la carte et sa mémoire).
+        // Retourne les réglages { clé, valeur } dans l'ordre où il faut les écrire, et le résumé de la machine.
+        List<string[]> LarpAutoPlan(out string summary)
+        {
+            double v = vramGb, ram = ramGb;
+            bool rtx40 = System.Text.RegularExpressions.Regex.IsMatch(gpuName ?? "", @"RTX\s*[45]0\d\d");
+            // Console : Series X (plus de détail) seulement avec 12 Go et assez de RAM ; Series S sinon.
+            string console = v >= 12 && ram >= 16 ? "x" : "s";
+            string mode = v >= 10 ? "quality" : v >= 7 ? "balanced" : "performance";
+            string tex = v >= 10 ? "full" : v >= 7 ? "1 level down" : "2 levels down";
+            string stream = v >= 10 ? "3000" : v >= 7 ? "2500" : "2000";
+            // DLSS sur GeForce RTX (la génération d'images DLSS seulement en RTX 40/50) ; FSR partout ailleurs.
+            bool dlss = hasNvidia && anyRtx && !integratedOnly;
+            var plan = new List<string[]> {
+                new[] { "console", console }, new[] { "upscaler", dlss ? "dlss" : "fsr" }, new[] { "upscaler_mode", mode },
+                new[] { "frame_generator", dlss && rtx40 ? "dlss" : "fsr" }, new[] { "frame_generation", integratedOnly ? "off" : "2x" },
+                new[] { "texture_detail", tex }, new[] { "stream_budget", stream }, new[] { "frame_rate", "60" }, new[] { "dred", "0" } };
+            summary = string.Format("{0} · {1:0} {2} · RAM {3:0} {2}", gpuName, v, T("Go", "GB"), ram);
+            return plan;
+        }
+
+        // Montre ce qui va changer, applique après accord. force = depuis le bouton (toujours demander).
+        void LarpAutoConfigure()
+        {
+            if (busyNow || State() != GameState.None) { Log(T("Ferme le jeu avant de configurer LARP.", "Close the game before configuring LARP.")); return; }
+            string summary; var plan = LarpAutoPlan(out summary);
+            var lines = new List<string>();
+            foreach (var p in plan) { string now = LarpGet(p[0]); lines.Add(" · " + LarpFields.First(f => f[0] == p[0])[1] + " : " + now + (now == p[1] ? "" : "  →  " + p[1])); }
+            var msg = T("Machine détectée : ", "Detected machine: ") + summary + "\n\n" + string.Join("\n", lines.ToArray())
+                + "\n\n" + T("Appliquer ces réglages ?", "Apply these settings?");
+            if (MessageBox.Show(this, msg, T("Configurateur matériel", "Hardware setup"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            foreach (var p in plan) { try { LarpSet(p[0], p[1]); } catch (Exception ex) { Log("LARP " + p[0] + " : " + ex.Message); } }
+            Log(T("Configurateur matériel : réglages appliqués pour ", "Hardware setup: settings applied for ") + summary);
+            Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
+        }
+
         void LarpCycle(string key, int dir)
         {
             if (busyNow || State() != GameState.None) { Log(T("Ferme le jeu avant de modifier LARP.", "Close the game before changing LARP.")); return; }

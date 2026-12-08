@@ -1,4 +1,4 @@
-﻿// Notre lanceur, thème « Leonida » : la scène (maquette validée le 08/12/2026).
+// Notre lanceur, thème « Leonida » : la scène (maquette validée le 08/12/2026).
 // La capture de la partie occupe toute la fenêtre ; tout flotte dessus en verre dépoli : en haut la marque, la
 // navigation et la machine ; à droite les outils ; en bas la console (réglages et bouton Jouer). Le verre est un
 // fond flouté une fois (le fond réduit puis agrandi) sur lequel on pose une teinte, un reflet et un liseré dégradé.
@@ -185,6 +185,9 @@ namespace VIctoryLauncher
                         g.DrawLine(pen, 4, 17, 6, 17); g.DrawLine(pen, 10, 17, 20, 17);
                         g.DrawEllipse(pen, 14, 5, 4, 4); g.DrawEllipse(pen, 6, 15, 4, 4);
                         break;
+                    case "auto":
+                        g.DrawLines(pen, new[] { new PointF(13, 3), new PointF(5.5f, 13), new PointF(11.5f, 13), new PointF(10.5f, 21), new PointF(18.5f, 10.5f), new PointF(12.5f, 10.5f), new PointF(13, 3) });
+                        break;
                     case "maj":
                         g.DrawArc(pen, 4, 4, 16, 16, 30, 290);
                         g.DrawLine(pen, 18.9f, 16, 18.9f, 11); g.DrawLine(pen, 18.9f, 16, 14, 16);
@@ -360,6 +363,7 @@ namespace VIctoryLauncher
                 else Log(T("Jouer pas disponible : ", "Play not available: ") + (playButton.Text ?? "").Replace("→", "").Trim());
             }
             else if (k == Keys.F7 && UseLarp) MoneyMenu();
+            else if (k == Keys.A && UseLarp) LarpAutoConfigure();
             else if (k == Keys.P) { if (UseLarp) LarpOptions(); else PrepareEngine(); }
             else if (k == Keys.M && UseMandy) LeoUpdateMandy();
             else if (k == Keys.M && UseVamd) InstallJaxe();
@@ -385,6 +389,8 @@ namespace VIctoryLauncher
             if (footPanel != null) footPanel.Visible = page != PagePlay;
             leoTop.Invalidate();
             if (page == PagePlay && leoPlay != null) { leoPlay.Invalidate(); leoPlay.Focus(); }
+            // Premier démarrage avec LARP : on propose une fois les réglages de la machine.
+            if (page == PagePlay && UseLarp && ReadSetting("larp_autoconf") == null) { WriteSetting("larp_autoconf", "1"); var t = new Timer { Interval = 1500 }; t.Tick += (s2, e2) => { t.Stop(); t.Dispose(); LarpAutoConfigure(); }; t.Start(); }
         }
 
         // La version de LARP, lue dans le BUILD.txt de son dossier (« LarpCity v1.2.4-amd »).
@@ -521,7 +527,7 @@ namespace VIctoryLauncher
         string[][] LeoTools()
         {
             var list = new List<string[]>();
-            if (UseLarp) list.Add(new[] { "F7", T("Argent", "Money"), "argent" });
+            if (UseLarp) { list.Add(new[] { "A", T("Auto", "Auto"), "auto" }); list.Add(new[] { "F7", T("Argent", "Money"), "argent" }); }
             list.Add(new[] { "C", T("Caches", "Caches"), "caches" });
             list.Add(new[] { "R", T("Rapport", "Report"), "rapport" });
             list.Add(new[] { "P", UseLarp ? T("Options", "Options") : T("Préparer", "Prepare"), "options" });
@@ -535,6 +541,7 @@ namespace VIctoryLauncher
             switch (key)
             {
                 case "F7": MoneyMenu(); break;
+                case "A": LarpAutoConfigure(); break;
                 case "P": if (UseLarp) LarpOptions(); else PrepareEngine(); break;
                 case "M": if (UseVamd) InstallJaxe(); else LeoUpdateMandy(); break;
                 case "C": CleanCaches(); break;
