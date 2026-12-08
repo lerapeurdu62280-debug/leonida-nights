@@ -190,8 +190,8 @@ namespace VIctoryLauncher
                                 if (isAmd != amdOnly) continue;
                                 asset = n; assetUrl = (string)a["browser_download_url"];
                             }
-                            // Sur NVIDIA on ne prend qu'une version stable ; sur Radeon, le build « amd » est publié en test.
-                            if (asset == null || (pre && !amdOnly)) continue;
+                            // La plus récente version qui convient (NVIDIA : build standard, y compris candidate ; Radeon : build « amd »).
+                            if (asset == null) continue;
                             name = asset; url = assetUrl; shaUrl = sums; break;
                         }
                         if (url == null) throw new InvalidOperationException(T("Aucune version de LARP trouvée pour cette carte.", "No LARP version found for this card."));
