@@ -1726,8 +1726,12 @@ namespace VIctoryLauncher
             catch (Exception) { }
             if (cardStarts.Count == 0) return best;
             // .NET's RegistryKey reads REG_RESOURCE_LIST as null: reg.exe prints it in hex.
-            var text = RunCapture(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "reg.exe"),
-                "query \"HKLM\\HARDWARE\\RESOURCEMAP\\PnP Manager\\PnpManager\"");
+            string reg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "reg.exe"), regArgs = "query \"HKLM\\HARDWARE\\RESOURCEMAP\\PnP Manager\\PnpManager\"";
+            var text = RunCapture(reg, regArgs);
+            // reg.exe peut dépasser son délai au démarrage (PC chargé) : on ne sait alors rien, et la seule fenêtre de 256 Mo vue par
+            // WMI ferait afficher « ReBAR désactivé » à tort (une RX 6600 avec ReBAR actif, 08/12/2026). Une reprise, puis « inconnu » (0).
+            if (string.IsNullOrWhiteSpace(text)) text = RunCapture(reg, regArgs);
+            if (string.IsNullOrWhiteSpace(text)) return 0;
             foreach (var line in text.Split('\n'))
             {
                 if (line.IndexOf(".Translated", StringComparison.OrdinalIgnoreCase) < 0 || line.IndexOf("REG_RESOURCE_LIST", StringComparison.Ordinal) < 0) continue;

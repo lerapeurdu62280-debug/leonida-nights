@@ -55,6 +55,11 @@ class TestLarp {
   var ld=type.GetMethod("LarpApplyLowDraws",flags);int changed=(int)ld.Invoke(null,new object[]{dini});string dtext=File.ReadAllText(dini);
   Check(changed==5 && dtext.Contains("grass_lod = 2") && dtext.Contains("directional_shadow_quality = low") && dtext.Contains("tree_quality = low") && dtext.Contains(";keep"),"low-draw settings written, player's own value kept");
   Check((int)ld.Invoke(null,new object[]{dini})==0,"low-draw settings applied only once");
+  var dm=type.GetMethod("DllMissing",flags);string dbin=Path.Combine(folder,"dllbin");Directory.CreateDirectory(Path.Combine(dbin,"fsr"));
+  File.WriteAllText(Path.Combine(dbin,"msvcp140.dll"),"x");File.WriteAllText(Path.Combine(dbin,"fsr","amd_fidelityfx_loader_dx12.dll"),"x");
+  var dmiss=(System.Collections.Generic.List<string>)dm.Invoke(null,new object[]{dbin,false});
+  Check(dmiss.Contains("SDL3.dll") && !dmiss.Contains("msvcp140.dll") && !dmiss.Any(x=>x.StartsWith("dlss")),"missing DLLs found, NVIDIA ones only on NVIDIA");
+  Check(((System.Collections.Generic.List<string>)dm.Invoke(null,new object[]{dbin,true})).Contains(@"dlss\nvngx_dlss.dll"),"NVIDIA DLLs required on a GeForce");
   sp=new object[]{"a.txt","o",null,null,true,null};
   Check(sa.Invoke(null,sp)==null,"unknown shader extension refused");
  }

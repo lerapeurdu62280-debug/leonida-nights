@@ -612,6 +612,7 @@ namespace VIctoryLauncher
                 add(menu.Items, T("Test de 2 minutes : mesurer et régler", "2-minute test: measure and tune"), LarpTestStart, false);
                 add(menu.Items, T("Chercher la cause des FPS bas (2 mesures)", "Find why FPS are low (2 measures)"), LarpCauseStart, false);
                 add(menu.Items, T("Vérifier l'installation de LARP", "Check the LARP install"), LarpVerify, false);
+                add(menu.Items, T("Vérifier / installer les DLL nécessaires", "Check / install the required DLLs"), LarpDllCheck, false);
                 var chan = new ToolStripMenuItem(T("Version de LARP à installer", "LARP version to install"));
                 add(chan.DropDownItems, T("La plus récente (candidates comprises)", "Newest (release candidates included)"), () => { WriteSetting("larp_channel", "recent"); larpNewAt = DateTime.MinValue; larpNewTag = null; }, LarpChannel == "recent");
                 add(chan.DropDownItems, T("Stable seulement", "Stable only"), () => { WriteSetting("larp_channel", "stable"); larpNewAt = DateTime.MinValue; larpNewTag = null; }, LarpChannel == "stable");
