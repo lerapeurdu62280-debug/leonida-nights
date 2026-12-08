@@ -1,4 +1,4 @@
-// The launcher's own drawn controls, in the PayDrop style: a deep plum window, cards one
+﻿// The launcher's own drawn controls, in the PayDrop style: a deep plum window, cards one
 // shade up with a 1 px border, round corners, one butter-yellow accent.
 // Plain GDI+, .NET Framework 4, C# 5.
 using System;
@@ -135,14 +135,14 @@ namespace VIctoryLauncher
             switch (name)
             {
                 case "leonida":
-                    // Leonida Nights : les panneaux noirs des menus du jeu, un seul accent rose, le vert pour « prêt ».
-                    Set(C(10, 10, 14), C(6, 6, 9), C(20, 20, 26), C(30, 30, 38), C(70, 20, 48), C(44, 44, 52),
-                        C(255, 79, 163), C(222, 50, 132), C(255, 128, 192), C(255, 255, 255),
-                        C(244, 244, 246), C(185, 185, 195), C(212, 212, 220), C(79, 224, 166), C(255, 198, 92), C(255, 92, 112),
-                        C(255, 79, 163), C(255, 138, 61), C(40, 14, 32),
-                        C(60, 60, 70), C(80, 80, 92), C(36, 36, 44), C(110, 110, 120), C(26, 26, 32), C(120, 120, 132),
-                        C(60, 20, 44), C(255, 150, 200), C(24, 24, 30), C(120, 40, 90), C(170, 130, 255),
-                        C(255, 79, 163), C(255, 138, 61), C(91, 45, 255), C(40, 40, 48), C(160, 160, 170), C(120, 120, 130), true);
+                    // Leonida Nights : la scène (maquette du 08/12/2026) : noir chaud, un accent ambre, l'orange du couchant, le bleu-vert du ciel.
+                    Set(C(14, 11, 9), C(10, 8, 7), C(26, 21, 18), C(38, 31, 26), C(70, 46, 20), C(58, 48, 40),
+                        C(255, 179, 71), C(232, 140, 40), C(255, 208, 137), C(27, 16, 6),
+                        C(244, 237, 227), C(205, 191, 174), C(220, 208, 192), C(143, 212, 166), C(255, 198, 92), C(255, 120, 100),
+                        C(255, 122, 60), C(255, 170, 110), C(48, 28, 12),
+                        C(70, 62, 54), C(90, 80, 70), C(42, 36, 32), C(120, 110, 100), C(30, 26, 22), C(130, 120, 108),
+                        C(66, 40, 16), C(255, 200, 130), C(28, 24, 20), C(130, 80, 36), C(120, 190, 200),
+                        C(255, 122, 60), C(255, 170, 110), C(63, 143, 160), C(44, 38, 34), C(168, 154, 136), C(128, 118, 104), true);
                     SerifAccent = false;
                     break;
                 case "midnight":

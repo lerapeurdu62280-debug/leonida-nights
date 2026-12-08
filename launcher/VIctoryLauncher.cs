@@ -1,4 +1,4 @@
-// Julia's Launcher (edupode): one window to set up and play the edupode build of VIctory.
+﻿// Julia's Launcher (edupode): one window to set up and play the edupode build of VIctory.
 // Built with the C# compiler that ships with Windows (.NET Framework 4.x):
 //   launcher\build-launcher.cmd   ->   "Julia's Launcher.exe" in the repository's root.
 // No game files are included or downloaded; the player points it at their own dump.
@@ -753,7 +753,7 @@ namespace VIctoryLauncher
             mandyEngine.Click += (s, e) => pickEngine("mandy");
             page.Controls.Add(stdEngine); page.Controls.Add(amdEngine); page.Controls.Add(mandyEngine); page.Controls.Add(engineNote);
             stdEngine.Visible = amdEngine.Visible = mandyEngine.Visible = false;
-            var larpEngine = new Pill { Text = "LARP AMD · options", Main = true, Font = Theme.Ui(10.5f), Location = new Point(X + 150, y), Size = new Size(240, 32) };
+            var larpEngine = new Pill { Text = LarpName + " · options", Main = true, Font = Theme.Ui(10.5f), Location = new Point(X + 150, y), Size = new Size(240, 32) };
             larpEngine.Click += (s, e) => { engineBox.SelectedIndex = 3; LarpOptions(); }; page.Controls.Add(larpEngine);
             showEnginePills();
             y += 66;
@@ -1927,7 +1927,7 @@ namespace VIctoryLauncher
             var fgText = FrameGenChip();
             foreach (var pre in new[] { "Frame gen ", "Geracao de frames " }) if (fgText.StartsWith(pre)) fgText = fgText.Substring(pre.Length);
             fact(L("Frame generation", "Geracao de frames", "Génération d'images"), fgText, Theme.Muted);
-            fact(L("Engine", "Motor", "Moteur"), UseLarp ? "LARP AMD" : UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel : L("Standard", "Padrao", "Standard"), UseVamd || UseMandy ? Theme.Cyan : Theme.Muted);
+            fact(L("Engine", "Motor", "Moteur"), UseLarp ? LarpName : UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel : L("Standard", "Padrao", "Standard"), UseVamd || UseMandy ? Theme.Cyan : Theme.Muted);
             var fg = smoothBox as OptionCard;
             if (fg != null) { fg.Text = FgTitle(); fg.Line = FrameGenLine(); fg.Enabled = FrameGenAvailable; fg.Invalidate(); }
             banner.FactLabels = labels.ToArray();

@@ -1,4 +1,4 @@
-// Julia's Launcher: the PC's hardware, its permanent ID, the hardware-only report (opt-in, write-only),
+﻿// Julia's Launcher: the PC's hardware, its permanent ID, the hardware-only report (opt-in, write-only),
 // the engine (edupode for every card; Belobug's AMD fork as the Radeon alternative), and frame generation for each card.
 using System;
 using System.Collections.Generic;
@@ -36,7 +36,7 @@ namespace VIctoryLauncher
         // Notre lanceur : edupode, victory-amd (vamd) ou mandy. Belobug (amd) est retiré : son dépôt a disparu de GitHub.
         string EngineChoice { get { var e = ReadSetting("engine"); return e == "edupode" || e == "mandy" || e == "vamd" ? e : "larp"; } }
 
-        string EngineName { get { return UseLarp ? "LARP AMD" : UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel + " · eikkapine" : "edupode"; } }
+        string EngineName { get { return UseLarp ? LarpName : UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel + " · eikkapine" : "edupode"; } }
 
         // The graphics cards Windows lists (names only).
         void DetectCards()
@@ -1019,7 +1019,7 @@ namespace VIctoryLauncher
             hwPills();
             page.Controls.Add(hwStd); page.Controls.Add(hwAmd); page.Controls.Add(hwMandy);
             hwStd.Visible = hwAmd.Visible = hwMandy.Visible = false;
-            var hwLarp = new Pill { Text = "LARP AMD · moteur installé", Main = true, Location = new Point(X, y), Size = new Size(300, 36) };
+            var hwLarp = new Pill { Text = LarpName + " · moteur installé", Main = true, Location = new Point(X, y), Size = new Size(300, 36) };
             hwLarp.Click += (s, e) => { engineBox.SelectedIndex = 3; LarpOptions(); }; page.Controls.Add(hwLarp);
             y += 46;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 52), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),

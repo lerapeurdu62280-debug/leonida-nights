@@ -1,4 +1,4 @@
-// Local LARP integration: existing AMD installation, no automatic downloads or updates.
+﻿// Local LARP integration: existing AMD installation, no automatic downloads or updates.
 using System;
 using System.IO;
 using System.Linq;
@@ -62,6 +62,8 @@ namespace VIctoryLauncher
 
     partial class LauncherForm
     {
+        // Le moteur est le même sur NVIDIA (DLSS en plus) : on ne dit « AMD » que sans carte NVIDIA.
+        string LarpName { get { return hasNvidia ? "LARP" : "LARP AMD"; } }
         bool UseLarp { get { return EngineChoice == "larp"; } }
         string LarpDir { get { return ReadSetting("larp_dir") ?? Path.Combine(root, "larp"); } }
         string LarpExe { get { return Path.Combine(LarpDir, "bin", "larp.exe"); } }
@@ -116,7 +118,7 @@ namespace VIctoryLauncher
         void LarpOptions()
         {
             if (busyNow || State() != GameState.None) { Log(T("Ferme le jeu avant de modifier LARP.", "Close the game before changing LARP.")); return; }
-            using (var form = new Form { Text = "LARP AMD — options", Width = 600, Height = 670, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
+            using (var form = new Form { Text = LarpName + " — options", Width = 600, Height = 670, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
             {
                 var panel = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoScroll = true, Padding = new Padding(12) };
                 panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48)); panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
