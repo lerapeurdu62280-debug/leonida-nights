@@ -4,6 +4,7 @@
 // Garde-fous : jamais sous 30 %, au moins 90 % dès 80 °C, retour au mode automatique du pilote si la température
 // n'est plus lisible, si un réglage échoue ou quand le lanceur se ferme.
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -61,6 +62,7 @@ namespace VIctoryLauncher
         // Tailles des structures du pilote (version = taille | numéro << 16).
         const int StatusSize = 1704, ControlSize = 1452, ThermalSize = 68;
         IntPtr gpu;
+        int rcStatus = -99, rcThermal = -99, rcControl = -99, rcSet = -99;
         DBuf getStatus, getControl, setControl;
         DThermal thermal;
 
@@ -77,7 +79,8 @@ namespace VIctoryLauncher
             {
                 if (!Environment.Is64BitProcess) { why = "NVAPI : 64 bits requis"; return null; }
                 var init = Fn<DInit>(0x0150E828); var enumGpus = Fn<DEnum>(0xE5AC921F);
-                if (init == null || enumGpus == null || init() != 0) { why = "NVAPI absent (pas de carte NVIDIA)"; return null; }
+                int irc = init == null ? -1 : init();
+                if (init == null || enumGpus == null || irc != 0) { why = "NVAPI absent ou refusé (code " + irc + ")"; return null; }
                 var handles = new IntPtr[64]; int n;
                 if (enumGpus(handles, out n) != 0 || n < 1) { why = "NVAPI : aucune carte"; return null; }
                 var f = new NvFan { gpu = handles[0], Api = "NVAPI", Name = "NVIDIA" };
@@ -87,7 +90,7 @@ namespace VIctoryLauncher
                 if (name != null) { var sb = new StringBuilder(64); if (name(f.gpu, sb) == 0) f.Name = sb.ToString(); }
                 if (f.getStatus == null || f.getControl == null || f.setControl == null || f.thermal == null) { why = "NVAPI : ventilateur non exposé par ce pilote"; return null; }
                 int pct, rpm, temp;
-                if (!f.Read(out pct, out rpm, out temp) || temp < 0) { why = "NVAPI : ventilateur ou température illisible sur cette carte"; return null; }
+                if (!f.Read(out pct, out rpm, out temp) || temp < 0) { why = "NVAPI : ventilateur ou température illisible (état " + f.rcStatus + ", température " + f.rcThermal + ", fonctions " + (f.getStatus != null) + "/" + (f.getControl != null) + "/" + (f.setControl != null) + "/" + (f.thermal != null) + ")"; return null; }
                 return f;
             }
             catch (Exception e) { why = "NVAPI : " + e.GetType().Name; return null; }
@@ -99,10 +102,12 @@ namespace VIctoryLauncher
             IntPtr s = Buf(StatusSize, StatusSize | (1 << 16)), t = Buf(ThermalSize, ThermalSize | (2 << 16));
             try
             {
-                if (getStatus(gpu, s) != 0 || Marshal.ReadInt32(s, 4) < 1) return false;
+                rcStatus = getStatus(gpu, s);
+                if (rcStatus != 0 || Marshal.ReadInt32(s, 4) < 1) return false;
                 rpm = Marshal.ReadInt32(s, 40 + 4); Min = Marshal.ReadInt32(s, 40 + 8); Max = Marshal.ReadInt32(s, 40 + 12); percent = Marshal.ReadInt32(s, 40 + 16);
                 if (Max <= 0) Max = 100;
-                if (thermal(gpu, 15, t) == 0 && Marshal.ReadInt32(t, 4) > 0)
+                rcThermal = thermal(gpu, 15, t);
+                if (rcThermal == 0 && Marshal.ReadInt32(t, 4) > 0)
                 {
                     int v = Marshal.ReadInt32(t, 8 + 12); // température du premier capteur
                     if (v > 0 && v < 130) tempC = v;
@@ -117,7 +122,8 @@ namespace VIctoryLauncher
             IntPtr c = Buf(ControlSize, ControlSize | (1 << 16));
             try
             {
-                if (getControl(gpu, c) != 0) return false;
+                rcControl = getControl(gpu, c);
+                if (rcControl != 0) return false;
                 int count = Marshal.ReadInt32(c, 8);
                 if (count < 1 || count > 32) return false;
                 for (int i = 0; i < count; i++)
@@ -125,11 +131,13 @@ namespace VIctoryLauncher
                     Marshal.WriteInt32(c, 44 + i * 44 + 4, manual ? percent : 0);
                     Marshal.WriteInt32(c, 44 + i * 44 + 8, manual ? 1 : 0);
                 }
-                return setControl(gpu, c) == 0;
+                rcSet = setControl(gpu, c);
+                return rcSet == 0;
             }
             finally { Marshal.FreeHGlobal(c); }
         }
 
+        public string Codes { get { return "état " + rcStatus + ", température " + rcThermal + ", lecture réglage " + rcControl + ", écriture " + rcSet; } }
         public override bool Set(int percent) { return Write(true, Math.Max(Min, Math.Min(Max, percent))); }
         public override bool Auto() { return Write(false, 0); }
     }
@@ -438,23 +446,47 @@ namespace VIctoryLauncher
             }
             if (fanTimer == null) { fanTimer = new System.Windows.Forms.Timer { Interval = 3000 }; fanTimer.Tick += (s, e) => FanTick(); }
             fanTimer.Start();
-            FanTick();
+            if (!FanTick()) { FanFailed(mode); return; }
             Log(T("Ventilation : mode ", "Fan: mode ") + mode + ".");
         }
 
-        void FanTick()
+        // Une mesure, un réglage. Faux = impossible (la carte est déjà rendue au pilote).
+        bool FanTick()
         {
             try
             {
                 int pct, rpm, temp;
-                if (fan == null || fanMode == "auto") return;
-                if (!fan.Read(out pct, out rpm, out temp) || temp < 0 || !fan.Set(FanTarget(fanMode, temp)))
-                {
-                    FanBack();
-                    Log(T("Ventilation : lecture ou réglage impossible, retour au mode automatique.", "Fan: read or write failed, back to automatic."));
-                }
+                if (fan == null || fanMode == "auto") return true;
+                if (fan.Read(out pct, out rpm, out temp) && temp >= 0 && fan.Set(FanTarget(fanMode, temp))) return true;
             }
-            catch (Exception) { FanBack(); }
+            catch (Exception) { }
+            FanBack();
+            return false;
+        }
+
+        static bool IsAdmin()
+        {
+            try { return new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator); }
+            catch (Exception) { return false; }
+        }
+
+        bool fanAskedAdmin;
+        // Le pilote NVIDIA refuse d'écrire le ventilateur sans droits administrateur : on propose de relancer le lanceur ainsi.
+        void FanFailed(string mode)
+        {
+            bool admin = IsAdmin();
+            Log(T("Ventilation : réglage impossible, retour au mode automatique", "Fan: could not set it, back to automatic") + (fan is NvFan ? " (" + ((NvFan)fan).Codes + (admin ? "" : T(", lanceur sans droits administrateur", ", launcher not elevated")) + ")." : "."));
+            WriteSetting("fan_mode", "auto");
+            if (admin || fanAskedAdmin || !(fan is NvFan)) return;
+            fanAskedAdmin = true;
+            if (MessageBox.Show(this, T("Le pilote NVIDIA n'a pas accepté le réglage : il l'exige en général pour les droits administrateur. Relancer le lanceur en administrateur et appliquer le mode « ", "The NVIDIA driver refused the setting: it usually requires administrator rights. Restart the launcher as administrator and apply mode \"") + mode + T(" » ?", "\"?"), "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            try
+            {
+                WriteSetting("fan_mode", mode); // remis par FanRestore dans le lanceur relancé
+                Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--wait-pid " + Process.GetCurrentProcess().Id) { Verb = "runas", UseShellExecute = true });
+                Close();
+            }
+            catch (Exception) { WriteSetting("fan_mode", "auto"); } // Windows a refusé l'élévation
         }
 
         // Au démarrage du lanceur : remet le mode choisi la dernière fois (le ventilateur est rendu au pilote à la fermeture).
