@@ -703,7 +703,7 @@ namespace VIctoryLauncher
             var p = pending;
             if (p == null) return null;
             bool wait = State() != GameState.None || busyNow || setupBusy;
-            return T("Mise à jour v", "Update v") + p.Version + (wait ? T(" · à la fermeture du jeu", " · when the game closes") : T(" · installation…", " · installing…"));
+            return T("Mise à jour v", "Update v") + p.Version + (wait ? T(" · à la fermeture du jeu", " · when the game closes") : ReadSetting("autoupdate") == "0" ? T(" · clique pour installer", " · click to install") : T(" · installation…", " · installing…"));
         }
 
         void UpdatePillClick()

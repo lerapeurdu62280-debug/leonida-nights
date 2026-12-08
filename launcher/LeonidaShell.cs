@@ -795,7 +795,7 @@ namespace VIctoryLauncher
                 leoFolderRect = new Rectangle(34, fy - 6, lw + 12, 26);
                 LeonidaArt.Txt(g, left, small, leoHot == 103 ? Color.White : LeonidaArt.Doux, 40, fy);
                 var pend = pending;
-                string ver = "v" + Updater.Version + (pend != null ? T(" · mise à jour v", " · update v") + pend.Version + (State() != GameState.None || busyNow ? T(" prête", " ready") : T(" en cours…", "…")) : "");
+                string ver = "v" + Updater.Version + (pend != null ? T(" · mise à jour v", " · update v") + pend.Version + (State() != GameState.None || busyNow ? T(" prête", " ready") : ReadSetting("autoupdate") == "0" ? T(" prête (pastille en haut)", " ready (badge at the top)") : T(" en cours…", "…")) : "");
                 string lang = (Fr ? "Français" : "English") + " ▾", quit = T("Quitter · Échap", "Quit · Esc");
                 int x = w - 40;
                 int qw = LeonidaArt.TxtW(g, quit, small); x -= qw;
