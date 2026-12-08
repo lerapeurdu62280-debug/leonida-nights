@@ -32,7 +32,7 @@ class TestLarp {
   iniType.GetMethod("Set",flags).Invoke(null,new object[]{ini,"upscaler","fsr","picture"});
   Check((string)iniType.GetMethod("Get",flags).Invoke(null,new object[]{ini,"prompts","?","menu"})=="playstation" && File.ReadAllText(ini).Contains(";keep"),"settings preserve other sections and comments");
   Directory.CreateDirectory(Path.Combine(folder,"engine","bin"));Directory.CreateDirectory(Path.Combine(folder,"game space"));File.WriteAllText(Path.Combine(folder,"engine","bin","larp.exe"),"fixture");File.WriteAllText(Path.Combine(folder,"game space","game_scarlett_master.exe"),"fixture");
-  object[] values={Path.Combine(folder,"engine"),Path.Combine(folder,"game space"),"s","2500","60","1","pad","playstation","1"};
+  object[] values={Path.Combine(folder,"engine"),Path.Combine(folder,"game space"),"s","2500","60","1","pad","playstation","1",Type.Missing};
   var psi=(ProcessStartInfo)type.GetMethod("LarpStartInfo",flags).Invoke(null,values);
   Check(psi.Arguments.Contains("--console series-s") && psi.Arguments.Contains("--stream-budget 2500") && psi.EnvironmentVariables["LARP_PROMPTS"]=="playstation" && psi.EnvironmentVariables["LARP_CONTROLS"]=="pad","launch options and PS5 mapping");
   Check(!psi.EnvironmentVariables.ContainsKey("LARP_FRAME_GENERATION"),"frame generation not forced over F10 settings");
