@@ -355,12 +355,29 @@ namespace VIctoryLauncher
             psi.EnvironmentVariables["LARP_DS_TRIGGERS"] = triggers;
             return psi;
         }
+        // Our overlay/trainer mod ships inside the launcher; the old edupode module is removed (we no longer use it).
+        void InstallMenuMod(string dir)
+        {
+            try {
+                string mods = Path.Combine(dir, "mods"); Directory.CreateDirectory(mods);
+                string old = Path.Combine(mods, "victory_cheats.dll");
+                if (File.Exists(old)) File.Delete(old);
+                using (var s = typeof(LauncherForm).Assembly.GetManifestResourceStream("leonida_menu.dll"))
+                {
+                    if (s == null) return;
+                    var ms = new MemoryStream(); s.CopyTo(ms);
+                    string target = Path.Combine(mods, "leonida_menu.dll");
+                    if (!File.Exists(target) || !File.ReadAllBytes(target).SequenceEqual(ms.ToArray())) File.WriteAllBytes(target, ms.ToArray());
+                }
+            } catch (Exception ex) { Log("Mod Leonida Menu : " + ex.Message); } // a locked file must never stop the game
+        }
         void PlayLarp(string gameDir, string unusedLog)
         {
             if (!File.Exists(LarpExe)) throw new FileNotFoundException("LARP introuvable : " + LarpExe);
             if (LarpGet("frame_generation") != "off" && (LarpGet("upscaler") == "default" || LarpGet("upscaler") == "off"))
                 LarpSet("frame_generation", "2x");
             string dir = LarpDir;
+            InstallMenuMod(dir);
             Directory.CreateDirectory(Path.Combine(dir, "cache")); Directory.CreateDirectory(LarpLogs);
             string log = Path.Combine(LarpLogs, "play-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
             var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), larpResOverride ?? ReadSetting("larp_resolution"));

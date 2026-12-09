@@ -25,6 +25,8 @@ rem In the repository it is beside launcher\ ; in C:\Games\VI\Notre lanceur\src\
 set "MAJ=%~dp0..\Mettre-a-jour-mandy.ps1"
 if not exist "%MAJ%" set "MAJ=%~dp0..\..\Mettre-a-jour-mandy.ps1"
 set RES=!RES! "/resource:%MAJ%,Mettre-a-jour-mandy.ps1"
+rem Our in-game overlay + trainer mod (Larp.cs, InstallMenuMod), copied into LARP\mods before each play.
+set RES=!RES! "/resource:%~dp0mod\leonida_menu.dll,leonida_menu.dll"
 "%CSC%" /nologo /target:winexe /optimize+ /win32icon:"%~dp0icon.ico" /out:"%OUT%" ^
   /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:Microsoft.VisualBasic.dll ^
   /reference:System.Core.dll /reference:System.Data.dll /reference:System.Management.dll /reference:System.Web.Extensions.dll ^
