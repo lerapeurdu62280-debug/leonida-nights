@@ -142,14 +142,14 @@ namespace VIctoryLauncher
         void StartLarpMonitor()
         {
             LarpProfilesLoad(false);
-            StartLiveTiles(); FanRestore();
+            StartLiveTiles(); FanRestore(); ExtrasStartup();
             larpMon = new Timer { Interval = 10000 };
             larpMon.Tick += (s, e) =>
             {
                 if (!UseLarp) return;
                 if (!LarpGameUp())
                 {
-                    if (testOn) { testOn = false; Log(T("Test de 2 minutes interrompu : le jeu s'est fermé avant la fin.", "2-minute test stopped: the game closed before the end.")); }
+                    if (essaiOn) EssaiAbort(); else if (testOn) { testOn = false; Log(T("Test de 2 minutes interrompu : le jeu s'est fermé avant la fin.", "2-minute test stopped: the game closed before the end.")); }
                     if (larpLive != null) { larpLive = null; larpMemHigh = 0; larpMemAlerted = false; larpLogPath = null; larpFps = 0; larpPipeMaking = 0; larpPipeMissing = 0; pipePrep = false; if (leoPlay != null) leoPlay.Invalidate(); }
                     if ((DateTime.Now - larpNewAt).TotalMinutes >= 30) { larpNewAt = DateTime.Now; System.Threading.ThreadPool.QueueUserWorkItem(_ => LarpCheckNew()); }
                     return;
@@ -423,6 +423,7 @@ namespace VIctoryLauncher
 
         void TestReport()
         {
+            if (essaiOn) { EssaiReport(); return; }
             if (causeMode) { CauseReport(); return; }
             if (testFps.Count < 5) { Log(T("Test de 2 minutes : pas assez de mesures (le jeu doit tourner en partie, pas au menu).", "2-minute test: not enough measures (the game must be in a game, not at the menu).")); return; }
             var sorted = testFps.OrderBy(x => x).ToList();
@@ -620,6 +621,7 @@ namespace VIctoryLauncher
                 menu.Items.Add(chan);
                 menu.Items.Add(new ToolStripSeparator());
             }
+            if (UseLarp) ExtrasMenu(menu, add);
             var shaders = new ToolStripMenuItem(T("Compilateur de shaders", "Shader compiler"));
             add(shaders.DropDownItems, T("Installer le compilateur (Vulkan SDK : glslc + DXC)", "Install the compiler (Vulkan SDK: glslc + DXC)"), ShaderInstall, VulkanBin() != null);
             add(shaders.DropDownItems, T("Compiler un shader…", "Compile a shader…"), ShaderCompile, false);

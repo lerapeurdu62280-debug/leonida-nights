@@ -470,6 +470,7 @@ namespace VIctoryLauncher
                 Log("Analyse de la partie : " + Path.Combine(MesuresDir, "analyse-" + stamp + ".txt"));
             }
             catch (Exception e) { Log("Analyse de la partie impossible : " + e.Message); }
+            ExtrasAfterGame(playLog); // historique et avant/après (Extras.cs)
         }
     }
 }

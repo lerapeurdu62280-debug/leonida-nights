@@ -223,6 +223,7 @@ namespace VIctoryLauncher
                         if (src == null) throw new InvalidOperationException(T("Le zip ne contient pas bin\\larp.exe.", "The zip has no bin\\larp.exe."));
                         src = Path.GetDirectoryName(src);
                         Directory.CreateDirectory(target);
+                        LarpKeepCurrent(); // retour arrière possible (Extras.cs)
                         // On garde ce qui est au joueur : sauvegardes, cache, options, commandes, mods, dossier du jeu.
                         var keep = new[] { "data", "cache", "mods", "logs", "options.ini", "controls.ini", "game-dir.txt" };
                         foreach (var file in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
@@ -243,6 +244,7 @@ namespace VIctoryLauncher
                     Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
                     if (error != null) { Log(T("LARP : installation impossible : ", "LARP: install failed: ") + error); MessageBox.Show(this, error, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                     larpNewTag = null; larpNewAt = DateTime.Now; Log(T("LARP installé : ", "LARP installed: ") + version);
+                    if (wizardRun) { LarpWizardNext(); return; }
                     LarpPrepareShadersAsk();
                 });
             }) { IsBackground = true }.Start();

@@ -199,7 +199,9 @@ namespace VIctoryLauncher
             {
                 pipePrep = false;
                 Log(T("Pipelines de shaders prêts : le cache ne bouge plus.", "Shader pipelines ready: the cache is no longer changing."));
-                MessageBox.Show(this, T("Les pipelines sont construits : plus rien ne se fabrique depuis 2 minutes et le cache est stable (", "The pipelines are built: nothing has been made for 2 minutes and the cache is stable (") + (size / 1048576) + T(" Mo). Tu peux fermer le jeu.", " MB). You can close the game."), T("Pipelines de shaders", "Shader pipelines"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                // Le jeu se ferme proprement tout seul : la préparation est finie (sauvegardes copiées d'abord).
+                stopNoAsk = true; StopGameCleanly(); stopNoAsk = false;
+                MessageBox.Show(this, T("Les pipelines sont construits : plus rien ne se fabrique depuis 2 minutes et le cache est stable (", "The pipelines are built: nothing has been made for 2 minutes and the cache is stable (") + (size / 1048576) + T(" Mo). Le jeu a été fermé proprement.", " MB). The game was closed cleanly."), T("Pipelines de shaders", "Shader pipelines"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
     
