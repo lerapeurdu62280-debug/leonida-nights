@@ -353,7 +353,7 @@ namespace VIctoryLauncher
             {
                 why = T("La mémoire de la carte est pleine : on allège les textures.", "The card's memory is full: lighter textures.");
                 if (ti < 2) ch.Add(new[] { "texture_detail", tex[ti + 1] });
-                if (bi < 2) ch.Add(new[] { "stream_budget", bud[bi + 1] });
+                if (bi < 2 && vramGb >= 10) ch.Add(new[] { "stream_budget", bud[bi + 1] }); // < 10 Go : budget automatique de LARP, on baisse les textures
                 if (ch.Count == 0 && mi < 3) { ch.Add(new[] { "upscaler_mode", mode[mi + 1] }); why += T(" Déjà au minimum : on baisse la définition interne.", " Already at the minimum: lowering the internal resolution."); }
             }
             else if (avg < 30)

@@ -140,9 +140,9 @@ namespace VIctoryLauncher
             string console = v >= 12 && ram >= 16 ? "x" : "s";
             string mode = v >= 10 ? "quality" : v >= 7 ? "balanced" : "performance";
             string tex = v >= 10 ? "full" : v >= 7 ? "1 level down" : "2 levels down";
-            string stream = v >= 10 ? "3000" : v >= 7 ? "2500" : "2000";
+            string stream = v >= 10 ? "3000" : "default"; // < 10 Go : LARP 1.3 baisse déjà le budget au tiers de la mémoire de la carte, ne pas le forcer plus bas (doc larpcity rc.3)
             // NVIDIA 8 Go ou moins (ex. RTX 3050 : budget réel ~7,2 Go, saturé avec « 1 level down ») : textures plus légères. AMD inchangé.
-            if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = v <= 6.5 ? "1500" : "3000"; } // 1500 sur 6 Go : conseil des développeurs LARP (rc.2, budget auto trop haut) ; 3000 : rapport RTX 3050 (#25, 08/12/2026), 2500/2500 Mo plein, 1,3 Go libre, 14-18 FPS en extérieur ; 2000 puis 2500 sont restés pleins, à confirmer par le prochain rapport
+            if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = "default"; } // LARP 1.3 : budget automatique (un budget trop bas laisse des textures manquantes et peut planter, 0x80000003)
             // DLSS sur GeForce RTX (la génération d'images DLSS seulement en RTX 40/50) ; FSR partout ailleurs.
             bool dlss = hasNvidia && anyRtx && !integratedOnly;
             var plan = new List<string[]> {
