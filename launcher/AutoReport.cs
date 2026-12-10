@@ -45,10 +45,10 @@ namespace VIctoryLauncher
 
         // kind : hardware, problem ou crash. loud : le résultat dans une fenêtre (sinon dans le journal du lanceur).
         // Le matériel automatique ne part qu'une fois par PC (report_hw_sent).
-        void SendReport(string kind, string said, bool withLogs, bool loud)
+        void SendReport(string kind, string said, bool withLogs, bool loud, bool once = true)
         {
             if (!AutoReportOk && !loud) return;
-            if (kind == "hardware" && !loud && ReadSetting("report_hw_sent") == "1") return;
+            if (kind == "hardware" && !loud && once && ReadSetting("report_hw_sent") == "1") return;
             new Thread(() => {
                 try
                 {

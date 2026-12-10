@@ -382,6 +382,7 @@ namespace VIctoryLauncher
             var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), larpResOverride ?? ReadSetting("larp_resolution"));
             Log("LARP : " + dir + " · " + log);
             TelemetryStart(Path.GetFileNameWithoutExtension(log)); // mesures toutes les 5 s + machine au lancement (Telemetry.cs)
+            int code = 0;
             try {
             using (var writer = new StreamWriter(log, false, new UTF8Encoding(false)))
             using (var process = new Process { StartInfo = psi })
@@ -390,11 +391,18 @@ namespace VIctoryLauncher
                 DataReceivedEventHandler write = (s, e) => { if (e.Data != null) lock (gate) writer.WriteLine(e.Data); };
                 process.OutputDataReceived += write; process.ErrorDataReceived += write;
                 process.Start(); gameProc = process; process.BeginOutputReadLine(); process.BeginErrorReadLine(); Busy(false);
-                try { process.WaitForExit(); Log("LARP : code " + process.ExitCode + " · " + log); }
+                try { process.WaitForExit(); code = process.ExitCode; Log("LARP : code " + code + " · " + log); }
                 finally { if (gameProc == process) gameProc = null; }
             }
             } finally { TelemetryStop(); }
             TelemetryFinish(log); // analyse du journal entier, écrite dans logs\mesures
+            // Envoi automatique après chaque partie (si le joueur l'a accepté) : un plantage part comme tel, sinon la partie
+            // (matériel, réglages, FPS). Avant la 1.0.61, LARP n'envoyait jamais rien.
+            string tail = ""; try { tail = ReadShared(log); tail = tail.Substring(Math.Max(0, tail.Length - 200000)); } catch (Exception) { }
+            var crash = System.Text.RegularExpressions.Regex.Match(tail, @"unhandled exception (0x[0-9a-f]+) at ([^\s]+)");
+            if (crash.Success || tail.Contains("BacktraceBreakpad"))
+                SendReport("crash", "LARP : plantage du jeu" + (crash.Success ? " " + crash.Groups[1].Value + " à " + System.Text.RegularExpressions.Regex.Replace(crash.Groups[2].Value, @"larp-image-[0-9a-f]+\.dll", "jeu") : " (Breakpad, code " + code + ")"), true, false);
+            else SendReport("hardware", "", true, false, false);
         }
     }
 }
