@@ -246,12 +246,14 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.60", "Garage réparé : le mod trouve enfin la partie. Voitures, soins, étoiles, météo et argent marchent en jeu.", "L'argent arrive tout de suite dans l'inventaire ; les chiffres affichés suivent au prochain achat ou au rechargement de la partie." },
             new[] { "1.0.59", "Quoi de neuf : ce résumé s'affiche après chaque mise à jour ; le lien Nouveautés, en bas, le rouvre." },
             new[] { "1.0.58", "Nouveau design Cockpit sur toutes les pages : la vue depuis l'habitacle, des panneaux en verre et la navigation en bas.", "Le bouton Jouer devient un réacteur, entouré des jauges de votre PC en direct.", "Argent dans le Garage, de 10 000 $ à 10 M$ : la poche jusqu'à 20 000 $, le reste au coffre de la maison." },
             new[] { "1.0.57", "Page Garage : 8 véhicules, soins, réparation, étoiles de police et météo, sans rien afficher dans le jeu." },
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.60", "Garage fixed: the mod now finds the game. Vehicles, heal, stars, weather and money work in game.", "Money reaches the inventory at once; the figures on screen follow at the next purchase or when the save is reloaded." },
             new[] { "1.0.59", "What's new: this summary shows after each update; the What's new link at the bottom opens it again." },
             new[] { "1.0.58", "New Cockpit design on every page: the view from the cabin, glass panels and the navigation at the bottom.", "The Play button becomes a reactor, ringed by your PC's live gauges.", "Money in the Garage, from $10,000 to $10M: the pocket up to $20,000, the rest in the home safe." },
             new[] { "1.0.57", "Garage page: 8 vehicles, heal, repair, police stars and weather, with nothing shown in the game." },
