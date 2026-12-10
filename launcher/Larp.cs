@@ -370,12 +370,35 @@ namespace VIctoryLauncher
                 File.WriteAllText(Path.Combine(mods, "leonida-status.txt"), ""); // pas d'état d'une session précédente
             } catch (Exception ex) { Log("Mod Leonida Menu : " + ex.Message); } // a locked file must never stop the game
         }
+        // NVIDIA : le tas de shaders du pilote reste à 512 Mio par défaut, cause connue des pertes de carte 0x887A0005 (doc LARP,
+        // rapport #38 : RTX 3060 perdue au bout de 1 min 40). LARP le règle avec « nv-profile --mb » en administrateur : on le
+        // vérifie avant chaque partie et on le corrige une fois (2048 Mio dès 12 Go de mémoire carte, 1024 sinon).
+        void LarpNvHeapFix()
+        {
+            if (!hasNvidia || ReadSetting("nv_heap_refused") == "1") return;
+            try
+            {
+                int want = vramGb >= 11.5 ? 2048 : 1024;
+                var q = new ProcessStartInfo(LarpExe, "nv-profile") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                string said;
+                using (var p = Process.Start(q)) { said = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd(); p.WaitForExit(15000); }
+                var m = System.Text.RegularExpressions.Regex.Match(said, @"(\d{3,5}) ?MiB");
+                if (m.Success && int.Parse(m.Groups[1].Value) >= want) return;
+                Log(string.Format(T("Carte NVIDIA : réglage du tas de shaders du pilote à {0} Mio (évite les pertes de carte). Windows demande l'autorisation une fois.", "NVIDIA card: setting the driver's shader heap to {0} MiB (avoids device losses). Windows asks for permission once."), want));
+                var fix = new ProcessStartInfo(LarpExe, "nv-profile --mb " + want) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+                using (var p = Process.Start(fix)) p.WaitForExit(30000);
+                Log(T("Tas de shaders NVIDIA réglé.", "NVIDIA shader heap set."));
+            }
+            catch (System.ComponentModel.Win32Exception) { WriteSetting("nv_heap_refused", "1"); Log(T("Tas de shaders NVIDIA non réglé (autorisation refusée) : risque de pertes de carte.", "NVIDIA shader heap not set (permission refused): risk of device losses.")); }
+            catch (Exception ex) { Log("nv-profile : " + ex.Message); }
+        }
         void PlayLarp(string gameDir, string unusedLog)
         {
             if (!File.Exists(LarpExe)) throw new FileNotFoundException("LARP introuvable : " + LarpExe);
             if (LarpGet("frame_generation") != "off" && (LarpGet("upscaler") == "default" || LarpGet("upscaler") == "off"))
                 LarpSet("frame_generation", "2x");
             string dir = LarpDir;
+            LarpNvHeapFix();
             InstallMenuMod(dir);
             Directory.CreateDirectory(Path.Combine(dir, "cache")); Directory.CreateDirectory(LarpLogs);
             string log = Path.Combine(LarpLogs, "play-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
