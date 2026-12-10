@@ -128,6 +128,15 @@ namespace VIctoryLauncher
             int n = LarpUndoLowDraws(LarpSettings);
             if (n > 0) Log(T("Ombres, herbe, arbres et petits objets remis aux valeurs du jeu (", "Shadows, grass, trees and small objects back to the game's values (") + n + T(" réglages) : l'allègement de la 1.0.40 ne réduisait pas les appels de dessin.", " settings): the 1.0.40 lightening did not cut draw calls."));
         }
+        // 1.0.55 : génération d'images FSR activée une fois par défaut (le joueur peut la recouper ensuite).
+        void LarpFgDefaultOnce()
+        {
+            if (!UseLarp || integratedOnly || ReadSetting("larp_fg_v1") != null || LarpGameUp() || !File.Exists(LarpSettings)) return;
+            WriteSetting("larp_fg_v1", "1");
+            if (LarpGet("frame_generation") != "off") return;
+            try { LarpSet("frame_generation", "2x"); Log(T("Génération d'images FSR activée (2×).", "FSR frame generation on (2×).")); }
+            catch (Exception ex) { Log("LARP frame_generation : " + ex.Message); }
+        }
 
         // Configurateur de démarrage : les meilleurs réglages LARP pour la machine détectée (carte, mémoire vidéo, RAM).
         // Pas de mesure : des paliers par mémoire vidéo, tirés des essais (RX 6600 8 Go : le mur est la carte et sa mémoire).

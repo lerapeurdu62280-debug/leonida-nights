@@ -43,13 +43,13 @@ namespace VIctoryLauncher
         {
             try
             {
-                using (var s = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility FROM Win32_VideoController"))
+                using (var s = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility, DriverVersion FROM Win32_VideoController"))
                     foreach (ManagementObject o in s.Get())
                     {
                         var name = (o["Name"] as string ?? "").Trim();
                         if (name.IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) >= 0) hasNvidia = true;
                         // A Radeon card of its own (RX, Pro), not the graphics inside a Ryzen processor.
-                        if (Regex.IsMatch(name, @"Radeon\s*(RX|Pro|VII)", RegexOptions.IgnoreCase)) { hasRadeon = true; radeonName = name; }
+                        if (Regex.IsMatch(name, @"Radeon\s*(RX|Pro|VII)", RegexOptions.IgnoreCase)) { hasRadeon = true; radeonName = name; if (driverVersion.Length == 0) driverVersion = (o["DriverVersion"] as string ?? "").Trim(); }
                     }
             }
             catch (Exception) { }

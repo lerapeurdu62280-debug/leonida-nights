@@ -690,7 +690,7 @@ namespace VIctoryLauncher
             VeiSpark(g, graph, run.Fps, Vei.Coral);
             if (run.Mem.Count > 1) { var m2 = graph; VeiSparkLine(g, m2, run.Mem, 100, Color.FromArgb(120, 190, 255)); }
             int ly = graph.Bottom + 12;
-            Vei.Txt(g, "●", Vei.F(9f), Vei.Coral, graph.X, ly); Vei.Txt(g, string.Format(CultureInfo.InvariantCulture, T("FPS · moyenne {0:0.0} · creux {1:0.0}", "FPS · average {0:0.0} · low {1:0.0}"), run.Avg, run.Low), Vei.F(9.4f), Vei.Foam, graph.X + 16, ly);
+            Vei.Txt(g, "●", Vei.F(9f), Vei.Coral, graph.X, ly); Vei.Txt(g, string.Format(CultureInfo.CurrentCulture, T("FPS · moyenne {0:0.0} · creux {1:0.0}", "FPS · average {0:0.0} · low {1:0.0}"), run.Avg, run.Low), Vei.F(9.4f), Vei.Foam, graph.X + 16, ly);
             Vei.Txt(g, "●", Vei.F(9f), Color.FromArgb(120, 190, 255), graph.X + 300, ly); Vei.Txt(g, string.Format(CultureInfo.InvariantCulture, T("Mémoire de la carte · {0:0} %, jusqu'à {1:0} %", "Card memory · {0:0}%, up to {1:0}%"), run.MemAvg, run.MemMax), Vei.F(9.4f), Vei.Foam, graph.X + 316, ly);
             int hy = ly + 34;
             Vei.Txt(g, T("Indices du moteur", "Engine hints"), Vei.F(11f, true), Vei.Foam, big.X + 28, hy);
@@ -1113,7 +1113,7 @@ namespace VIctoryLauncher
         string VeiDiskRoot(string path) { try { return Path.GetPathRoot(Path.GetFullPath(string.IsNullOrEmpty(path) ? root : path)); } catch (Exception) { return Path.GetPathRoot(root); } }
         string VeiDiskText(string path)
         {
-            try { var d = new DriveInfo(VeiDiskRoot(path)); return string.Format(CultureInfo.InvariantCulture, T("{0} · {1:0.0} Go libres sur {2:0}", "{0} · {1:0.0} GB free of {2:0}"), d.Name, d.AvailableFreeSpace / 1073741824.0, d.TotalSize / 1073741824.0) + " " + T("Go", "GB"); }
+            try { var d = new DriveInfo(VeiDiskRoot(path)); return string.Format(CultureInfo.CurrentCulture, T("{0} · {1:0.0} Go libres sur {2:0}", "{0} · {1:0.0} GB free of {2:0}"), d.Name, d.AvailableFreeSpace / 1073741824.0, d.TotalSize / 1073741824.0) + " " + T("Go", "GB"); }
             catch (Exception) { return ""; }
         }
         float VeiDiskUsed(string path)

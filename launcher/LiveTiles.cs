@@ -115,7 +115,7 @@ namespace VIctoryLauncher
             for (int i = 0; i < 6; i++) tiles[i] = new LiveTile { Title = names[i] };
             tGpu = tiles[0]; tVram = tiles[1]; tCpu = tiles[2]; tRam = tiles[3]; tFps = tiles[4]; tPipe = tiles[5];
             tilesTimer = new Timer { Interval = 2000 };
-            tilesTimer.Tick += (s, e) => { LarpLowDrawsUndoOnce(); OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (vei != null && vei.Visible) || (hud != null && hud.Visible)) System.Threading.ThreadPool.QueueUserWorkItem(_ => LiveTilesSample()); };
+            tilesTimer.Tick += (s, e) => { LarpLowDrawsUndoOnce(); LarpFgDefaultOnce(); OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (vei != null && vei.Visible) || (hud != null && hud.Visible)) System.Threading.ThreadPool.QueueUserWorkItem(_ => LiveTilesSample()); };
             tilesTimer.Start();
         }
 
@@ -159,7 +159,7 @@ namespace VIctoryLauncher
             Post(() =>
             {
               try {
-                var ci = CultureInfo.InvariantCulture; string go = T(" Go", " GB"), of = T("sur ", "of ");
+                var ci = CultureInfo.CurrentCulture; string go = T(" Go", " GB"), of = T("sur ", "of ");
                 tGpu.Push(gpu, gpu < 0 ? "—" : (gpu * 100).ToString("0", ci) + " %", nv.Length > 0 ? nv : (gpuName ?? ""));
                 tVram.Push(vram < 0 || vt <= 0 ? -1 : (float)(vram / vt), vram < 0 ? "—" : (vram / 1024).ToString("0.0", ci) + go, vt > 0 ? of + (vt / 1024).ToString("0.#", ci) + go : "");
                 tCpu.Push(cpu, cpu < 0 ? "—" : (cpu * 100).ToString("0", ci) + " %", Environment.ProcessorCount + T(" fils", " threads"));
