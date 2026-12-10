@@ -241,6 +241,22 @@ namespace VIctoryLauncher
         // Les mesures en direct (LiveTiles) pour les anneaux du réacteur : -1 = inconnu.
         float veiGpu = -1, veiCpu = -1; double veiVramMb = -1, veiRamUsed = -1;
         Rectangle veiCore; int veiCar = 2, veiCash = 1;
+        bool veiNews;
+
+        // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
+        // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
+        static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.59", "Quoi de neuf : ce résumé s'affiche après chaque mise à jour ; le lien Nouveautés, en bas, le rouvre." },
+            new[] { "1.0.58", "Nouveau design Cockpit sur toutes les pages : la vue depuis l'habitacle, des panneaux en verre et la navigation en bas.", "Le bouton Jouer devient un réacteur, entouré des jauges de votre PC en direct.", "Argent dans le Garage, de 10 000 $ à 10 M$ : la poche jusqu'à 20 000 $, le reste au coffre de la maison." },
+            new[] { "1.0.57", "Page Garage : 8 véhicules, soins, réparation, étoiles de police et météo, sans rien afficher dans le jeu." },
+            new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
+            new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
+        static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.59", "What's new: this summary shows after each update; the What's new link at the bottom opens it again." },
+            new[] { "1.0.58", "New Cockpit design on every page: the view from the cabin, glass panels and the navigation at the bottom.", "The Play button becomes a reactor, ringed by your PC's live gauges.", "Money in the Garage, from $10,000 to $10M: the pocket up to $20,000, the rest in the home safe." },
+            new[] { "1.0.57", "Garage page: 8 vehicles, heal, repair, police stars and weather, with nothing shown in the game." },
+            new[] { "1.0.56", "Prepare the pipelines and Stop the game buttons on the home page.", "The menu shown when the game started is gone." },
+            new[] { "1.0.55", "FSR frame generation on by default on Radeon, driver version shown." } };
         HardwareInfo veiHw;
         int veiFanPct = -1, veiFanRpm = -1, veiFanTemp = -1; bool veiFanOk; DateTime veiFanAt;
 
@@ -259,6 +275,7 @@ namespace VIctoryLauncher
             vei.Wheel = d => { veiScroll = Math.Max(0, Math.Min(veiMaxScroll, veiScroll - Math.Sign(d) * 56 * 2)); vei.Invalidate(); };
             // L'ancien en-tête (onglets Jouer / Performances / Matériel) restait visible au-dessus : il est caché, tout passe par le rail.
             if (leoTop != null) leoTop.Visible = false;
+            if (ReadSetting("seen_version") != Updater.Version && Array.IndexOf(Environment.GetCommandLineArgs(), "--veille-shot") < 0) { veiNews = true; WriteSetting("seen_version", Updater.Version); }
             Controls.Add(vei);
             vei.BringToFront();
             // La lecture du matériel part au premier affichage (PaintVeille) : avant, la fenêtre n'existe pas et le résultat serait perdu.
@@ -292,6 +309,9 @@ namespace VIctoryLauncher
                                     vei.Invalidate(); vei.Update(); Application.DoEvents(); System.Threading.Thread.Sleep(120);
                                     using (var bmp = new Bitmap(ClientSize.Width, ClientSize.Height)) { using (var gg = Graphics.FromImage(bmp)) gg.CopyFromScreen(PointToScreen(Point.Empty), Point.Empty, ClientSize); bmp.Save(Path.Combine(dir, size.Width + "-veille-" + p + (p == 4 ? "-" + sub : "") + ".png"), ImageFormat.Png); }
                                 }
+                            veiPage = 0; veiNews = true; vei.Invalidate(); vei.Update(); Application.DoEvents(); System.Threading.Thread.Sleep(120);
+                            using (var bmp = new Bitmap(ClientSize.Width, ClientSize.Height)) { using (var gg = Graphics.FromImage(bmp)) gg.CopyFromScreen(PointToScreen(Point.Empty), Point.Empty, ClientSize); bmp.Save(Path.Combine(dir, size.Width + "-nouveautes.png"), ImageFormat.Png); }
+                            veiNews = false;
                         }
                     }
                     catch (Exception ex) { try { File.WriteAllText(Path.Combine(dir, "erreur.txt"), ex.ToString()); } catch (Exception) { } }
@@ -304,6 +324,7 @@ namespace VIctoryLauncher
         // Les touches : Entrée joue, Échap revient à Jouer puis quitte, F7 l'argent, S arrête le jeu, 1 à 5 les pages.
         bool VeiKey(Keys k)
         {
+            if (veiNews && (k == Keys.Escape || k == Keys.Enter)) { veiNews = false; vei.Invalidate(); return true; }
             if (k == Keys.Enter && veiPage == 0) LeoKey(Keys.Enter);
             else if (k == Keys.F7 && UseLarp) MoneyMenu();
             else if (k == Keys.Escape) { if (veiPage != 0) VeiGo(0); else Close(); }
@@ -429,6 +450,57 @@ namespace VIctoryLauncher
             else if (veiPage == 6) PaintMateriel(g, area);
             else if (veiPage == 7) PaintGarage(g, area);
             else PaintReglages(g, area);
+            if (veiNews) PaintNews(g, size);
+        }
+
+        void PaintNews(Graphics g, Size size)
+        {
+            veiHits.Clear(); veiCore = Rectangle.Empty;
+            using (var b = new SolidBrush(Color.FromArgb(185, 2, 8, 13))) g.FillRectangle(b, 0, 0, size.Width, size.Height);
+            Hit(new Rectangle(0, 0, size.Width, size.Height), b => { });
+            var news = Fr ? VeiNewsFr : VeiNewsEn;
+            int cw = Math.Min(720, size.Width - 120), tw = cw - 96;
+            var fb = Vei.F(10f); int h = 160;
+            // Seulement les versions qui tiennent en entier (la plus récente toujours).
+            var shown = new List<string[]>();
+            foreach (var v in news)
+            {
+                int bh = 38; for (int i = 1; i < v.Length; i++) bh += Vei.WrapH(g, v[i], fb, tw) + 10;
+                if (shown.Count > 0 && h + bh > size.Height - 80) break;
+                shown.Add(v); h += bh;
+            }
+            news = shown.ToArray();
+            h = Math.Min(h, size.Height - 40);
+            var c = new Rectangle((size.Width - cw) / 2, (size.Height - h) / 2, cw, h);
+            Vei.Glow(g, c.X + c.Width / 2f, c.Y, c.Width * 0.6f, Vei.Ion, 40);
+            Vei.CardBox(g, c, 24, true);
+            int x = c.X + 34, y = c.Y + 28;
+            Vei.Txt(g, T("QUOI DE NEUF", "WHAT'S NEW"), Vei.F(8f, true, mono: true), Vei.IonHi, x, y);
+            Vei.Txt(g, string.Format(T("Leonida Nights {0}", "Leonida Nights {0}"), Updater.Version), Vei.F(19f, title: true), Vei.Foam, x, y + 18);
+            y += 66;
+            var st = g.Save(); g.SetClip(new Rectangle(c.X, y - 4, c.Width, c.Bottom - 70 - y));
+            foreach (var v in news)
+            {
+                bool cur = v[0] == Updater.Version;
+                Vei.Txt(g, "v" + v[0], Vei.F(10.5f, true, mono: true), cur ? Vei.CoralHi : Vei.Dim, x, y);
+                if (cur) { int bw = Vei.W(g, T("NOUVEAU", "NEW"), Vei.F(7.4f, true, mono: true)) + 16; var br = new Rectangle(x + 76, y + 1, bw, 18); Vei.Fill(g, br, 9, Vei.Coral); Vei.In(g, T("NOUVEAU", "NEW"), Vei.F(7.4f, true, mono: true), Color.FromArgb(29, 10, 0), new Rectangle(br.X, br.Y + 2, br.Width, 14), true); }
+                y += 30;
+                for (int i = 1; i < v.Length; i++)
+                {
+                    using (var b = new SolidBrush(cur ? Vei.Ion : Vei.Dim)) g.FillEllipse(b, x + 4, y + 7, 6, 6);
+                    if (cur) Vei.Glow(g, x + 7, y + 10, 8, Vei.Ion, 70);
+                    int lh = Vei.WrapH(g, v[i], fb, tw);
+                    Vei.Wrap(g, v[i], fb, cur ? Vei.Foam : Vei.Dim, new Rectangle(x + 24, y, tw, lh + 2));
+                    y += lh + 10;
+                }
+                y += 8;
+            }
+            g.Restore(st);
+            var ok = new Rectangle(c.Right - 34 - 170, c.Bottom - 58, 170, 38);
+            Vei.Coral_(g, ok, 12, Over(ok));
+            Vei.In(g, T("C'est parti", "Let's go"), Vei.F(10f, true), Color.FromArgb(29, 10, 0), new Rectangle(ok.X, ok.Y + 10, ok.Width, 20), true);
+            Hit(ok, b => { veiNews = false; });
+            Vei.Txt(g, T("Entrée ou Échap pour fermer", "Enter or Esc to close"), Vei.F(8f, mono: true), Vei.Dim, x, ok.Y + 12);
         }
 
         // La planche de bord : la navigation, centrée en bas, comme le tableau de bord sous le pare-brise.
@@ -542,14 +614,14 @@ namespace VIctoryLauncher
         {
             var fm = Vei.F(8.4f, mono: true);
             int rx = w - 30;
-            var links = new[] { new[] { T("Quitter", "Quit"), "q" }, new[] { T("Aide", "Help"), "a" }, new[] { (Fr ? "Français" : "English") + " ▾", "l" } };
+            var links = new[] { new[] { T("Quitter", "Quit"), "q" }, new[] { T("Aide", "Help"), "a" }, new[] { T("Nouveautés", "What's new"), "n" }, new[] { (Fr ? "Français" : "English") + " ▾", "l" } };
             foreach (var l in links)
             {
                 int lw = Vei.W(g, l[0], fm); rx -= lw;
                 var r = new Rectangle(rx - 6, y + 4, lw + 12, h - 8);
                 Vei.Txt(g, l[0], fm, Over(r) ? Vei.Foam : Vei.Dim, rx, y + 9);
                 string k = l[1];
-                Hit(r, b => { if (k == "q") Close(); else if (k == "a") VeiHelp(); else VeiLangMenu(new Point(r.X, r.Y)); });
+                Hit(r, b => { if (k == "q") Close(); else if (k == "a") VeiHelp(); else if (k == "n") veiNews = true; else VeiLangMenu(new Point(r.X, r.Y)); });
                 rx -= 22;
             }
             var items = VeiBulletin();
