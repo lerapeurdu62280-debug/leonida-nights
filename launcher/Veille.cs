@@ -491,23 +491,30 @@ namespace VIctoryLauncher
             }
             g.Restore(stc);
             Vei.Outline(g, hero, 26, Vei.Line);
-            int tx = hero.X + 44, ty = hero.Y + Math.Max(26, hero.Height / 2 - 150);
-            Vei.Txt(g, T("LEONIDA NIGHTS", "LEONIDA NIGHTS"), Vei.F(8.6f, mono: true), Vei.Dim, tx, ty);
+            // Petite fenêtre : sans le surtitre et plus serré, pour que les boutons Préparer / Arrêter tiennent sous Jouer.
+            bool tight = hero.Height < 400; int k = tight ? 0 : 24, dg = tight ? 50 : 70;
+            int tx = hero.X + 44, ty = hero.Y + Math.Max(18, (hero.Height - (k + 128 + dg + 60 + 54)) / 2);
+            if (!tight) Vei.Txt(g, T("LEONIDA NIGHTS", "LEONIDA NIGHTS"), Vei.F(8.6f, mono: true), Vei.Dim, tx, ty);
             bool ready = playButton.Enabled, larpMissing = UseLarp && !LarpInstalled;
             string t1 = ready ? T("Prêt pour", "Ready for") : T("Pas encore", "Not yet"), t2 = ready ? T("Leonida ?", "Leonida?") : T("prêt", "ready");
-            Vei.Txt(g, t1, Vei.F(38f, title: true), Vei.Foam, tx, ty + 24);
-            Vei.Txt(g, t2, Vei.F(38f, title: true), Vei.Foam, tx, ty + 24 + 58);
+            Vei.Txt(g, t1, Vei.F(38f, title: true), Vei.Foam, tx, ty + k);
+            Vei.Txt(g, t2, Vei.F(38f, title: true), Vei.Foam, tx, ty + k + 58);
             string desc = ready ? T("Lancez le jeu et retrouvez les rues, la côte et l'ambiance de Leonida.", "Start the game and find the streets, the coast and the mood of Leonida.") : (VeiWarn() ?? T("Une vérification attend : voyez l'état à droite.", "A check is waiting: see the state on the right."));
-            Vei.Wrap(g, desc, Vei.F(11.5f), Vei.Foam, new Rectangle(tx, ty + 24 + 128, Math.Min(440, hero.Width - 88), 56));
+            Vei.Wrap(g, desc, Vei.F(11.5f), Vei.Foam, new Rectangle(tx, ty + k + 128, Math.Min(440, hero.Width - 88), dg - 14));
             // JOUER
             string label = larpMissing ? T("INSTALLER", "INSTALL") : (playButton.Text ?? "").Replace("→", "").Trim().ToUpperInvariant();
             if (label.Length == 0) label = T("JOUER", "PLAY");
-            var pr = new Rectangle(tx, ty + 24 + 128 + 70, Math.Max(190, Vei.W(g, label, Vei.F(17f, title: true)) + 90), 60);
+            var pr = new Rectangle(tx, ty + k + 128 + dg, Math.Max(190, Vei.W(g, label, Vei.F(17f, title: true)) + 90), 60);
             bool ok = VeiReady;
             if (ok) Vei.Coral_(g, pr, 18, Over(pr)); else Vei.Fill(g, pr, 18, Color.FromArgb(70, 70, 70));
             Vei.Icon(g, "play", pr.X + 36, pr.Y + 30, ok ? LeonidaArt.Encre : Vei.Dim, 24);
             Vei.In(g, label, Vei.F(17f, title: true), ok ? LeonidaArt.Encre : Vei.Dim, new Rectangle(pr.X + 54, pr.Y + 15, pr.Width - 64, 32), true);
             Hit(pr, b => LeoKey(Keys.Enter));
+            string prep = T("Préparer les pipelines", "Prepare the pipelines");
+            var pp = new Rectangle(tx, pr.Bottom + 16, Vei.W(g, prep, Vei.F(9.5f, true)) + 44, 38);
+            string stopTxt = T("Arrêter le jeu", "Stop the game");
+            var ps = new Rectangle(pp.Right + 10, pp.Y, Vei.W(g, stopTxt, Vei.F(9.5f, true)) + 44, 38);
+            if (pp.Bottom < hero.Bottom - 12) { Pill(g, pp, prep, false, PipelinePrepStart, ok); Pill(g, ps, stopTxt, false, StopGameCleanly, State() != GameState.None); }
             // L'état à droite du bouton.
             int sx = pr.Right + 24;
             using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, sx - 12, pr.Y + 8, sx - 12, pr.Bottom - 8);
