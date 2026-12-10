@@ -19,9 +19,10 @@ namespace VIctoryLauncher
 {
     static class Vei
     {
-        public static readonly Color Bg = Color.FromArgb(9, 20, 23), Card = Color.FromArgb(14, 33, 37), CardHi = Color.FromArgb(19, 43, 48);
-        public static readonly Color Foam = Color.FromArgb(233, 246, 241), Dim = Color.FromArgb(150, 182, 178), Line = Color.FromArgb(38, 66, 70);
-        public static readonly Color Coral = Color.FromArgb(255, 118, 78), CoralHi = Color.FromArgb(255, 166, 104), Mint = Color.FromArgb(124, 226, 182), Sun = Color.FromArgb(240, 212, 96);
+        public static readonly Color Bg = Color.FromArgb(2, 8, 13), Card = Color.FromArgb(6, 22, 30), CardHi = Color.FromArgb(12, 38, 50);
+        public static readonly Color Foam = Color.FromArgb(230, 246, 248), Dim = Color.FromArgb(143, 178, 184), Line = Color.FromArgb(30, 74, 84);
+        public static readonly Color Coral = Color.FromArgb(255, 179, 71), CoralHi = Color.FromArgb(255, 215, 154), Mint = Color.FromArgb(116, 242, 255), Sun = Color.FromArgb(255, 215, 154);
+        public static readonly Color Ion = Color.FromArgb(116, 242, 255), IonHi = Color.FromArgb(185, 251, 255), Teal = Color.FromArgb(32, 203, 189);
         public static readonly Color Warn = Color.FromArgb(255, 150, 90);
 
         static readonly Dictionary<string, Font> fonts = new Dictionary<string, Font>();
@@ -38,12 +39,64 @@ namespace VIctoryLauncher
             return f;
         }
 
-        static Bitmap photo;
-        public static Bitmap Photo()
+        static readonly Dictionary<string, Bitmap> pics = new Dictionary<string, Bitmap>();
+        public static Bitmap Pic(string name)
         {
-            if (photo != null) return photo;
-            try { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("plage.jpg")) if (s != null) photo = new Bitmap(s); } catch (Exception) { }
-            return photo;
+            Bitmap b;
+            if (pics.TryGetValue(name, out b)) return b;
+            try { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)) if (s != null) b = new Bitmap(s); } catch (Exception) { }
+            pics[name] = b;
+            return b;
+        }
+        public static Bitmap Photo() { return Pic("plage.jpg"); }
+
+        // Le fond de toutes les pages : la vue depuis l'habitacle, assombrie sur les bords, calculée une fois par taille.
+        static Bitmap bg; static Size bgSize;
+        public static void Backdrop(Graphics g, Size size)
+        {
+            if (bg == null || bgSize != size)
+            {
+                if (bg != null) bg.Dispose();
+                bg = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height)); bgSize = size;
+                using (var gg = Graphics.FromImage(bg))
+                {
+                    var r = new Rectangle(0, 0, size.Width, size.Height);
+                    gg.Clear(Bg);
+                    var p = Pic("cockpit.jpg");
+                    if (p != null)
+                    {
+                        float k = Math.Max(r.Width / (float)p.Width, r.Height / (float)p.Height), w = p.Width * k, h = p.Height * k;
+                        gg.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        using (var ia = new ImageAttributes())
+                        {
+                            ia.SetColorMatrix(new ColorMatrix(new[] { new[] { 1.08f, 0, 0, 0, 0 }, new[] { 0, 1.12f, 0, 0, 0 }, new[] { 0, 0, 1.12f, 0, 0 }, new[] { 0f, 0, 0, 1, 0 }, new[] { 0f, 0, 0, 0, 1 } }));
+                            gg.DrawImage(p, new Rectangle((int)((r.Width - w) / 2), (int)((r.Height - h) * 0.46f), (int)w + 1, (int)h + 1), 0, 0, p.Width, p.Height, GraphicsUnit.Pixel, ia);
+                        }
+                    }
+                    using (var gp = new GraphicsPath())
+                    {
+                        gp.AddEllipse(-r.Width * 0.1f, -r.Height * 0.06f, r.Width * 1.2f, r.Height * 1.08f);
+                        using (var pb = new PathGradientBrush(gp)) { pb.CenterColor = Color.FromArgb(0, Bg); pb.SurroundColors = new[] { Color.FromArgb(210, Bg) }; pb.FocusScales = new PointF(0.45f, 0.4f); gg.FillRectangle(pb, r); }
+                    }
+                    using (var b = new LinearGradientBrush(r, Color.Black, Color.Black, 90f))
+                    {
+                        b.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(190, Bg), Color.FromArgb(0, Bg), Color.FromArgb(0, Bg), Color.FromArgb(240, Bg) }, Positions = new[] { 0f, 0.13f, 0.68f, 1f } };
+                        gg.FillRectangle(b, r);
+                    }
+                }
+            }
+            g.DrawImageUnscaled(bg, 0, 0);
+        }
+        public static void DrawPic(Graphics g, Bitmap p, Rectangle r, float rad, float fx, float fy)
+        {
+            if (p == null || r.Width < 4 || r.Height < 4) return;
+            float k = Math.Max(r.Width / (float)p.Width, r.Height / (float)p.Height);
+            float w = p.Width * k, h = p.Height * k;
+            var st = g.Save();
+            using (var path = LeonidaArt.Rounded(r, rad)) g.SetClip(path, CombineMode.Replace);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(p, new RectangleF(r.X - (w - r.Width) * fx, r.Y - (h - r.Height) * fy, w, h));
+            g.Restore(st);
         }
         // La photo « cover » dans r, arrondie ; focus = où recadrer (0 à 1).
         public static void DrawPhoto(Graphics g, Rectangle r, float rad, float fx, float fy)
@@ -60,11 +113,34 @@ namespace VIctoryLauncher
 
         public static void CardBox(Graphics g, Rectangle r, float rad = 22, bool hi = false, Color? edge = null)
         {
+            if (r.Width < 4 || r.Height < 4) return;
+            for (int i = 3; i >= 1; i--) using (var sp = LeonidaArt.Rounded(new RectangleF(r.X - i * 2, r.Y + i * 4, r.Width + i * 4, r.Height + i * 2), rad + i * 2)) using (var sb = new SolidBrush(Color.FromArgb(22, 0, 0, 0))) g.FillPath(sb, sp);
             using (var path = LeonidaArt.Rounded(r, rad))
             {
-                using (var b = new SolidBrush(Color.FromArgb(215, hi ? CardHi : Card))) g.FillPath(b, path);
-                using (var pen = new Pen(edge ?? Line, 1f)) g.DrawPath(pen, path);
+                using (var b = new SolidBrush(Color.FromArgb(hi ? 200 : 178, hi ? CardHi : Card))) g.FillPath(b, path);
+                using (var b = new LinearGradientBrush(new Rectangle(r.X, r.Y - 1, r.Width, r.Height + 2), Color.FromArgb(20, 255, 255, 255), Color.FromArgb(3, 255, 255, 255), 90f)) g.FillPath(b, path);
+                if (edge != null) { using (var pen = new Pen(edge.Value, 1f)) g.DrawPath(pen, path); return; }
+                using (var lb = new LinearGradientBrush(new Rectangle(r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2), Color.Black, Color.Black, 60f))
+                {
+                    lb.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(170, Ion), Color.FromArgb(26, Ion), Color.FromArgb(22, Coral), Color.FromArgb(140, Coral) }, Positions = new[] { 0f, 0.38f, 0.66f, 1f } };
+                    using (var pen = new Pen(lb, 1f)) g.DrawPath(pen, path);
+                }
             }
+        }
+        // Un halo doux autour d'un point (les lueurs du cockpit).
+        public static void Glow(Graphics g, float cx, float cy, float rad, Color c, int alpha)
+        {
+            using (var gp = new GraphicsPath())
+            {
+                gp.AddEllipse(cx - rad, cy - rad, rad * 2, rad * 2);
+                using (var pb = new PathGradientBrush(gp)) { pb.CenterColor = Color.FromArgb(Math.Max(0, Math.Min(255, alpha)), c); pb.SurroundColors = new[] { Color.FromArgb(0, c) }; g.FillPath(pb, gp); }
+            }
+        }
+        // Le bouton principal ion (« Faire venir »).
+        public static void IonBtn(Graphics g, Rectangle r, float rad, bool glow)
+        {
+            if (glow) for (int i = 4; i >= 1; i--) using (var gp = LeonidaArt.Rounded(new RectangleF(r.X - i * 3, r.Y - i * 3, r.Width + i * 6, r.Height + i * 6), rad + i * 3)) using (var gb = new SolidBrush(Color.FromArgb(16, Ion))) g.FillPath(gb, gp);
+            using (var path = LeonidaArt.Rounded(r, rad)) using (var b = new LinearGradientBrush(new Rectangle(r.X, r.Y - 1, r.Width, r.Height + 2), IonHi, Ion, 90f)) g.FillPath(b, path);
         }
         public static void Fill(Graphics g, Rectangle r, float rad, Color c) { using (var path = LeonidaArt.Rounded(r, rad)) using (var b = new SolidBrush(c)) g.FillPath(b, path); }
         public static void Outline(Graphics g, Rectangle r, float rad, Color c, float w = 1f) { using (var path = LeonidaArt.Rounded(r, rad)) using (var pen = new Pen(c, w)) g.DrawPath(pen, path); }
@@ -160,8 +236,11 @@ namespace VIctoryLauncher
         readonly List<VHit> veiHits = new List<VHit>();
         string veiHotKey = "";
         static readonly string[] VeiPages = { "play", "sante", "essais", "rapports", "reglages", "gauge", "chip", "garage" };
-        // L'ordre du rail : Jouer, Performances, Santé, Essais, Rapports, Matériel, Garage, puis Réglages en bas.
-        static readonly int[] VeiRail = { 0, 5, 1, 2, 3, 6, 7, 4 };
+        // L'ordre de la planche de bord : Jouer, Garage, Performances, Santé, Essais, Rapports, Matériel, Réglages.
+        static readonly int[] VeiRail = { 0, 7, 5, 1, 2, 3, 6, 4 };
+        // Les mesures en direct (LiveTiles) pour les anneaux du réacteur : -1 = inconnu.
+        float veiGpu = -1, veiCpu = -1; double veiVramMb = -1, veiRamUsed = -1;
+        Rectangle veiCore; int veiCar = 2, veiCash = 1;
         HardwareInfo veiHw;
         int veiFanPct = -1, veiFanRpm = -1, veiFanTemp = -1; bool veiFanOk; DateTime veiFanAt;
 
@@ -186,6 +265,10 @@ namespace VIctoryLauncher
             var t = new Timer { Interval = 1000 };
             t.Tick += (s, e) => { if (vei.Visible) vei.Invalidate(); };
             t.Start();
+            // Le réacteur de Jouer tourne et respire : seul son carré est redessiné, et jamais pendant une partie.
+            var spin = new Timer { Interval = 50 };
+            spin.Tick += (s, e) => { if (vei.Visible && veiPage == 0 && !veiCore.IsEmpty && WindowState != FormWindowState.Minimized && State() == GameState.None) vei.Invalidate(veiCore); };
+            spin.Start();
             // --veille-shot <dossier> : enregistre chaque page en PNG puis ferme (pour vérifier l'interface sans cliquer).
             var argv = Environment.GetCommandLineArgs(); int at = Array.IndexOf(argv, "--veille-shot");
             if (at > 0 && at + 1 < argv.Length)
@@ -308,8 +391,8 @@ namespace VIctoryLauncher
             if (hot && enabled) { Vei.Coral_(g, r, r.Height / 2f, over); LeonidaArt.TxtIn(g, text, Vei.F(9.5f, true), LeonidaArt.Encre, new Rectangle(r.X, r.Y + (r.Height - 18) / 2, r.Width, 20), true); }
             else
             {
-                Vei.Fill(g, r, r.Height / 2f, over ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(14, 255, 255, 255));
-                Vei.Outline(g, r, r.Height / 2f, over ? Vei.Foam : Color.FromArgb(120, Vei.Dim));
+                Vei.Fill(g, r, r.Height / 2f, Color.FromArgb(over ? 210 : 150, 6, 22, 30));
+                Vei.Outline(g, r, r.Height / 2f, Color.FromArgb(over ? 170 : 70, Vei.Ion));
                 LeonidaArt.TxtIn(g, text, Vei.F(9.5f, true), enabled ? Vei.Foam : Vei.Dim, new Rectangle(r.X, r.Y + (r.Height - 18) / 2, r.Width, 20), true);
             }
             if (enabled && act != null) Hit(r, b => act());
@@ -331,14 +414,13 @@ namespace VIctoryLauncher
             new System.Threading.Thread(() => { HardwareInfo hi = null; try { hi = ReadHardware(); } catch (Exception ex) { Log(T("Lecture du matériel impossible : ", "Could not read the hardware: ") + ex.Message); } Post(() => { veiHw = hi; if (vei != null) vei.Invalidate(); }); }) { IsBackground = true }.Start();
             }
             int w = size.Width, h = size.Height;
-            using (var b = new LinearGradientBrush(new Rectangle(0, 0, w, h), Color.FromArgb(12, 30, 34), Vei.Bg, 70f)) g.FillRectangle(b, 0, 0, w, h);
-            using (var gp = new GraphicsPath()) { gp.AddEllipse(w * 0.45f, -h * 0.4f, w * 0.9f, h * 0.9f); using (var pb = new PathGradientBrush(gp)) { pb.CenterColor = Color.FromArgb(46, 40, 150, 140); pb.SurroundColors = new[] { Color.FromArgb(0, 40, 150, 140) }; g.FillPath(pb, gp); } }
-
-            int railW = 92, tickH = 46, left = railW + 14, right = w - 24;
-            PaintRail(g, railW, h - tickH);
+            Vei.Backdrop(g, size);
+            veiCore = Rectangle.Empty;
+            int left = 30, right = w - 30, dockTop = h - 36 - 62;
             PaintHeader(g, left, 16, right);
-            PaintTicker(g, 0, h - tickH, w, tickH);
-            var area = new Rectangle(left, 92, right - left, h - tickH - 92 - 12);
+            PaintRail(g, w, dockTop);
+            PaintTicker(g, 0, h - 36, w, 36);
+            var area = new Rectangle(left, 66, right - left, dockTop - 12 - 66);
             if (veiPage == 0) PaintPlay(g, area);
             else if (veiPage == 1) PaintSante(g, area);
             else if (veiPage == 2) PaintEssais(g, area);
@@ -349,62 +431,89 @@ namespace VIctoryLauncher
             else PaintReglages(g, area);
         }
 
-        void PaintRail(Graphics g, int w, int h)
+        // La planche de bord : la navigation, centrée en bas, comme le tableau de bord sous le pare-brise.
+        void PaintRail(Graphics g, int w, int top)
         {
-            using (var b = new SolidBrush(Color.FromArgb(120, 6, 14, 16))) g.FillRectangle(b, 0, 0, w, h);
-            using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, w, 0, w, h);
-            LeonidaArt.Logo(g, new RectangleF((w - 46) / 2f, 18, 46, 46));
             string[] names = { T("Jouer", "Play"), T("Santé", "Health"), T("Essais", "Trials"), T("Rapports", "Reports"), T("Réglages", "Settings"), T("Performances", "Performance"), T("Matériel", "Hardware"), T("Garage", "Garage") };
-            int step = Math.Min(68, (h - 84 - 90 - 10) / 7);
-            for (int k = 0; k < VeiRail.Length; k++)
+            int iw = 92, n = VeiRail.Length, dw = n * iw + (n - 1) * 4 + 16;
+            var dock = new Rectangle((w - dw) / 2, top, dw, 62);
+            for (int i = 3; i >= 1; i--) using (var sp = LeonidaArt.Rounded(new RectangleF(dock.X - i * 3, dock.Y + i * 5, dock.Width + i * 6, dock.Height), 22 + i * 3)) using (var sb = new SolidBrush(Color.FromArgb(30, 0, 0, 0))) g.FillPath(sb, sp);
+            Vei.Fill(g, dock, 22, Color.FromArgb(200, 4, 16, 22));
+            using (var path = LeonidaArt.Rounded(dock, 22))
+            using (var lb = new LinearGradientBrush(new Rectangle(dock.X - 1, dock.Y, dock.Width + 2, dock.Height), Color.Black, Color.Black, 0f))
+            {
+                lb.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(25, Vei.Ion), Color.FromArgb(150, Vei.Ion), Color.FromArgb(25, Vei.Ion) }, Positions = new[] { 0f, 0.5f, 1f } };
+                using (var pen = new Pen(lb, 1f)) g.DrawPath(pen, path);
+            }
+            for (int k = 0; k < n; k++)
             {
                 int i = VeiRail[k];
-                int y = k < VeiRail.Length - 1 ? 84 + k * step : h - 84;
-                var r = new Rectangle(8, y, w - 16, 62);
+                var r = new Rectangle(dock.X + 8 + k * (iw + 4), dock.Y + 6, iw, dock.Height - 12);
                 bool on = veiPage == i, over = Over(r);
-                if (on) { Vei.Fill(g, r, 16, Color.FromArgb(150, Vei.CardHi)); Vei.Outline(g, r, 16, Vei.Line); }
-                else if (over) Vei.Fill(g, r, 16, Color.FromArgb(22, 255, 255, 255));
-                Vei.Icon(g, VeiPages[i], w / 2f, y + 22, on ? Vei.CoralHi : Vei.Dim);
-                Vei.In(g, names[i], Vei.F(names[i].Length > 9 ? 7.8f : 8.8f, on), on ? Vei.Foam : Vei.Dim, new Rectangle(r.X - 4, y + 38, r.Width + 8, 18), true);
+                if (on)
+                {
+                    var st = g.Save(); using (var cp = LeonidaArt.Rounded(r, 15)) g.SetClip(cp, CombineMode.Replace);
+                    Vei.Glow(g, r.X + r.Width / 2f, r.Bottom + 8, r.Width * 0.75f, Vei.Ion, 95);
+                    g.Restore(st);
+                    using (var b = new SolidBrush(Vei.Ion)) g.FillRectangle(b, r.X + r.Width * 0.3f, r.Bottom + 4, r.Width * 0.4f, 2);
+                    Vei.Glow(g, r.X + r.Width / 2f, r.Bottom + 5, 22, Vei.Ion, 70);
+                }
+                else if (over) Vei.Fill(g, r, 15, Color.FromArgb(20, 255, 255, 255));
+                Vei.Icon(g, VeiPages[i], r.X + r.Width / 2f, r.Y + 16, on ? Vei.Ion : over ? Vei.Foam : Vei.Dim, 21);
+                Vei.In(g, names[i], Vei.F(names[i].Length > 10 ? 7.6f : 8.4f, on), on ? Vei.Foam : Vei.Dim, new Rectangle(r.X - 4, r.Y + 29, r.Width + 8, 18), true);
                 int page = i;
                 Hit(r, b => VeiGo(page));
             }
         }
 
+        // La ligne d'état du haut : le nom, l'état du système en segments, le matériel et l'heure.
         void PaintHeader(Graphics g, int x, int y, int right)
         {
-            Vei.Txt(g, "Leonida Nights", Vei.F(17f, title: true), Vei.Foam, x, y);
-            string sub = T("Lanceur PC", "PC launcher") + " · " + LarpName + (LarpVersion().Length > 0 ? " " + LarpVersion() : "") + " · v" + Updater.Version;
-            Vei.Txt(g, sub, Vei.F(8.8f, mono: true), Vei.Dim, x, y + 34);
-            // La pastille de mise à jour du lanceur, sous le titre.
+            var fn = Vei.F(12.5f, title: true);
+            Vei.Txt(g, "LEONIDA", fn, Vei.Foam, x, y);
+            int nx = x + Vei.W(g, "LEONIDA ", fn);
+            Vei.Txt(g, "NIGHTS", fn, Vei.Ion, nx, y);
+            int sx = nx + Vei.W(g, "NIGHTS", fn) + 26;
+            int ok = banner != null ? banner.States.Count(st => st == 1) : 0, total = banner != null ? banner.States.Length : 0;
+            bool allOk = ok == total;
+            var fm = Vei.F(7.8f, mono: true);
+            Vei.Txt(g, T("SYSTÈME", "SYSTEM"), fm, Vei.Dim, sx, y + 4); sx += Vei.W(g, T("SYSTÈME", "SYSTEM"), fm) + 12;
+            int segs = Math.Max(1, total);
+            for (int i = 0; i < segs; i++)
+            {
+                bool lit = total == 0 || (banner != null && banner.States[i] == 1);
+                using (var b = new SolidBrush(lit ? Vei.Teal : Color.FromArgb(40, Vei.Ion))) g.FillRectangle(b, sx + i * 17, y + 9, 14, 4);
+                if (lit) Vei.Glow(g, sx + i * 17 + 7, y + 11, 9, Vei.Teal, 60);
+            }
+            sx += segs * 17 + 10;
+            Vei.Txt(g, allOk ? T("NOMINAL", "NOMINAL") : T("À VÉRIFIER", "TO CHECK"), fm, allOk ? Vei.Dim : Vei.Warn, sx, y + 4);
+            sx += Vei.W(g, T("À VÉRIFIER", "TO CHECK"), fm) + 18;
+            // La pastille de mise à jour du lanceur.
             bool bad; string pill = UpdatePillText(out bad);
             if (pill != null)
             {
-                int pw = Vei.W(g, pill, Vei.F(8.6f, true)) + 24; var pr = new Rectangle(x + 250, y + 5, pw, 22);
-                Vei.Fill(g, pr, 11, Color.FromArgb(40, bad ? Vei.Warn : Vei.Mint)); Vei.Outline(g, pr, 11, Color.FromArgb(150, bad ? Vei.Warn : Vei.Mint));
-                Vei.Txt(g, pill, Vei.F(8.6f, true), bad ? Vei.Warn : Vei.Mint, pr.X + 12, pr.Y + 3);
+                int pw = Vei.W(g, pill, Vei.F(8.4f, true)) + 22; var pr = new Rectangle(sx, y, pw, 22);
+                Vei.Fill(g, pr, 11, Color.FromArgb(40, bad ? Vei.Warn : Vei.Ion)); Vei.Outline(g, pr, 11, Color.FromArgb(150, bad ? Vei.Warn : Vei.Ion));
+                Vei.Txt(g, pill, Vei.F(8.4f, true), bad ? Vei.Warn : Vei.Ion, pr.X + 11, pr.Y + 3);
                 Hit(pr, b => UpdatePillClick());
             }
-            int ok = banner != null ? banner.States.Count(s => s == 1) : 0, total = banner != null ? banner.States.Length : 0;
-            bool allOk = ok == total;
-            string[][] cols = {
-                new[] { T("CARTE GRAPHIQUE", "GRAPHICS CARD"), VeiGpuShort() + " · " + string.Format(T("{0:0} Go", "{0:0} GB"), vramGb), "" },
-                new[] { T("MÉMOIRE (RAM)", "MEMORY (RAM)"), string.Format(T("{0:0} Go", "{0:0} GB"), ramGb), "" },
-                new[] { T("STATUT", "STATUS"), allOk ? T("Système prêt", "System ready") : T("À vérifier", "To check"), allOk ? "ok" : "bad" } };
             string clock = DateTime.Now.ToString("HH:mm");
-            int cx = right - Vei.W(g, clock, Vei.F(17f, mono: true, bold: true)) ;
-            Vei.Txt(g, clock, Vei.F(17f, true, mono: true), Vei.Foam, cx, y + 8);
-            cx -= 22;
-            using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, cx, y + 6, cx, y + 46);
+            var fc = Vei.F(14f, title: true);
+            int cx = right - Vei.W(g, clock, fc);
+            Vei.Txt(g, clock, fc, Vei.Foam, cx, y - 2);
+            string ver = LarpVersion();
+            string[][] cols = {
+                new[] { VeiGpuShort(), string.Format(T("{0:0} GO", "{0:0} GB"), vramGb) },
+                new[] { T("RAM", "RAM"), string.Format(T("{0:0} GO", "{0:0} GB"), ramGb) },
+                new[] { (LarpName ?? "").ToUpperInvariant(), ver.Length > 0 ? ver : "v" + Updater.Version } };
+            cx -= 26;
             for (int i = 2; i >= 0; i--)
             {
-                int cw = Math.Max(Vei.W(g, cols[i][0], Vei.F(7.8f, mono: true)), Vei.W(g, cols[i][1], Vei.F(10.5f, true)) + (i == 2 ? 14 : 0));
-                cx -= cw + 44; // 22 px de marge de chaque côté du séparateur
-                Vei.Txt(g, cols[i][0], Vei.F(7.8f, mono: true), Vei.Dim, cx + 22, y + 6);
-                int tx = cx + 22;
-                if (i == 2) { using (var br = new SolidBrush(allOk ? Vei.Mint : Vei.Warn)) g.FillEllipse(br, tx, y + 29, 8, 8); tx += 14; }
-                Vei.Txt(g, cols[i][1], Vei.F(10.5f, true), i == 2 ? (allOk ? Vei.Mint : Vei.Warn) : Vei.Foam, tx, y + 24);
-                if (i > 0) using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, cx, y + 6, cx, y + 46);
+                string a = cols[i][0] + " · ", b2 = cols[i][1];
+                int wb = Vei.W(g, b2, Vei.F(8.2f, true, mono: true)), wa = Vei.W(g, a, fm);
+                cx -= wb; Vei.Txt(g, b2, Vei.F(8.2f, true, mono: true), Vei.Foam, cx, y + 4);
+                cx -= wa; Vei.Txt(g, a, fm, Vei.Dim, cx, y + 4);
+                cx -= 20;
             }
         }
 
@@ -428,33 +537,32 @@ namespace VIctoryLauncher
             return list.ToArray();
         }
 
+        // Le bulletin, sous la planche de bord ; à droite la langue, l'aide et Quitter.
         void PaintTicker(Graphics g, int x, int y, int w, int h)
         {
-            using (var b = new SolidBrush(Color.FromArgb(150, 5, 12, 14))) g.FillRectangle(b, x, y, w, h);
-            using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, x, y, x + w, y);
-            var tag = new Rectangle(12, y + 8, 124, 30);
-            using (var path = LeonidaArt.Rounded(tag, 4)) using (var br = new LinearGradientBrush(tag, Vei.Coral, Vei.CoralHi, 0f)) g.FillPath(br, path);
-            Vei.In(g, T("BULLETIN", "BULLETIN"), Vei.F(8.6f, true, mono: true), LeonidaArt.Encre, new Rectangle(tag.X, tag.Y + 7, tag.Width, 18), true);
-            // À droite : langue, aide, quitter.
-            int rx = w - 20;
+            var fm = Vei.F(8.4f, mono: true);
+            int rx = w - 30;
             var links = new[] { new[] { T("Quitter", "Quit"), "q" }, new[] { T("Aide", "Help"), "a" }, new[] { (Fr ? "Français" : "English") + " ▾", "l" } };
             foreach (var l in links)
             {
-                int lw = Vei.W(g, l[0], Vei.F(9f, mono: true)); rx -= lw;
-                var r = new Rectangle(rx - 6, y + 8, lw + 12, 30);
-                Vei.Txt(g, l[0], Vei.F(9f, mono: true), Over(r) ? Vei.Foam : Vei.Dim, rx, y + 15);
+                int lw = Vei.W(g, l[0], fm); rx -= lw;
+                var r = new Rectangle(rx - 6, y + 4, lw + 12, h - 8);
+                Vei.Txt(g, l[0], fm, Over(r) ? Vei.Foam : Vei.Dim, rx, y + 9);
                 string k = l[1];
                 Hit(r, b => { if (k == "q") Close(); else if (k == "a") VeiHelp(); else VeiLangMenu(new Point(r.X, r.Y)); });
                 rx -= 22;
             }
-            var items = VeiBulletin(); int tx = 152, limit = rx - 10;
-            var st = g.Save(); g.SetClip(new Rectangle(tag.Right + 8, y, Math.Max(10, limit - tag.Right - 8), h));
+            var items = VeiBulletin();
+            string head = "● " + T("BULLETIN", "BULLETIN");
+            int tx = 30, limit = rx - 10;
+            Vei.Txt(g, head, Vei.F(8.4f, true, mono: true), Vei.IonHi, tx, y + 9); tx += Vei.W(g, head, Vei.F(8.4f, true, mono: true)) + 16;
+            var st = g.Save(); g.SetClip(new Rectangle(tx, y, Math.Max(10, limit - tx), h));
             for (int i = 0; i < items.Length && tx < limit; i++)
             {
-                Vei.Txt(g, items[i], Vei.F(10f, true), Vei.Foam, tx, y + 14);
-                tx += Vei.W(g, items[i], Vei.F(10f, true)) + 16;
-                if (i < items.Length - 1) Vei.Txt(g, "/", Vei.F(10f, true), Vei.Coral, tx, y + 14);
-                tx += 26;
+                Vei.Txt(g, items[i], Vei.F(9.4f), Vei.Foam, tx, y + 7);
+                tx += Vei.W(g, items[i], Vei.F(9.4f)) + 12;
+                if (i < items.Length - 1) Vei.Txt(g, "·", Vei.F(9.4f, true), Vei.Ion, tx, y + 7);
+                tx += 18;
             }
             g.Restore(st);
         }
@@ -477,140 +585,268 @@ namespace VIctoryLauncher
         }
 
         // ------------------------------------------------------------ la page Jouer
+        // La page Jouer : le réacteur au centre (Jouer, entouré des jauges en direct), deux ailes en verre de part et d'autre.
         void PaintPlay(Graphics g, Rectangle a)
         {
-            int rightW = Math.Min(330, a.Width / 3), gap = 14;
-            int heroW = a.Width - rightW - gap, heroH = (int)((a.Height - gap) * 0.64);
-            var hero = new Rectangle(a.X, a.Y, heroW, heroH);
-            // La grande carte : la plage de nuit, un voile sombre à gauche pour le texte.
-            Vei.CardBox(g, hero, 26);
-            Vei.DrawPhoto(g, hero, 26, 0.7f, 0.55f);
-            var stc = g.Save(); using (var path = LeonidaArt.Rounded(hero, 26)) g.SetClip(path, CombineMode.Replace);
-            using (var b = new LinearGradientBrush(hero, Color.Black, Color.Black, 0f))
+            int wingW = Math.Min(300, a.Width / 4 + 12), pillsY = a.Bottom - 40;
+            var L = new Rectangle(a.X, a.Y + 4, wingW, a.Height - 8);
+            var Rw = new Rectangle(a.Right - wingW, a.Y + 4, wingW, a.Height - 8);
+            int cl = L.Right + 16, cr = Rw.X - 16, cw = cr - cl;
+            int R = Math.Max(90, Math.Min(Math.Min(cw / 2 - 118, (pillsY - 18 - a.Y) / 2), 190));
+            int cx = cl + cw / 2, cy = a.Y + (pillsY - 14 - a.Y) / 2;
+            PaintReactor(g, cx, cy, R);
+            // Les commandes sous le réacteur.
+            bool ok = VeiReady;
+            var cmds = new[] { new object[] { T("Préparer les pipelines", "Prepare the pipelines"), (Action)PipelinePrepStart, ok }, new object[] { T("Arrêter le jeu", "Stop the game"), (Action)StopGameCleanly, State() != GameState.None }, new object[] { T("Réglages recommandés", "Recommended settings"), (Action)(() => VeiGo(3)), true } };
+            int tw = cmds.Sum(c => Vei.W(g, (string)c[0], Vei.F(9.2f, true)) + 40) + 2 * 10;
+            int px = cx - tw / 2;
+            if (tw > cw + 20) px = cl - 10;
+            foreach (var c in cmds)
             {
-                b.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(245, 7, 17, 20), Color.FromArgb(215, 7, 17, 20), Color.FromArgb(40, 7, 17, 20), Color.FromArgb(0, 7, 17, 20) }, Positions = new[] { 0f, 0.35f, 0.7f, 1f } };
-                g.FillRectangle(b, hero);
+                string t = (string)c[0]; bool en = (bool)c[2];
+                var r = new Rectangle(px, pillsY, Vei.W(g, t, Vei.F(9.2f, true)) + 40, 34);
+                bool over = en && Over(r);
+                Vei.Fill(g, r, 10, Color.FromArgb(over ? 210 : 160, 6, 22, 30)); Vei.Outline(g, r, 10, Color.FromArgb(over ? 150 : 60, Vei.Ion));
+                using (var b = new SolidBrush(en ? Vei.Ion : Color.FromArgb(110, Vei.Dim))) g.FillEllipse(b, r.X + 14, r.Y + 14, 6, 6);
+                if (en) Vei.Glow(g, r.X + 17, r.Y + 17, 8, Vei.Ion, 90);
+                Vei.Txt(g, t, Vei.F(9.2f, true), en ? Vei.Foam : Color.FromArgb(120, Vei.Dim), r.X + 28, r.Y + 8);
+                var act = (Action)c[1];
+                if (en) Hit(r, b => act());
+                px = r.Right + 10;
             }
-            g.Restore(stc);
-            Vei.Outline(g, hero, 26, Vei.Line);
-            // Petite fenêtre : sans le surtitre et plus serré, pour que les boutons Préparer / Arrêter tiennent sous Jouer.
-            bool tight = hero.Height < 400; int k = tight ? 0 : 24, dg = tight ? 50 : 70;
-            int tx = hero.X + 44, ty = hero.Y + Math.Max(18, (hero.Height - (k + 128 + dg + 60 + 54)) / 2);
-            if (!tight) Vei.Txt(g, T("LEONIDA NIGHTS", "LEONIDA NIGHTS"), Vei.F(8.6f, mono: true), Vei.Dim, tx, ty);
-            bool ready = playButton.Enabled, larpMissing = UseLarp && !LarpInstalled;
-            string t1 = ready ? T("Prêt pour", "Ready for") : T("Pas encore", "Not yet"), t2 = ready ? T("Leonida ?", "Leonida?") : T("prêt", "ready");
-            Vei.Txt(g, t1, Vei.F(38f, title: true), Vei.Foam, tx, ty + k);
-            Vei.Txt(g, t2, Vei.F(38f, title: true), Vei.Foam, tx, ty + k + 58);
-            string desc = ready ? T("Lancez le jeu et retrouvez les rues, la côte et l'ambiance de Leonida.", "Start the game and find the streets, the coast and the mood of Leonida.") : (VeiWarn() ?? T("Une vérification attend : voyez l'état à droite.", "A check is waiting: see the state on the right."));
-            Vei.Wrap(g, desc, Vei.F(11.5f), Vei.Foam, new Rectangle(tx, ty + k + 128, Math.Min(440, hero.Width - 88), dg - 14));
-            // JOUER
+            PaintSessionWing(g, L);
+            PaintGarageWing(g, Rw);
+        }
+
+        void PaintReactor(Graphics g, int cx, int cy, int R)
+        {
+            veiCore = new Rectangle(cx - R - 30, cy - R - 30, 2 * R + 60, 2 * R + 60);
+            double t = Environment.TickCount / 1000.0;
+            bool ok = VeiReady, larpMissing = UseLarp && !LarpInstalled, inGame = State() != GameState.None;
+            float pulse = (float)(0.5 + 0.5 * Math.Sin(t * 2 * Math.PI / 3.2));
+            Vei.Glow(g, cx, cy, R * 1.15f, ok ? Vei.Coral : Vei.Ion, (int)((ok ? 46 : 22) + pulse * 22));
+            var st = g.Save();
+            g.TranslateTransform(cx, cy);
+            // L'anneau extérieur gradué, qui tourne lentement.
+            g.RotateTransform((float)(t * 9 % 360));
+            using (var pen = new Pen(Color.FromArgb(120, Vei.Ion), 1f) { DashPattern = new[] { 1f, 7f } }) g.DrawEllipse(pen, -R, -R, 2 * R, 2 * R);
+            using (var pen = new Pen(Vei.Ion, 2f)) for (int k = 0; k < 4; k++) { g.DrawLine(pen, 0, -R + 1, 0, -R + 11); g.RotateTransform(90); }
+            g.Restore(st);
+            using (var pen = new Pen(Color.FromArgb(45, Vei.Ion))) g.DrawEllipse(pen, cx - R + 8, cy - R + 8, 2 * R - 16, 2 * R - 16);
+            // Les jauges : mémoire de la carte (dégradé sarcelle → ambre), processeur (ion).
+            float vram = veiVramMb > 0 && vramGb > 0 ? (float)Math.Min(1, veiVramMb / (vramGb * 1024)) : 0f, cpu = Math.Max(0, veiCpu);
+            int r1 = R - 24, r2 = R - 38;
+            using (var pen = new Pen(Color.FromArgb(22, Vei.Ion), 6f)) g.DrawEllipse(pen, cx - r1, cy - r1, 2 * r1, 2 * r1);
+            if (vram > 0.005f)
+            {
+                var rr = new Rectangle(cx - r1, cy - r1, 2 * r1, 2 * r1);
+                using (var lb = new LinearGradientBrush(new Rectangle(rr.X - 1, rr.Y - 1, rr.Width + 2, rr.Height + 2), Vei.Teal, Vei.Coral, 45f))
+                {
+                    using (var halo = new Pen(Color.FromArgb(50, Vei.Coral), 12f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(halo, rr, -90, 360 * vram);
+                    using (var pen = new Pen(lb, 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(pen, rr, -90, 360 * vram);
+                }
+            }
+            using (var pen = new Pen(Color.FromArgb(22, Vei.Ion), 3f)) g.DrawEllipse(pen, cx - r2, cy - r2, 2 * r2, 2 * r2);
+            if (cpu > 0.005f) using (var pen = new Pen(Vei.Ion, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(pen, cx - r2, cy - r2, 2 * r2, 2 * r2, -90, 360 * cpu);
+            // L'anneau ambre en pointillés, qui tourne dans l'autre sens.
+            int r3 = R - 52;
+            st = g.Save(); g.TranslateTransform(cx, cy); g.RotateTransform((float)(-t * 16 % 360));
+            using (var pen = new Pen(Color.FromArgb(95, Vei.Coral), 1f) { DashPattern = new[] { 40f, 14f, 4f, 14f } }) g.DrawEllipse(pen, -r3, -r3, 2 * r3, 2 * r3);
+            g.Restore(st);
+            // Le cœur : la sphère ambrée qui respire ; grise si le jeu n'est pas prêt.
+            int rc = R - 68;
+            var core = new RectangleF(cx - rc, cy - rc, 2 * rc, 2 * rc);
+            for (int i = 4; i >= 1; i--) using (var b = new SolidBrush(Color.FromArgb((int)((ok ? 16 : 6) + pulse * 6), ok ? Vei.Coral : Vei.Ion))) g.FillEllipse(b, core.X - i * 5, core.Y - i * 5, core.Width + i * 10, core.Height + i * 10);
+            using (var gp = new GraphicsPath())
+            {
+                gp.AddEllipse(core);
+                using (var pb = new PathGradientBrush(gp))
+                {
+                    pb.CenterPoint = new PointF(cx, cy - rc * 0.32f);
+                    pb.CenterColor = ok ? Color.FromArgb(255, 232, 190) : Color.FromArgb(70, 96, 104);
+                    pb.SurroundColors = new[] { ok ? Color.FromArgb(196, 88, 14) : Color.FromArgb(18, 34, 40) };
+                    pb.FocusScales = new PointF(0.55f, 0.55f);
+                    g.FillPath(pb, gp);
+                }
+            }
+            using (var pen = new Pen(ok ? Color.FromArgb(170, 255, 215, 154) : Color.FromArgb(80, Vei.Ion), 1f)) g.DrawEllipse(pen, core);
+            using (var pen = new Pen(ok ? Color.FromArgb(80, 60, 22, 0) : Color.FromArgb(50, Vei.Ion), 1f) { DashPattern = new[] { 3f, 3f } }) g.DrawEllipse(pen, core.X + 14, core.Y + 14, core.Width - 28, core.Height - 28);
+            Color ink = ok ? Color.FromArgb(29, 10, 0) : Vei.Dim, inkSoft = ok ? Color.FromArgb(200, 40, 14, 0) : Vei.Dim;
             string label = larpMissing ? T("INSTALLER", "INSTALL") : (playButton.Text ?? "").Replace("→", "").Trim().ToUpperInvariant();
             if (label.Length == 0) label = T("JOUER", "PLAY");
-            var pr = new Rectangle(tx, ty + k + 128 + dg, Math.Max(190, Vei.W(g, label, Vei.F(17f, title: true)) + 90), 60);
-            bool ok = VeiReady;
-            if (ok) Vei.Coral_(g, pr, 18, Over(pr)); else Vei.Fill(g, pr, 18, Color.FromArgb(70, 70, 70));
-            Vei.Icon(g, "play", pr.X + 36, pr.Y + 30, ok ? LeonidaArt.Encre : Vei.Dim, 24);
-            Vei.In(g, label, Vei.F(17f, title: true), ok ? LeonidaArt.Encre : Vei.Dim, new Rectangle(pr.X + 54, pr.Y + 15, pr.Width - 64, 32), true);
-            Hit(pr, b => LeoKey(Keys.Enter));
-            string prep = T("Préparer les pipelines", "Prepare the pipelines");
-            var pp = new Rectangle(tx, pr.Bottom + 16, Vei.W(g, prep, Vei.F(9.5f, true)) + 44, 38);
-            string stopTxt = T("Arrêter le jeu", "Stop the game");
-            var ps = new Rectangle(pp.Right + 10, pp.Y, Vei.W(g, stopTxt, Vei.F(9.5f, true)) + 44, 38);
-            if (pp.Bottom < hero.Bottom - 12) { Pill(g, pp, prep, false, PipelinePrepStart, ok); Pill(g, ps, stopTxt, false, StopGameCleanly, State() != GameState.None); }
-            // L'état à droite du bouton.
-            int sx = pr.Right + 24;
-            using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, sx - 12, pr.Y + 8, sx - 12, pr.Bottom - 8);
-            if (sx + 160 < hero.Right)
+            float big = Math.Max(16f, Math.Min(32f, rc / 3.2f)); while (big > 14f && Vei.W(g, label, Vei.F(big, title: true)) > rc * 1.6f) big -= 1f;
+            string top = inGame ? T("EN JEU", "IN GAME") : ok ? T("PRÊT À PARTIR", "READY TO GO") : T("À RÉGLER", "TO FIX");
+            Vei.In(g, top, Vei.F(7.6f, mono: true), inkSoft, new Rectangle(cx - rc, cy - (int)(big * 1.2f) - 14, 2 * rc, 16), true);
+            Vei.In(g, label, Vei.F(big, title: true), ink, new Rectangle(cx - rc, cy - (int)(big * 0.85f), 2 * rc, (int)(big * 1.8f)), true);
+            Vei.In(g, T("ENTRÉE", "ENTER"), Vei.F(7.6f, mono: true), inkSoft, new Rectangle(cx - rc, cy + (int)(big * 0.95f) + 4, 2 * rc, 16), true);
+            Hit(Rectangle.Round(core), b => LeoKey(Keys.Enter));
+            // Les quatre étiquettes autour des anneaux.
+            var ci = CultureInfo.CurrentCulture;
+            string[][] tags = {
+                new[] { T("MÉMOIRE CARTE", "CARD MEMORY"), vram > 0 ? (vram * 100).ToString("0", ci) + " %" : "—" },
+                new[] { T("PROCESSEUR", "PROCESSOR"), veiCpu >= 0 ? (veiCpu * 100).ToString("0", ci) + " %" : "—" },
+                new[] { T("CARTE", "CARD"), veiGpu >= 0 ? (veiGpu * 100).ToString("0", ci) + " %" : "—" },
+                new[] { T("MÉMOIRE PC", "PC MEMORY"), veiRamUsed > 0 ? veiRamUsed.ToString("0.0", ci) + T(" Go", " GB") : "—" } };
+            for (int k = 0; k < 4; k++)
             {
-                Vei.Icon(g, ready ? "check" : "warn", sx + 20, pr.Y + 30, ready ? Vei.Mint : Vei.Warn, 36);
-                Vei.Txt(g, ready ? T("Jeu prêt", "Game ready") : T("À régler", "To fix"), Vei.F(12f, true), ready ? Vei.Mint : Vei.Warn, sx + 50, pr.Y + 8);
-                string st2 = larpLive ?? (LarpName + (LarpVersion().Length > 0 ? " " + LarpVersion() : "") + (larpNewTag != null ? " · " + larpNewTag + T(" dispo", " out") : ""));
-                Vei.In(g, st2, Vei.F(9.2f), Vei.Dim, new Rectangle(sx + 50, pr.Y + 32, hero.Right - sx - 60, 20));
+                bool leftSide = k % 2 == 0; int ty = k < 2 ? cy - (int)(R * 0.5f) : cy + (int)(R * 0.3f);
+                int edge = leftSide ? cx - R - 14 : cx + R + 14;
+                var f1 = Vei.F(7.4f, mono: true); var f2 = Vei.F(12.5f, title: true);
+                int w1 = Vei.W(g, tags[k][0], f1), w2 = Vei.W(g, tags[k][1], f2);
+                if (leftSide) { Vei.Txt(g, tags[k][0], f1, Vei.Dim, edge - w1, ty); Vei.Txt(g, tags[k][1], f2, Vei.Foam, edge - w2, ty + 14); }
+                else { Vei.Txt(g, tags[k][0], f1, Vei.Dim, edge, ty); Vei.Txt(g, tags[k][1], f2, Vei.Foam, edge, ty + 14); }
+                int lx = leftSide ? edge + 6 : edge - 28;
+                using (var lb = new LinearGradientBrush(new Rectangle(lx - 1, ty + 6, 24, 2), leftSide ? Color.FromArgb(0, Vei.Ion) : Vei.Ion, leftSide ? Vei.Ion : Color.FromArgb(0, Vei.Ion), 0f)) g.FillRectangle(lb, lx, ty + 6, 22, 1);
             }
+        }
 
-            // La colonne de droite : dernière partie, essais, réglages recommandés.
-            int rx = a.Right - rightW, cardH = (heroH - 2 * gap) / 3;
-            var run = VeiRun(); var hist = VeiHistory();
-            // 1. Dernière partie
-            var c1 = new Rectangle(rx, a.Y, rightW, cardH);
-            Vei.CardBox(g, c1, 20, Over(c1));
-            Vei.DrawPhoto(g, new Rectangle(c1.X + 16, c1.Y + 16, cardH - 32, cardH - 32), 14, 0.55f, 0.6f);
-            var lastLog = LarpNewestPlayLog(); string when = lastLog != null ? File.GetLastWriteTime(lastLog).ToString("HH'h'mm") : "—";
-            Vei.Txt(g, T("DERNIÈRE PARTIE", "LAST GAME"), Vei.F(7.8f, mono: true), Vei.Dim, c1.X + cardH, c1.Y + 20);
-            Vei.Txt(g, "Leonida, " + when, Vei.F(13f, true), Vei.Foam, c1.X + cardH, c1.Y + 38);
-            string line = hist.Count > 0 ? string.Format(CultureInfo.CurrentCulture, T("Partie du {0} · {1:0.0} FPS", "Game of {0} · {1:0.0} FPS"), VeiDay(hist[hist.Count - 1].At), hist[hist.Count - 1].Avg)
-                : run.Fps.Count >= 5 && lastLog != null ? string.Format(CultureInfo.CurrentCulture, T("Partie du {0:dd/MM} · {1:0.0} FPS", "Game of {0:dd/MM} · {1:0.0} FPS"), File.GetLastWriteTime(lastLog), run.Avg) : T("Pas encore de mesure", "No measure yet");
-            Vei.In(g, line, Vei.F(9f), Vei.Dim, new Rectangle(c1.X + cardH, c1.Y + 64, rightW - cardH - 34, 18));
-            Vei.Icon(g, "chev", c1.Right - 22, c1.Y + cardH / 2f, Vei.Dim, 16);
-            Hit(c1, b => VeiGo(1));
-            // 2. Essais automatiques
-            var c2 = new Rectangle(rx, c1.Bottom + gap, rightW, cardH);
-            Vei.CardBox(g, c2, 20);
-            Vei.Icon(g, "essais", c2.X + 32, c2.Y + cardH / 2f, Vei.Dim, 24);
-            Vei.Txt(g, T("Essais automatiques", "Automatic trials"), Vei.F(11.5f, true), Vei.Foam, c2.X + 62, c2.Y + 16);
-            Vei.Wrap(g, T("3 parties de 3 minutes, le meilleur réglage est gardé", "3 games of 3 minutes, the best setting is kept"), Vei.F(9f), Vei.Dim, new Rectangle(c2.X + 62, c2.Y + 40, rightW - 62 - 118, 44));
-            Pill(g, new Rectangle(c2.Right - 100, c2.Y + cardH / 2 - 17, 84, 34), T("Lancer", "Start"), false, LarpEssaiStart);
-            // 3. Réglages recommandés
-            var c3 = new Rectangle(rx, c2.Bottom + gap, rightW, heroH - 2 * cardH - 2 * gap);
-            Vei.CardBox(g, c3, 20);
-            Vei.Icon(g, "reglages", c3.X + 32, c3.Y + c3.Height / 2f, Vei.Dim, 24);
-            Vei.Txt(g, T("Réglages recommandés", "Recommended settings"), Vei.F(11.5f, true), Vei.Foam, c3.X + 62, c3.Y + 16);
-            int n = veiCommunity == null ? 0 : veiCommunity.Count;
-            Vei.Wrap(g, n > 0 ? string.Format(T("{0} rapport(s) pour votre {1}", "{0} report(s) for your {1}"), n, GpuKey(gpuName).Length > 0 ? GpuKey(gpuName) : VeiGpuShort()) : T("Ce qui marche chez les joueurs qui ont la même carte", "What works for players with the same card"), Vei.F(9f), Vei.Dim, new Rectangle(c3.X + 62, c3.Y + 40, rightW - 62 - 90, 44));
-            Pill(g, new Rectangle(c3.Right - 78, c3.Y + c3.Height / 2 - 17, 62, 34), T("Voir", "See"), false, () => VeiGo(3));
-
-            // La rangée du bas : performance, mémoire de la carte, système.
-            int by = hero.Bottom + gap, bh = a.Bottom - by;
-            int sysW = rightW, perfW = (int)((heroW - gap) * 0.46), memW = heroW - gap - perfW;
-            bool up = LarpGameUp();
-            // Performance
-            var cp = new Rectangle(a.X, by, perfW, bh); Vei.CardBox(g, cp, 20);
-            Vei.Icon(g, "gauge", cp.X + 30, cp.Y + 28, Vei.Dim, 20);
-            Vei.Txt(g, T("Performance", "Performance"), Vei.F(11.5f, true), Vei.Foam, cp.X + 50, cp.Y + 17);
+        // L'aile gauche : la dernière session.
+        void PaintSessionWing(Graphics g, Rectangle L)
+        {
+            Vei.CardBox(g, L, 22);
+            var run = VeiRun(); bool up = LarpGameUp(); var ci = CultureInfo.CurrentCulture;
+            int x = L.X + 22, w = L.Width - 44, y = L.Y + 20;
+            var lastLog = LarpNewestPlayLog();
+            Vei.Txt(g, up ? T("EN DIRECT", "LIVE") : T("DERNIÈRE SESSION", "LAST SESSION"), Vei.F(7.8f, true, mono: true), Vei.IonHi, x, y);
+            if (!up && lastLog != null) Vei.Right(g, File.GetLastWriteTime(lastLog).ToString("dd/MM HH:mm"), Vei.F(7.8f, mono: true), Vei.Dim, x + w, y);
             double fps = up && larpFps > 0 ? larpFps : run.Fps.Count > 0 ? run.Avg : 0;
-            Vei.Txt(g, fps > 0 ? fps.ToString("0.0", CultureInfo.CurrentCulture) : "—", Vei.F(Math.Min(34f, Math.Max(20f, bh / 4f)), title: true), Vei.Foam, cp.X + 22, cp.Bottom - 92);
-            Vei.Txt(g, "FPS", Vei.F(10f, true), Vei.Dim, cp.X + 24 + Vei.W(g, fps > 0 ? fps.ToString("0.0", CultureInfo.CurrentCulture) : "—", Vei.F(Math.Min(34f, Math.Max(20f, bh / 4f)), title: true)) + 6, cp.Bottom - 62);
-            Vei.In(g, up ? T("En direct", "Live") : T("Moyenne, dernière partie", "Average, last game"), Vei.F(9f), Vei.Dim, new Rectangle(cp.X + 22, cp.Bottom - 32, 200, 18));
-            VeiSpark(g, new Rectangle(cp.X + 210, cp.Y + 56, cp.Width - 230, cp.Height - 76), run.Fps, Vei.Mint);
-            // Mémoire graphique
-            var cm = new Rectangle(cp.Right + gap, by, memW, bh);
+            string fs = fps > 0 ? fps.ToString("0.0", ci) : "—";
+            var fb = Vei.F(36f, title: true);
+            Vei.Txt(g, fs, fb, Vei.Foam, x - 2, y + 18);
+            Vei.Txt(g, "FPS", Vei.F(11f, true), Vei.Dim, x + Vei.W(g, fs, fb) + 6, y + 46);
+            string sub = up ? T("Partie en cours", "Game running") : run.Fps.Count > 0 ? string.Format(ci, T("Moyenne · creux à {0:0.0}", "Average · low {0:0.0}"), run.Low) : T("Pas encore de partie mesurée", "No game measured yet");
+            Vei.In(g, sub, Vei.F(9.2f), Vei.Dim, new Rectangle(x, y + 80, w, 18));
+            // En bas, ancrés : conseil puis essais ; la courbe et la mémoire prennent le reste.
+            var ess = new Rectangle(L.X + 12, L.Bottom - 64, L.Width - 24, 52);
+            var adv = new Rectangle(x, ess.Y - 12 - 86, w, 86);
+            int memY = adv.Y - 54;
+            var spark = new Rectangle(x, y + 108, w, Math.Max(30, Math.Min(240, memY - 18 - (y + 108))));
+            VeiGlowSpark(g, spark, run.Fps);
             double mem = up && larpMemPct > 0 ? larpMemPct : run.Mem.Count > 0 ? run.MemAvg : 0;
-            bool full = mem >= 90;
-            Vei.CardBox(g, cm, 20, full, full ? Color.FromArgb(150, Vei.Warn) : (Color?)null);
-            Vei.Icon(g, "chip", cm.X + 30, cm.Y + 28, Vei.Dim, 20);
-            Vei.Txt(g, T("Mémoire graphique", "Graphics memory"), Vei.F(11.5f, true), Vei.Foam, cm.X + 50, cm.Y + 17);
-            string memT = mem > 0 ? mem.ToString("0") + " %" : "—";
-            Vei.Txt(g, memT, Vei.F(Math.Min(34f, Math.Max(20f, bh / 4.2f)), title: true), full ? Vei.Warn : Vei.Mint, cm.X + 22, cm.Y + 50);
-            int barX = cm.X + 22 + Vei.W(g, memT, Vei.F(Math.Min(34f, Math.Max(20f, bh / 4.2f)), title: true)) + 20, barW = cm.Right - barX - 24;
-            if (barW > 60)
+            using (var pen = new Pen(Color.FromArgb(30, Vei.Ion))) g.DrawLine(pen, x, memY, x + w, memY);
+            Vei.Txt(g, T("Mémoire de la carte", "Card memory"), Vei.F(9.2f), Vei.Dim, x, memY + 10);
+            Vei.Right(g, mem > 0 ? string.Format(ci, T("{0:0.0} / {1:0} Go", "{0:0.0} / {1:0} GB"), mem / 100 * vramGb, vramGb) : "—", Vei.F(8.6f, true, mono: true), Vei.Foam, x + w, memY + 11);
+            var bar = new Rectangle(x, memY + 34, w, 5); Vei.Fill(g, bar, 2.5f, Color.FromArgb(26, Vei.Ion));
+            if (mem > 0)
             {
-                var br = new Rectangle(barX, cm.Y + 62, barW, 10); Vei.Fill(g, br, 5, Color.FromArgb(60, 255, 255, 255));
-                if (mem > 0) Vei.Fill(g, new Rectangle(br.X, br.Y, (int)(br.Width * Math.Min(1, mem / 100)), br.Height), 5, full ? Vei.Warn : Vei.Mint);
-                Vei.In(g, string.Format(T("Utilisation, {0:0.0} Go sur {1:0} Go", "Use, {0:0.0} GB of {1:0} GB"), mem / 100 * vramGb, vramGb), Vei.F(9f), Vei.Dim, new Rectangle(barX, cm.Y + 78, barW, 18));
+                var fill = new Rectangle(x, bar.Y, Math.Max(6, (int)(w * Math.Min(1, mem / 100))), 5);
+                using (var lb = new LinearGradientBrush(new Rectangle(fill.X - 1, fill.Y, fill.Width + 2, 5), Vei.Teal, Vei.Coral, 0f)) using (var path = LeonidaArt.Rounded(fill, 2.5f)) g.FillPath(lb, path);
+                Vei.Glow(g, fill.Right, fill.Y + 2, 12, Vei.Coral, 80);
             }
-            if (bh > 130)
+            // Le conseil.
+            bool act = veiTune.Count > 0; Color ac = act ? Vei.Coral : Vei.Teal;
+            Vei.Fill(g, adv, 14, Color.FromArgb(24, ac)); Vei.Outline(g, adv, 14, Color.FromArgb(90, ac));
+            Vei.Txt(g, act ? VeiTuneTitle() : T("La carte est à l'aise", "The card is comfortable"), Vei.F(10f, true), act ? Vei.CoralHi : Vei.Ion, adv.X + 14, adv.Y + 12);
+            Vei.In(g, act ? T("Un réglage conseillé, un clic.", "One suggested setting, one click.") : T("Rien à changer pour l'instant.", "Nothing to change for now."), Vei.F(8.8f), Vei.Foam, new Rectangle(adv.X + 14, adv.Y + 34, adv.Width - 28, 18));
+            if (act) Pill(g, new Rectangle(adv.X + 14, adv.Bottom - 34, 104, 26), T("Appliquer", "Apply"), true, () => LarpApplyChanges(veiTune));
+            else Vei.In(g, string.Format(T("ReBAR {0}", "ReBAR {0}"), RebarText().Replace("ReBAR ", "")), Vei.F(8.4f, mono: true), Vei.Dim, new Rectangle(adv.X + 14, adv.Bottom - 28, adv.Width - 28, 16));
+            // Les essais.
+            bool over = Over(ess);
+            if (over) Vei.Fill(g, ess, 12, Color.FromArgb(18, 255, 255, 255));
+            using (var pen = new Pen(Color.FromArgb(30, Vei.Ion))) g.DrawLine(pen, x, ess.Y - 4, x + w, ess.Y - 4);
+            Vei.Txt(g, T("Essais automatiques", "Automatic trials"), Vei.F(10f, true), Vei.Foam, x, ess.Y + 8);
+            Vei.In(g, T("3 parties, le meilleur réglage gagne", "3 games, the best setting wins"), Vei.F(8.6f), Vei.Dim, new Rectangle(x, ess.Y + 28, w - 44, 18));
+            var rd = new Rectangle(x + w - 34, ess.Y + 9, 34, 34);
+            Vei.Outline(g, rd, 17, Color.FromArgb(over ? 160 : 60, Vei.Ion));
+            Vei.Icon(g, "chev", rd.X + 17, rd.Y + 17, Vei.Ion, 14);
+            Hit(ess, b => VeiGo(2));
+        }
+
+        void VeiGlowSpark(Graphics g, Rectangle r, List<double> v)
+        {
+            if (r.Width < 40 || r.Height < 24) return;
+            using (var pen = new Pen(Color.FromArgb(40, Vei.Ion)) { DashPattern = new[] { 2f, 5f } }) g.DrawLine(pen, r.X, r.Y + r.Height / 3, r.Right, r.Y + r.Height / 3);
+            if (v.Count < 2) { Vei.In(g, T("Pas de courbe : lancez une partie.", "No curve: play a game."), Vei.F(8.8f), Vei.Dim, new Rectangle(r.X, r.Y + r.Height / 2 - 8, r.Width, 18)); return; }
+            int n = Math.Min(v.Count, 48); var pts = new List<PointF>();
+            double max = Math.Max(30, Math.Ceiling(v.Max() / 10) * 10);
+            for (int i = 0; i < n; i++) { double val = v[(int)((long)i * (v.Count - 1) / Math.Max(1, n - 1))]; pts.Add(new PointF(r.X + r.Width * i / (float)(n - 1), r.Bottom - (float)(r.Height * 0.92 * Math.Min(1.0, val / max)))); }
+            var area = new List<PointF>(pts) { new PointF(r.Right, r.Bottom), new PointF(r.X, r.Bottom) };
+            using (var b = new LinearGradientBrush(new Rectangle(r.X, r.Y - 1, r.Width, r.Height + 2), Color.FromArgb(80, Vei.Ion), Color.FromArgb(0, Vei.Ion), 90f)) g.FillPolygon(b, area.ToArray());
+            using (var pen = new Pen(Color.FromArgb(70, Vei.Ion), 5f) { LineJoin = LineJoin.Round }) g.DrawLines(pen, pts.ToArray());
+            using (var pen = new Pen(Vei.IonHi, 1.6f) { LineJoin = LineJoin.Round }) g.DrawLines(pen, pts.ToArray());
+            var last = pts[pts.Count - 1]; Vei.Glow(g, last.X, last.Y, 10, Vei.Ion, 120);
+            using (var b = new SolidBrush(Vei.IonHi)) g.FillEllipse(b, last.X - 3, last.Y - 3, 6, 6);
+        }
+
+        static readonly long[] VeiCashSteps = { 10000, 100000, 1000000, 10000000 };
+        static readonly string[] VeiCashNames = { "+10 k", "+100 k", "+1 M", "+10 M" };
+
+        // L'aile droite : le garage (un véhicule à la fois) et l'argent.
+        void PaintGarageWing(Graphics g, Rectangle Rw)
+        {
+            Vei.CardBox(g, Rw, 22);
+            var st = GarageStatus(); bool ready = st != null && st.Length > 0 && st[0].Trim() == "pret=1";
+            int x = Rw.X + 20, w = Rw.Width - 40, y = Rw.Y + 20;
+            Vei.Txt(g, T("GARAGE", "GARAGE"), Vei.F(7.8f, true, mono: true), Vei.IonHi, x, y);
+            // ‹ 03 / 08 › : on passe d'un véhicule à l'autre.
+            string cnt = (veiCar + 1).ToString("00") + " / 08";
+            var fm = Vei.F(8f, mono: true); int cwid = Vei.W(g, cnt, fm);
+            var nxt = new Rectangle(x + w - 18, y - 4, 22, 22); var prv = new Rectangle(nxt.X - cwid - 30, y - 4, 22, 22);
+            Vei.Txt(g, "‹", Vei.F(10f, true), Over(prv) ? Vei.Ion : Vei.Dim, prv.X + 6, prv.Y + 1);
+            Vei.Txt(g, cnt, fm, Vei.Foam, prv.Right + 4, y);
+            Vei.Txt(g, "›", Vei.F(10f, true), Over(nxt) ? Vei.Ion : Vei.Dim, nxt.X + 6, nxt.Y + 1);
+            Hit(prv, b => { veiCar = (veiCar + 7) % 8; }); Hit(nxt, b => { veiCar = (veiCar + 1) % 8; });
+            int picH = Math.Max(80, Math.Min(270, Rw.Height - 372));
+            var pic = new Rectangle(Rw.X + 10, y + 22, Rw.Width - 20, picH);
+            Vei.DrawPic(g, Vei.Pic("voiture.jpg"), pic, 14, 0.5f, 0.55f);
+            using (var lb = new LinearGradientBrush(new Rectangle(pic.X, pic.Y - 1, pic.Width, pic.Height + 2), Color.Black, Color.Black, 90f))
             {
-                var tip = new Rectangle(cm.X + 18, cm.Bottom - 74, cm.Width - 36, 56);
-                Vei.Fill(g, tip, 14, Color.FromArgb(70, 8, 16, 18)); Vei.Outline(g, tip, 14, Vei.Line);
-                bool act = veiTune.Count > 0;
-                Vei.Icon(g, act ? "warn" : "check", tip.X + 26, tip.Y + 28, act ? Vei.Warn : Vei.Mint, 24);
-                string head = act ? VeiTuneTitle() : T("La mémoire de la carte est à l'aise", "The card memory is comfortable"), sub2 = act ? T("Un réglage conseillé, un clic.", "One suggested setting, one click.") : T("Rien à changer.", "Nothing to change.");
-                Vei.Txt(g, head, Vei.F(10.2f, true), act ? Vei.Warn : Vei.Mint, tip.X + 52, tip.Y + 9);
-                Vei.In(g, sub2, Vei.F(8.8f), Vei.Dim, new Rectangle(tip.X + 52, tip.Y + 30, tip.Width - 52 - 112, 18));
-                if (act) Pill(g, new Rectangle(tip.Right - 102, tip.Y + 11, 90, 34), T("Appliquer", "Apply"), true, () => LarpApplyChanges(veiTune));
+                lb.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(150, Vei.Card), Color.FromArgb(0, Vei.Card), Color.FromArgb(0, Vei.Card), Color.FromArgb(220, Vei.Card) }, Positions = new[] { 0f, 0.22f, 0.7f, 1f } };
+                using (var path = LeonidaArt.Rounded(pic, 14)) g.FillPath(lb, path);
             }
-            // Système
-            var cs = new Rectangle(a.Right - sysW, by, sysW, bh); Vei.CardBox(g, cs, 20);
-            Vei.Icon(g, "screen", cs.X + 30, cs.Y + 28, Vei.Dim, 20);
-            Vei.Txt(g, T("Système", "System"), Vei.F(11.5f, true), Vei.Foam, cs.X + 50, cs.Y + 17);
-            var rowsS = new[] { new[] { T("Carte graphique", "Graphics card"), VeiGpuShort() + " · " + vramGb.ToString("0") + " " + T("Go", "GB") }, new[] { T("Mémoire (RAM)", "Memory (RAM)"), ramGb.ToString("0") + " " + T("Go", "GB") }, new[] { "ReBAR", RebarText().Replace("ReBAR ", "") } };
-            int ry = cs.Y + 52, rh = Math.Max(22, (cs.Bottom - ry - 14) / 4);
-            for (int i = 0; i < 3; i++) { using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, cs.X + 18, ry, cs.Right - 18, ry); Vei.Txt(g, rowsS[i][0], Vei.F(9.2f), Vei.Dim, cs.X + 18, ry + (rh - 16) / 2); Vei.Right(g, rowsS[i][1], Vei.F(9.4f, true), Vei.Foam, cs.Right - 18, ry + (rh - 16) / 2); ry += rh; }
-            using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, cs.X + 18, ry, cs.Right - 18, ry);
-            Vei.Txt(g, T("Moteur " + LarpName, "Engine " + LarpName), Vei.F(9.2f), Vei.Dim, cs.X + 18, ry + (rh - 16) / 2);
-            string eng = LarpInstalledTag().Length > 0 ? LarpInstalledTag() : "—";
-            if (larpNewTag != null) { string nt = " · " + larpNewTag + T(" dispo", " out"); Vei.Right(g, nt, Vei.F(9.4f, true), Vei.Sun, cs.Right - 18, ry + (rh - 16) / 2); Vei.Right(g, eng, Vei.F(9.4f, true), Vei.Foam, cs.Right - 18 - Vei.W(g, nt, Vei.F(9.4f, true)), ry + (rh - 16) / 2); }
-            else Vei.Right(g, eng, Vei.F(9.4f, true), Vei.Foam, cs.Right - 18, ry + (rh - 16) / 2);
+            y = pic.Bottom + 8;
+            Vei.Txt(g, T("Véhicule ", "Vehicle ") + (veiCar + 1), Vei.F(15f, title: true), Vei.Foam, x, y);
+            y += 34;
+            for (int i = 0; i < 8; i++)
+            {
+                var d = new Rectangle(x + i * 22, y, 18, 3);
+                using (var b = new SolidBrush(i == veiCar ? Vei.Ion : Color.FromArgb(50, Vei.Ion))) g.FillRectangle(b, d);
+                if (i == veiCar) Vei.Glow(g, d.X + 9, d.Y + 1, 12, Vei.Ion, 90);
+                int car = i; Hit(new Rectangle(d.X, d.Y - 8, 20, 18), b => { veiCar = car; });
+            }
+            y += 14;
+            int bw = (w - 8) / 2;
+            var go = new Rectangle(x, y, bw, 36); var heal = new Rectangle(x + bw + 8, y, bw, 36);
+            if (ready) Vei.IonBtn(g, go, 10, Over(go)); else { Vei.Fill(g, go, 10, Color.FromArgb(30, Vei.Ion)); Vei.Outline(g, go, 10, Color.FromArgb(50, Vei.Ion)); }
+            Vei.In(g, T("Faire venir", "Bring it"), Vei.F(9.4f, true), ready ? Color.FromArgb(2, 22, 26) : Vei.Dim, new Rectangle(go.X, go.Y + 9, go.Width, 20), true);
+            if (ready) Hit(go, b => GarageSend("car " + veiCar));
+            Pill(g, heal, T("Soigner", "Heal"), false, () => GarageSend("heal"), ready);
+            y = go.Bottom + 14;
+            using (var pen = new Pen(Color.FromArgb(30, Vei.Ion))) g.DrawLine(pen, x, y, x + w, y);
+            PaintCash(g, new Rectangle(x, y + 12, w, Rw.Bottom - 14 - (y + 12)), st, ready);
+        }
+
+        // Le bloc Argent (aile du garage et page Garage).
+        void PaintCash(Graphics g, Rectangle r, string[] st, bool ready)
+        {
+            bool can = ready && st.Any(l => l.Contains("argent=1"));
+            Vei.Txt(g, T("ARGENT", "MONEY"), Vei.F(7.8f, true, mono: true), Vei.IonHi, r.X, r.Y);
+            Vei.Right(g, T("DANS LA PARTIE", "IN YOUR GAME"), Vei.F(7.8f, mono: true), Vei.Dim, r.Right, r.Y);
+            string sum = "+ " + VeiCashSteps[veiCash].ToString("N0", CultureInfo.CurrentCulture) + " $";
+            Vei.Txt(g, sum, Vei.F(18f, title: true), Vei.CoralHi, r.X, r.Y + 18);
+            int cy = r.Y + 54, cwd = (r.Width - 18) / 4;
+            for (int i = 0; i < 4; i++)
+            {
+                var c = new Rectangle(r.X + i * (cwd + 6), cy, cwd, 28); bool on = i == veiCash;
+                if (on) { Vei.Fill(g, c, 8, Vei.Coral); Vei.Glow(g, c.X + c.Width / 2f, c.Y + 14, c.Width * 0.7f, Vei.Coral, 50); }
+                else Vei.Outline(g, c, 8, Color.FromArgb(Over(c) ? 150 : 60, Vei.Ion));
+                Vei.In(g, VeiCashNames[i], Vei.F(8.2f, on, mono: true), on ? Color.FromArgb(29, 10, 0) : Vei.Dim, new Rectangle(c.X, c.Y + 6, c.Width, 16), true);
+                int k = i; Hit(c, b => { veiCash = k; });
+            }
+            var btn = new Rectangle(r.X, cy + 38, r.Width, 36);
+            if (can) { Vei.Coral_(g, btn, 10, Over(btn)); Vei.In(g, T("Créditer mon personnage", "Credit my character"), Vei.F(9.4f, true), Color.FromArgb(29, 10, 0), new Rectangle(btn.X, btn.Y + 9, btn.Width, 20), true); Hit(btn, b => GarageSend("money " + VeiCashSteps[veiCash])); }
+            else
+            {
+                Vei.Fill(g, btn, 10, Color.FromArgb(26, Vei.Coral)); Vei.Outline(g, btn, 10, Color.FromArgb(70, Vei.Coral));
+                Vei.In(g, ready ? T("Argent : bientôt dans le mod", "Money: coming to the mod") : T("Créditer mon personnage", "Credit my character"), Vei.F(9.2f, true), Color.FromArgb(170, Vei.CoralHi), new Rectangle(btn.X, btn.Y + 9, btn.Width, 20), true);
+            }
+            if (btn.Bottom + 24 <= r.Bottom + 4)
+            {
+                string state = st == null ? T("Jeu fermé", "Game closed") : ready ? T("Mod prêt", "Mod ready") : T("En attente de votre partie", "Waiting for your save");
+                Color sc = ready ? Vei.Ion : st == null ? Vei.Dim : Vei.Warn;
+                using (var b = new SolidBrush(sc)) g.FillEllipse(b, r.X, btn.Bottom + 14, 6, 6);
+                Vei.Txt(g, state, Vei.F(8.4f), sc, r.X + 12, btn.Bottom + 9);
+            }
         }
 
         // Les valeurs de LARP en clair (« 2 levels down » devient « 2 crans en moins »).
@@ -665,7 +901,7 @@ namespace VIctoryLauncher
         // ------------------------------------------------------------ l'en-tête d'une page
         int PageHead(Graphics g, Rectangle a, string eyebrow, string title, string btn, Action act, bool hot = false)
         {
-            Vei.Txt(g, eyebrow, Vei.F(8.2f, mono: true), Vei.Dim, a.X + 4, a.Y - 2);
+            Vei.Txt(g, eyebrow, Vei.F(8.2f, true, mono: true), Vei.IonHi, a.X + 4, a.Y - 2);
             Vei.Txt(g, title, Vei.F(21f, title: true), Vei.Foam, a.X + 4, a.Y + 16);
             if (btn != null) { int bw = PillW(g, btn) + 12; Pill(g, new Rectangle(a.Right - bw, a.Y + 12, bw, 40), btn, hot, act); }
             return a.Y + 66;
@@ -1359,15 +1595,15 @@ namespace VIctoryLauncher
                 var c = new Rectangle(a.X + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
                 bool over = Over(c);
                 Vei.CardBox(g, c, 20, over, over && ready ? Vei.Coral : (Color?)null);
-                // Chaque carte cadre la plage autrement : 8 vues de la même nuit.
                 var ph = new Rectangle(c.X + 10, c.Y + 10, c.Width - 20, Math.Max(40, c.Height - 104));
-                Vei.DrawPhoto(g, ph, 14, (i % 4) / 3f, i < 4 ? 0.35f : 0.75f);
-                using (var b = new LinearGradientBrush(ph, Color.FromArgb(0, 7, 17, 20), Color.FromArgb(200, 7, 17, 20), 90f)) using (var path = LeonidaArt.Rounded(ph, 14)) g.FillPath(b, path);
+                Vei.DrawPic(g, Vei.Pic("voiture.jpg"), ph, 14, (i % 4) / 3f, i < 4 ? 0.45f : 0.6f);
+                using (var b = new LinearGradientBrush(new Rectangle(ph.X, ph.Y - 1, ph.Width, ph.Height + 2), Color.FromArgb(0, Vei.Card), Color.FromArgb(210, Vei.Card), 90f)) using (var path = LeonidaArt.Rounded(ph, 14)) g.FillPath(b, path);
                 Vei.Txt(g, (i + 1).ToString("00"), Vei.F(22f, title: true), Vei.Foam, ph.X + 12, ph.Bottom - 44);
                 Vei.Txt(g, T("Véhicule ", "Vehicle ") + (i + 1), Vei.F(11f, true), Vei.Foam, c.X + 16, ph.Bottom + 12);
                 var br = new Rectangle(c.X + 12, c.Bottom - 50, c.Width - 24, 38);
                 int car = i;
-                Pill(g, br, T("Faire apparaître", "Spawn"), over, () => GarageSend("car " + car), ready);
+                if (ready) { Vei.IonBtn(g, br, 10, over); Vei.In(g, T("Faire venir", "Bring it"), Vei.F(9.4f, true), Color.FromArgb(2, 22, 26), new Rectangle(br.X, br.Y + 10, br.Width, 20), true); Hit(br, b => GarageSend("car " + car)); }
+                else Pill(g, br, T("Faire venir", "Bring it"), false, null, false);
             }
 
             // La colonne des coups de pouce.
@@ -1381,22 +1617,21 @@ namespace VIctoryLauncher
                 new[] { T("Une étoile en moins", "One star less"), T("Recherche de police", "Police search"), "wanted-", "chev" },
                 new[] { T("Une étoile en plus", "One star more"), T("Recherche de police", "Police search"), "wanted+", "warn" },
                 new[] { T("Météo suivante", "Next weather"), T("Change le temps qu'il fait", "Changes the weather"), "weather", "gauge" } };
-            int ay = side.Y + 82, ah = Math.Min(64, (side.Bottom - 80 - ay) / acts.Length);
+            int cashH = 150, ay = side.Y + 76, ah = Math.Max(40, Math.Min(60, (side.Bottom - cashH - 16 - ay) / acts.Length));
             foreach (var act in acts)
             {
                 var r = new Rectangle(side.X + 12, ay, side.Width - 24, ah - 6); bool over = ready && Over(r);
                 if (over) Vei.Fill(g, r, 14, Color.FromArgb(30, 255, 255, 255));
-                Vei.Icon(g, act[3], r.X + 24, r.Y + r.Height / 2, ready ? Vei.CoralHi : Vei.Dim, 20);
+                Vei.Icon(g, act[3], r.X + 24, r.Y + r.Height / 2, ready ? Vei.Ion : Vei.Dim, 20);
                 Vei.Txt(g, act[0], Vei.F(10.4f, true), ready ? Vei.Foam : Vei.Dim, r.X + 48, r.Y + r.Height / 2 - 19);
                 Vei.Txt(g, act[1], Vei.F(8.6f), Vei.Dim, r.X + 48, r.Y + r.Height / 2 + 1);
                 string order = act[2];
                 if (ready) Hit(r, b => GarageSend(order));
                 ay += ah;
             }
-            // Le dernier message du mod, en bas de la colonne.
-            string msg = st == null ? T("Lancez le jeu depuis le lanceur, chargez votre partie, puis revenez ici avec Alt+Tab.", "Start the game from the launcher, load your save, then come back with Alt+Tab.")
-                : st.Length > 1 && st[1].Trim().Length > 0 ? st[1].Trim() : T("Le mod s'accroche au jeu dès que votre partie est chargée.", "The mod hooks the game once your save is loaded.");
-            Vei.Wrap(g, msg, Vei.F(9f), ready ? Vei.Foam : Vei.Dim, new Rectangle(side.X + 22, side.Bottom - 70, side.Width - 44, 56));
+            // L'argent, en bas de la colonne.
+            using (var pen = new Pen(Color.FromArgb(30, Vei.Ion))) g.DrawLine(pen, side.X + 22, side.Bottom - cashH - 8, side.Right - 22, side.Bottom - cashH - 8);
+            PaintCash(g, new Rectangle(side.X + 22, side.Bottom - cashH + 6, side.Width - 44, cashH - 20), st, ready);
         }
 
         void PaintMateriel(Graphics g, Rectangle a)

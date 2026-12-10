@@ -159,6 +159,7 @@ namespace VIctoryLauncher
             Post(() =>
             {
               try {
+                veiGpu = gpu; veiCpu = cpu; veiVramMb = vram; veiRamUsed = used;
                 var ci = CultureInfo.CurrentCulture; string go = T(" Go", " GB"), of = T("sur ", "of ");
                 tGpu.Push(gpu, gpu < 0 ? "—" : (gpu * 100).ToString("0", ci) + " %", nv.Length > 0 ? nv : (gpuName ?? ""));
                 tVram.Push(vram < 0 || vt <= 0 ? -1 : (float)(vram / vt), vram < 0 ? "—" : (vram / 1024).ToString("0.0", ci) + go, vt > 0 ? of + (vt / 1024).ToString("0.#", ci) + go : "");
