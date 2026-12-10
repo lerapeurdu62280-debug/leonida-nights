@@ -128,6 +128,15 @@ namespace VIctoryLauncher
             int n = LarpUndoLowDraws(LarpSettings);
             if (n > 0) Log(T("Ombres, herbe, arbres et petits objets remis aux valeurs du jeu (", "Shadows, grass, trees and small objects back to the game's values (") + n + T(" réglages) : l'allègement de la 1.0.40 ne réduisait pas les appels de dessin.", " settings): the 1.0.40 lightening did not cut draw calls."));
         }
+        // 1.0.63 : l'ancien plan auto forçait 3000 Mo sur les cartes de 10 Go et plus (pertes de carte, #38 et #40) : retour une fois à l'automatique.
+        void LarpStreamDefaultOnce()
+        {
+            if (!UseLarp || ReadSetting("larp_stream_v1") != null || LarpGameUp()) return;
+            WriteSetting("larp_stream_v1", "1");
+            if (LarpGet("stream_budget") != "3000") return;
+            LarpSet("stream_budget", "default");
+            Log(T("Budget de streaming remis en automatique : forcé à 3000 Mo, il faisait perdre la carte au jeu.", "Streaming budget back to automatic: forced to 3000 MB, it made the game lose the card."));
+        }
         // 1.0.55 : génération d'images FSR activée une fois par défaut (le joueur peut la recouper ensuite).
         void LarpFgDefaultOnce()
         {
@@ -149,7 +158,9 @@ namespace VIctoryLauncher
             string console = v >= 12 && ram >= 16 ? "x" : "s";
             string mode = v >= 10 ? "quality" : v >= 7 ? "balanced" : "performance";
             string tex = v >= 10 ? "full" : v >= 7 ? "1 level down" : "2 levels down";
-            string stream = v >= 10 ? "3000" : "default"; // < 10 Go : LARP 1.3 baisse déjà le budget au tiers de la mémoire de la carte, ne pas le forcer plus bas (doc larpcity rc.3)
+            // Budget automatique de LARP partout : forcé à 3000 Mo sur 12 Go (RTX 3060, rapports #38 et #40), le jeu voyait 4 millions de
+            // chargements refusés et perdait la carte (0x887A0006) avec la mémoire à 70 % seulement.
+            string stream = "default";
             // NVIDIA 8 Go ou moins (ex. RTX 3050 : budget réel ~7,2 Go, saturé avec « 1 level down ») : textures plus légères. AMD inchangé.
             if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = "default"; } // LARP 1.3 : budget automatique (un budget trop bas laisse des textures manquantes et peut planter, 0x80000003)
             // DLSS sur GeForce RTX (la génération d'images DLSS seulement en RTX 40/50) ; FSR partout ailleurs.

@@ -246,6 +246,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.63", "Budget de streaming laissé en automatique : forcé à 3 000 Mo sur les cartes de 12 Go, il faisait perdre la carte au jeu (RTX 3060). Il est remis en automatique une fois." },
             new[] { "1.0.62", "Cartes NVIDIA : le lanceur règle le tas de shaders du pilote (2 048 Mo dès 12 Go) avant de jouer, la cause connue des plantages « device removed ». Windows demande l'autorisation une fois." },
             new[] { "1.0.61", "Faire venir une voiture : le modèle est chargé avant (jusqu'à 15 s), et le lanceur dit quand une voiture n'est pas disponible.", "Rapports : après chaque partie, envoi automatique (plantage ou partie normale) si vous l'avez accepté.", "Argent : à dépenser dans la partie, le jeu ne le garde pas à la sauvegarde ni au dépôt." },
             new[] { "1.0.60", "Garage réparé : le mod trouve enfin la partie. Voitures, soins, étoiles, météo et argent marchent en jeu.", "L'argent arrive tout de suite dans l'inventaire ; les chiffres affichés suivent au prochain achat ou au rechargement de la partie.", "Réglages auto : ils partent maintenant de votre dernière partie mesurée. Sous 40 vraies images/s, la génération d'images est coupée (elle ajoutait du retard et du flou).", "Le bouton Réglages recommandés de l'accueil applique vraiment les réglages." },
@@ -255,6 +256,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.63", "Streaming budget left on automatic: forced to 3,000 MB on 12 GB cards, it made the game lose the card (RTX 3060). It is set back to automatic once." },
             new[] { "1.0.62", "NVIDIA cards: the launcher sets the driver's shader heap (2,048 MB from 12 GB) before playing, the known cause of \"device removed\" crashes. Windows asks for permission once." },
             new[] { "1.0.61", "Bringing a car: its model is loaded first (up to 15 s), and the launcher says when a car is not available.", "Reports: after each game, sent automatically (crash or normal game) if you accepted.", "Money: to spend in the game, the game does not keep it in a save or a deposit." },
             new[] { "1.0.60", "Garage fixed: the mod now finds the game. Vehicles, heal, stars, weather and money work in game.", "Money reaches the inventory at once; the figures on screen follow at the next purchase or when the save is reloaded.", "Auto settings now start from your last measured game. Under 40 real FPS, frame generation is turned off (it added lag and blur).", "The home Recommended settings button now really applies them." },

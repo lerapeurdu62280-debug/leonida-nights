@@ -345,15 +345,15 @@ namespace VIctoryLauncher
         // Les réglages conseillés d'après la mesure : { clé, valeur }, et la raison en clair.
         List<string[]> LarpTune(double avg, double low, double mem, out string why)
         {
-            string[] tex = { "full", "1 level down", "2 levels down" }, bud = { "3000", "2500", "2000" }, mode = { "quality", "balanced", "performance", "ultra performance" };
-            string curTex = LarpGet("texture_detail"), curBud = LarpGet("stream_budget"), curMode = LarpGet("upscaler_mode"), up = LarpGet("upscaler");
-            int ti = StepOf(tex, curTex), bi = StepOf(bud, curBud), mi = StepOf(mode, curMode);
+            string[] tex = { "full", "1 level down", "2 levels down" }, mode = { "quality", "balanced", "performance", "ultra performance" };
+            string curTex = LarpGet("texture_detail"), curMode = LarpGet("upscaler_mode"), up = LarpGet("upscaler");
+            int ti = StepOf(tex, curTex), mi = StepOf(mode, curMode);
             var ch = new List<string[]>();
             if (mem >= 95)
             {
                 why = T("La mémoire de la carte est pleine : on allège les textures.", "The card's memory is full: lighter textures.");
                 if (ti < 2) ch.Add(new[] { "texture_detail", tex[ti + 1] });
-                if (bi < 2 && vramGb >= 10) ch.Add(new[] { "stream_budget", bud[bi + 1] }); // < 10 Go : budget automatique de LARP, on baisse les textures
+                // Budget : on laisse l'automatique de LARP (forcé bas, il fait perdre la carte : #38, #40) ; on baisse les textures.
                 if (ch.Count == 0 && mi < 3) { ch.Add(new[] { "upscaler_mode", mode[mi + 1] }); why += T(" Déjà au minimum : on baisse la définition interne.", " Already at the minimum: lowering the internal resolution."); }
             }
             else if (avg < 30)
