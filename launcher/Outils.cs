@@ -361,7 +361,7 @@ namespace VIctoryLauncher
                 why = T("Moins de 30 FPS sans saturation de la mémoire : le calcul de la carte limite, on baisse la définition interne.", "Under 30 FPS without memory saturation: the card's compute is the limit, lowering the internal resolution.");
                 if (up == "default" || up == "off") { ch.Add(new[] { "upscaler", "fsr" }); ch.Add(new[] { "upscaler_mode", "balanced" }); }
                 else if (mi < 3) ch.Add(new[] { "upscaler_mode", mode[mi + 1] });
-                else if (LarpGet("frame_generation") == "off") { ch.Add(new[] { "frame_generation", "2x" }); why += T(" Définition déjà au minimum : on active la génération d'images.", " Resolution already at the minimum: enabling frame generation."); }
+                if (LarpGet("frame_generation") != "off") { ch.Add(new[] { "frame_generation", "off" }); why += T(" La génération d'images est coupée : sous 30 vraies images/s elle ajoute du retard et du flou.", " Frame generation off: under 30 real FPS it adds lag and blur."); }
             }
             else if (avg >= 55 && mem < 85)
             {

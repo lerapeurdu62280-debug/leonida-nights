@@ -154,12 +154,27 @@ namespace VIctoryLauncher
             if (hasNvidia && !hasRadeon && v <= 8) { tex = "2 levels down"; stream = "default"; } // LARP 1.3 : budget automatique (un budget trop bas laisse des textures manquantes et peut planter, 0x80000003)
             // DLSS sur GeForce RTX (la génération d'images DLSS seulement en RTX 40/50) ; FSR partout ailleurs.
             bool dlss = hasNvidia && anyRtx && !integratedOnly;
+            // La dernière partie mesurée décide (sinon les seuls paliers ne changeraient jamais rien) : la génération d'images
+            // n'aide qu'à partir de ~40 vraies images/s (en dessous : retard et flou, rapport de Ludo sur RX 6600 à 20 FPS).
+            var run = VeiRun(); bool measured = run.Fps.Count >= 5;
+            string fg = integratedOnly ? "off" : "2x";
+            string[] modes = { "quality", "balanced", "performance", "ultra performance" }, texs = { "full", "1 level down", "2 levels down" };
+            if (measured)
+            {
+                if (run.Avg < 40) fg = "off";
+                if (run.MemAvg >= 95) tex = texs[Math.Min(2, Array.IndexOf(texs, tex) + 1)];
+                else if (run.Avg < 30) mode = modes[Math.Min(3, Array.IndexOf(modes, mode) + 1)];
+            }
             var plan = new List<string[]> {
                 new[] { "console", console }, new[] { "upscaler", dlss ? "dlss" : "fsr" }, new[] { "upscaler_mode", mode },
-                new[] { "frame_generator", dlss && rtx40 ? "dlss" : "fsr" }, new[] { "frame_generation", integratedOnly ? "off" : "2x" },
+                new[] { "frame_generator", dlss && rtx40 ? "dlss" : "fsr" }, new[] { "frame_generation", fg },
                 new[] { "texture_detail", tex }, new[] { "stream_budget", stream }, new[] { "frame_rate", "60" }, new[] { "dred", "0" } };
             LarpApplyProfile(plan);
-            summary = string.Format("{0} · {1:0} {2} · RAM {3:0} {2}", gpuName, v, T("Go", "GB"), ram);
+            if (fg == "off") plan.First(p => p[0] == "frame_generation")[1] = "off"; // la mesure passe avant les profils partagés
+            summary = string.Format("{0} · {1:0} {2} · RAM {3:0} {2}", gpuName, v, T("Go", "GB"), ram)
+                + (measured ? string.Format(System.Globalization.CultureInfo.CurrentCulture, T("\nDernière partie : {0:0.0} vraies images/s, mémoire de la carte {1:0} %", "\nLast game: {0:0.0} real FPS, card memory {1:0}%"), run.Avg, run.MemAvg)
+                    + (fg == "off" && !integratedOnly ? T("\nGénération d'images coupée : sous 40 vraies images/s elle ajoute du retard et du flou.", "\nFrame generation off: under 40 real FPS it adds lag and blur.") : "")
+                  : T("\nPas encore de partie mesurée : réglages d'après le matériel seul.", "\nNo game measured yet: settings from the hardware alone."));
             return plan;
         }
 
@@ -170,8 +185,10 @@ namespace VIctoryLauncher
             string summary; var plan = LarpAutoPlan(out summary);
             var lines = new List<string>();
             foreach (var p in plan) { string now = LarpGet(p[0]); lines.Add(" · " + LarpFields.First(f => f[0] == p[0])[1] + " : " + now + (now == p[1] ? "" : "  →  " + p[1])); }
+            bool same = plan.All(p => LarpGet(p[0]) == p[1]);
             var msg = T("Machine détectée : ", "Detected machine: ") + summary + "\n\n" + string.Join("\n", lines.ToArray())
-                + "\n\n" + T("Appliquer ces réglages ?", "Apply these settings?");
+                + "\n\n" + (same ? T("Ce sont déjà les meilleurs réglages pour ce PC : rien à changer.", "These are already the best settings for this PC: nothing to change.") : T("Appliquer ces réglages ?", "Apply these settings?"));
+            if (same) { MessageBox.Show(this, msg, T("Configurateur matériel", "Hardware setup"), MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             if (MessageBox.Show(this, msg, T("Configurateur matériel", "Hardware setup"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             foreach (var p in plan) { try { LarpSet(p[0], p[1]); } catch (Exception ex) { Log("LARP " + p[0] + " : " + ex.Message); } }
             Log(T("Configurateur matériel : réglages appliqués pour ", "Hardware setup: settings applied for ") + summary);
