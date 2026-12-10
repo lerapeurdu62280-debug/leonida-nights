@@ -738,7 +738,7 @@ namespace VIctoryLauncher
                     // Avec la génération d'images, ces FPS sont ceux du jeu ; LARP écrit aussi les images réellement affichées.
                     var shown = Regex.Matches(text, @"frame generation shown: (\d+(?:\.\d+)?) pictures/s");
                     string more = shown.Count > 0 ? T(" · affichées : ", " · shown: ") + shown[shown.Count - 1].Groups[1].Value + T(" images/s (génération d'images)", " pictures/s (frame generation)") : "";
-                    return string.Format(CultureInfo.InvariantCulture, T("{0:dd/MM HH:mm} · {1:0.0} FPS du jeu en moyenne (creux {2:0.0}) · mémoire de la carte {3:0} %", "{0:dd/MM HH:mm} · {1:0.0} game FPS on average (low {2:0.0}) · card memory {3:0}%"),
+                    return string.Format(CultureInfo.CurrentCulture, T("{0:dd/MM HH:mm} · {1:0.0} FPS du jeu en moyenne (creux {2:0.0}) · mémoire de la carte {3:0} %", "{0:dd/MM HH:mm} · {1:0.0} game FPS on average (low {2:0.0}) · card memory {3:0}%"),
                         file.LastWriteTime, fps.Average(), sorted[(int)(sorted.Count * 0.05)], mem.Count > 0 ? mem.Average() : 0) + more;
                 }
             }

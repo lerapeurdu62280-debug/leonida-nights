@@ -269,6 +269,7 @@ namespace VIctoryLauncher
             foreach (var p in pages) { p.Dock = DockStyle.Fill; p.Visible = false; content.Controls.Add(p); }
             Controls.Add(main);
             if (Theme.Current == "leonida") LeonidaShell(main);
+            if (Theme.Current == "leonida" && UseLarp) VeilleShell();
             else { Controls.Add(SideBar()); Controls.Add(TopBar()); }
 
             LoadSettings();

@@ -347,6 +347,7 @@ namespace VIctoryLauncher
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             if (autoplayPending) autoplayCancel = true;
+            if (vei != null && vei.Visible && !(ActiveControl is TextBoxBase) && VeiKey(keyData)) return true;
             if (leoPlay != null && shownPage == PagePlay && !(ActiveControl is TextBoxBase && leoPlay.Contains(ActiveControl)) && LeoKey(keyData)) { leoPlay.Invalidate(); return true; }
             return base.ProcessCmdKey(ref msg, keyData);
         }

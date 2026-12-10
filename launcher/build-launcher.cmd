@@ -20,6 +20,8 @@ rem The ray-traced passes' pipelines the launcher skips: inside the program, so 
 set RES=!RES! "/resource:%~dp0..\scripts\rt_off_hashes.txt,rt_off_hashes.txt"
 rem Leonida Nights: the mandy installer for a player starting from nothing (Mandy.cs, InstallMandy).
 set RES=!RES! "/resource:%~dp0installer-mandy.ps1,installer-mandy.ps1"
+rem The Veille shell background: a night beach made for the launcher (Veille.cs).
+set RES=!RES! "/resource:%~dp0plage.jpg,plage.jpg"
 rem And the mandy update with our fixes (M, and once for a mandy built without them: Mandy.cs, UpdateMandyOurs).
 rem In the repository it is beside launcher\ ; in C:\Games\VI\Notre lanceur\src\launcher, two folders up.
 set "MAJ=%~dp0..\Mettre-a-jour-mandy.ps1"
@@ -32,6 +34,6 @@ set RES=!RES! "/resource:%~dp0mod\leonida_menu.dll,leonida_menu.dll"
   /reference:System.Core.dll /reference:System.Data.dll /reference:System.Management.dll /reference:System.Web.Extensions.dll ^
   /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll !RES! ^
   "%~dp0VIctoryLauncher.cs" "%~dp0Widgets.cs" "%~dp0SmoothMotion.cs" "%~dp0AmdFluidMotion.cs" "%~dp0Gpus.cs" "%~dp0Saves.cs" "%~dp0Setup.cs" "%~dp0Session.cs" ^
-  "%~dp0Hardware.cs" "%~dp0Updater.cs" "%~dp0ReleaseKey.cs" "%~dp0Reports.cs" "%~dp0Custom.cs" "%~dp0ShadersPage.cs" "%~dp0SessionLogs.cs" "%~dp0WhatsNew.cs" "%~dp0HardwareStats.cs" "%~dp0Cleanup.cs" "%~dp0Storage.cs" "%~dp0Agility.cs" "%~dp0French.cs" "%~dp0Languages.cs" "%~dp0PcTest.cs" "%~dp0Mandy.cs" "%~dp0Leonida.cs" "%~dp0LeonidaShell.cs" "%~dp0VictoryAmd.cs" "%~dp0AutoReport.cs" "%~dp0GameStop.cs" "%~dp0Larp.cs" "%~dp0Outils.cs" "%~dp0Telemetry.cs" "%~dp0WingetTools.cs" "%~dp0ShaderCompiler.cs" "%~dp0LiveTiles.cs" "%~dp0OverlayHud.cs" "%~dp0Dlls.cs" "%~dp0AbTest.cs" "%~dp0Fans.cs" "%~dp0Extras.cs"
+  "%~dp0Hardware.cs" "%~dp0Updater.cs" "%~dp0ReleaseKey.cs" "%~dp0Reports.cs" "%~dp0Custom.cs" "%~dp0ShadersPage.cs" "%~dp0SessionLogs.cs" "%~dp0WhatsNew.cs" "%~dp0HardwareStats.cs" "%~dp0Cleanup.cs" "%~dp0Storage.cs" "%~dp0Agility.cs" "%~dp0French.cs" "%~dp0Languages.cs" "%~dp0PcTest.cs" "%~dp0Mandy.cs" "%~dp0Leonida.cs" "%~dp0LeonidaShell.cs" "%~dp0VictoryAmd.cs" "%~dp0AutoReport.cs" "%~dp0GameStop.cs" "%~dp0Larp.cs" "%~dp0Outils.cs" "%~dp0Telemetry.cs" "%~dp0WingetTools.cs" "%~dp0ShaderCompiler.cs" "%~dp0LiveTiles.cs" "%~dp0OverlayHud.cs" "%~dp0Dlls.cs" "%~dp0AbTest.cs" "%~dp0Fans.cs" "%~dp0Extras.cs" "%~dp0Veille.cs" "%~dp0VeilleOptions.cs"
 if errorlevel 1 exit /b 1
 echo Built: "%OUT%"
