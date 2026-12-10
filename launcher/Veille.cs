@@ -108,6 +108,7 @@ namespace VIctoryLauncher
                     case "gauge": g.DrawArc(pen, 3.5f, 6, 17, 17, 180, 180); g.DrawLine(pen, 12, 15, 16, 10); break;
                     case "warn": g.DrawPolygon(pen, new[] { new PointF(12, 3.5f), new PointF(21.5f, 20), new PointF(2.5f, 20) }); g.DrawLine(pen, 12, 10, 12, 14.5f); g.DrawLine(pen, 12, 17.3f, 12, 17.4f); break;
                     case "check": g.DrawEllipse(pen, 3, 3, 18, 18); g.DrawLines(pen, new[] { new PointF(8, 12.5f), new PointF(11, 15.5f), new PointF(16.5f, 9) }); break;
+                    case "garage": g.DrawLines(pen, new[] { new PointF(2.5f, 16.5f), new PointF(2.5f, 12.5f), new PointF(6, 11.5f), new PointF(8.5f, 7), new PointF(15.5f, 7), new PointF(18.5f, 11.5f), new PointF(21.5f, 12.5f), new PointF(21.5f, 16.5f) }); g.DrawLine(pen, 10, 16.5f, 14, 16.5f); g.DrawEllipse(pen, 5, 14.5f, 4, 4); g.DrawEllipse(pen, 15, 14.5f, 4, 4); break;
                     case "chev": g.DrawLines(pen, new[] { new PointF(9, 5), new PointF(16, 12), new PointF(9, 19) }); break;
                 }
             }
@@ -158,9 +159,9 @@ namespace VIctoryLauncher
         sealed class VHit { public Rectangle R; public Action<MouseButtons> Act; }
         readonly List<VHit> veiHits = new List<VHit>();
         string veiHotKey = "";
-        static readonly string[] VeiPages = { "play", "sante", "essais", "rapports", "reglages", "gauge", "chip" };
-        // L'ordre du rail : Jouer, Performances, Santé, Essais, Rapports, Matériel, puis Réglages en bas.
-        static readonly int[] VeiRail = { 0, 5, 1, 2, 3, 6, 4 };
+        static readonly string[] VeiPages = { "play", "sante", "essais", "rapports", "reglages", "gauge", "chip", "garage" };
+        // L'ordre du rail : Jouer, Performances, Santé, Essais, Rapports, Matériel, Garage, puis Réglages en bas.
+        static readonly int[] VeiRail = { 0, 5, 1, 2, 3, 6, 7, 4 };
         HardwareInfo veiHw;
         int veiFanPct = -1, veiFanRpm = -1, veiFanTemp = -1; bool veiFanOk; DateTime veiFanAt;
 
@@ -201,7 +202,7 @@ namespace VIctoryLauncher
                         foreach (var size in new[] { ClientSize, MinimumSize - (Size - ClientSize) })
                         {
                             ClientSize = size; Application.DoEvents();
-                            for (int p = 0; p < 7; p++)
+                            for (int p = 0; p < VeiPages.Length; p++)
                                 for (int sub = 0; sub < (p == 4 ? 13 : 1); sub++)
                                 {
                                     veiPage = p; veiSub = sub; veiScroll = 0;
@@ -223,7 +224,7 @@ namespace VIctoryLauncher
             if (k == Keys.Enter && veiPage == 0) LeoKey(Keys.Enter);
             else if (k == Keys.F7 && UseLarp) MoneyMenu();
             else if (k == Keys.Escape) { if (veiPage != 0) VeiGo(0); else Close(); }
-            else if (k >= Keys.D1 && k <= Keys.D7) VeiGo(VeiRail[k - Keys.D1]);
+            else if (k >= Keys.D1 && k <= Keys.D8) VeiGo(VeiRail[k - Keys.D1]);
             else if (k == Keys.S && veiPage == 0) StopGameCleanly();
             else return false;
             vei.Invalidate();
@@ -344,6 +345,7 @@ namespace VIctoryLauncher
             else if (veiPage == 3) PaintRapports(g, area);
             else if (veiPage == 5) PaintPerf(g, area);
             else if (veiPage == 6) PaintMateriel(g, area);
+            else if (veiPage == 7) PaintGarage(g, area);
             else PaintReglages(g, area);
         }
 
@@ -352,12 +354,12 @@ namespace VIctoryLauncher
             using (var b = new SolidBrush(Color.FromArgb(120, 6, 14, 16))) g.FillRectangle(b, 0, 0, w, h);
             using (var pen = new Pen(Vei.Line)) g.DrawLine(pen, w, 0, w, h);
             LeonidaArt.Logo(g, new RectangleF((w - 46) / 2f, 18, 46, 46));
-            string[] names = { T("Jouer", "Play"), T("Santé", "Health"), T("Essais", "Trials"), T("Rapports", "Reports"), T("Réglages", "Settings"), T("Performances", "Performance"), T("Matériel", "Hardware") };
-            int step = Math.Min(68, (h - 84 - 90 - 10) / 6);
+            string[] names = { T("Jouer", "Play"), T("Santé", "Health"), T("Essais", "Trials"), T("Rapports", "Reports"), T("Réglages", "Settings"), T("Performances", "Performance"), T("Matériel", "Hardware"), T("Garage", "Garage") };
+            int step = Math.Min(68, (h - 84 - 90 - 10) / 7);
             for (int k = 0; k < VeiRail.Length; k++)
             {
                 int i = VeiRail[k];
-                int y = k < 6 ? 84 + k * step : h - 84;
+                int y = k < VeiRail.Length - 1 ? 84 + k * step : h - 84;
                 var r = new Rectangle(8, y, w - 16, 62);
                 bool on = veiPage == i, over = Over(r);
                 if (on) { Vei.Fill(g, r, 16, Color.FromArgb(150, Vei.CardHi)); Vei.Outline(g, r, 16, Vei.Line); }
@@ -1060,7 +1062,7 @@ namespace VIctoryLauncher
                 l.Add(PathOpt(T("Dossier du jeu", "Game folder"), T("Là où se trouve game_scarlett_master.exe", "Where game_scarlett_master.exe is"), () => gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : T("à choisir", "choose it"), T("Changer", "Change"), () => { using (var dlg = new FolderBrowserDialog { Description = T("Choisis le dossier qui contient game_scarlett_master.exe", "Choose the folder that holds game_scarlett_master.exe") }) if (dlg.ShowDialog(this) == DialogResult.OK) { gameBox.Text = dlg.SelectedPath; SaveSettings(); Refresh2(); } }));
                 l.Add(Switch(T("Lancer le jeu à l'ouverture du lanceur", "Start the game when the launcher opens"), T("Compte à rebours de 6 secondes, une touche l'annule", "6-second countdown, any key cancels it"), () => ReadSetting("larp_autoplay") == "1", on => { WriteSetting("larp_autoplay", on ? "1" : "0"); SaveSettings(); }));
                 l.Add(Switch(T("Jauges dans le jeu", "In-game gauges"), T("FPS, mémoire carte et processeur en surimpression", "FPS, card memory and CPU as an overlay"), OverlayOn, on => { if (on != OverlayOn()) OverlayToggle(); }));
-                l.Add(Button(T("Argent et véhicules (F7)", "Money and vehicles (F7)"), T("Le menu pour se donner de l'argent dans la partie", "The menu to give yourself money in the game"), T("Ouvrir", "Open"), MoneyMenu));
+                l.Add(Button(T("Garage (F7)", "Garage (F7)"), T("Faire apparaître un véhicule, se soigner, la police, la météo", "Spawn a vehicle, heal, the police, the weather"), T("Ouvrir", "Open"), MoneyMenu));
                 l.Add(Button(T("Assistant de premier lancement", "First-start assistant"), T("Propose les réglages de cette machine étape par étape", "Offers this machine's settings step by step"), T("Lancer", "Start"), LarpWizard));
                 l.Add(Button(T("Réglages auto pour ce PC", "Auto settings for this PC"), T("Les meilleurs réglages selon la carte, la mémoire et la RAM", "The best settings for the card, memory and RAM"), T("Régler", "Set"), LarpAutoConfigure, true));
             }
@@ -1316,6 +1318,85 @@ namespace VIctoryLauncher
             if ((DateTime.Now - veiFanAt).TotalSeconds < 2) return;
             veiFanAt = DateTime.Now;
             try { int p = -1, r = -1, t = -1; veiFanOk = FanInit() && fan.Read(out p, out r, out t); if (veiFanOk) { veiFanPct = p; veiFanRpm = r; veiFanTemp = t; } } catch (Exception) { }
+        }
+
+        // ------------------------------------------------------------ la page Garage (mod Leonida Menu en mode caché)
+        string GarageDir { get { return Path.Combine(LarpDir, "mods"); } }
+        // Ligne 1 du fichier d'état du mod : pret=1 quand il est accroché au jeu ; ligne 2 : son dernier message.
+        string[] GarageStatus()
+        {
+            try
+            {
+                if (gameProc == null || gameProc.HasExited) return null;
+                using (var s = new FileStream(Path.Combine(GarageDir, "leonida-status.txt"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var r = new StreamReader(s, System.Text.Encoding.UTF8)) return r.ReadToEnd().Split('\n');
+            }
+            catch (Exception) { return new string[0]; }
+        }
+        void GarageSend(string order)
+        {
+            var st = GarageStatus();
+            if (st == null) { Log(T("Lancez le jeu depuis le lanceur et chargez une partie.", "Start the game from the launcher and load a save.")); return; }
+            if (st.Length == 0 || st[0].Trim() != "pret=1") { Log(T("Le mod n'est pas encore prêt : chargez votre partie.", "The mod is not ready yet: load your save.")); return; }
+            try { File.AppendAllText(Path.Combine(GarageDir, "leonida-commands.txt"), order + "\n"); Log(T("Demandé au jeu : revenez en jeu.", "Asked the game: go back in game.")); }
+            catch (Exception ex) { Log(ex.Message); }
+        }
+        void PaintGarage(Graphics g, Rectangle a)
+        {
+            var st = GarageStatus(); bool ready = st != null && st.Length > 0 && st[0].Trim() == "pret=1";
+            int y = PageHead(g, a, T("GARAGE", "GARAGE"), T("Véhicules et coups de pouce", "Vehicles and boosts"), null, null);
+            // L'état du mod, en haut à droite.
+            string state = st == null ? T("Jeu fermé", "Game closed") : ready ? T("Mod prêt", "Mod ready") : T("En attente de votre partie", "Waiting for your save");
+            Color sc = ready ? Vei.Mint : st == null ? Vei.Dim : Vei.Warn;
+            int sw = Vei.W(g, state, Vei.F(10f, true)) + 44; var sr = new Rectangle(a.Right - sw, a.Y + 14, sw, 36);
+            Vei.Fill(g, sr, 18, Color.FromArgb(22, sc)); Vei.Outline(g, sr, 18, Color.FromArgb(120, sc));
+            Vei.Txt(g, "●", Vei.F(9f), sc, sr.X + 14, sr.Y + 9); Vei.Txt(g, state, Vei.F(10f, true), sc, sr.X + 30, sr.Y + 8);
+
+            int gap = 14, sideW = Math.Min(330, a.Width / 3), gridW = a.Width - sideW - gap;
+            int cols = 4, rows = 2, cw = (gridW - (cols - 1) * gap) / cols, ch = (a.Bottom - y - gap) / rows;
+            for (int i = 0; i < 8; i++)
+            {
+                var c = new Rectangle(a.X + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
+                bool over = Over(c);
+                Vei.CardBox(g, c, 20, over, over && ready ? Vei.Coral : (Color?)null);
+                // Chaque carte cadre la plage autrement : 8 vues de la même nuit.
+                var ph = new Rectangle(c.X + 10, c.Y + 10, c.Width - 20, Math.Max(40, c.Height - 104));
+                Vei.DrawPhoto(g, ph, 14, (i % 4) / 3f, i < 4 ? 0.35f : 0.75f);
+                using (var b = new LinearGradientBrush(ph, Color.FromArgb(0, 7, 17, 20), Color.FromArgb(200, 7, 17, 20), 90f)) using (var path = LeonidaArt.Rounded(ph, 14)) g.FillPath(b, path);
+                Vei.Txt(g, (i + 1).ToString("00"), Vei.F(22f, title: true), Vei.Foam, ph.X + 12, ph.Bottom - 44);
+                Vei.Txt(g, T("Véhicule ", "Vehicle ") + (i + 1), Vei.F(11f, true), Vei.Foam, c.X + 16, ph.Bottom + 12);
+                var br = new Rectangle(c.X + 12, c.Bottom - 50, c.Width - 24, 38);
+                int car = i;
+                Pill(g, br, T("Faire apparaître", "Spawn"), over, () => GarageSend("car " + car), ready);
+            }
+
+            // La colonne des coups de pouce.
+            var side = new Rectangle(a.Right - sideW, y, sideW, a.Bottom - y);
+            Vei.CardBox(g, side, 22);
+            Vei.Txt(g, T("Coups de pouce", "Boosts"), Vei.F(13f, true), Vei.Foam, side.X + 22, side.Y + 20);
+            Vei.Txt(g, T("Sur votre personnage, en direct", "On your character, live"), Vei.F(9f), Vei.Dim, side.X + 22, side.Y + 46);
+            var acts = new[] {
+                new[] { T("Soigner", "Heal"), T("Santé, armure et véhicule", "Health, armour and vehicle"), "heal", "sante" },
+                new[] { T("Réparer le véhicule", "Repair the vehicle"), T("Celui où vous êtes", "The one you are in"), "repair", "check" },
+                new[] { T("Une étoile en moins", "One star less"), T("Recherche de police", "Police search"), "wanted-", "chev" },
+                new[] { T("Une étoile en plus", "One star more"), T("Recherche de police", "Police search"), "wanted+", "warn" },
+                new[] { T("Météo suivante", "Next weather"), T("Change le temps qu'il fait", "Changes the weather"), "weather", "gauge" } };
+            int ay = side.Y + 82, ah = Math.Min(64, (side.Bottom - 80 - ay) / acts.Length);
+            foreach (var act in acts)
+            {
+                var r = new Rectangle(side.X + 12, ay, side.Width - 24, ah - 6); bool over = ready && Over(r);
+                if (over) Vei.Fill(g, r, 14, Color.FromArgb(30, 255, 255, 255));
+                Vei.Icon(g, act[3], r.X + 24, r.Y + r.Height / 2, ready ? Vei.CoralHi : Vei.Dim, 20);
+                Vei.Txt(g, act[0], Vei.F(10.4f, true), ready ? Vei.Foam : Vei.Dim, r.X + 48, r.Y + r.Height / 2 - 19);
+                Vei.Txt(g, act[1], Vei.F(8.6f), Vei.Dim, r.X + 48, r.Y + r.Height / 2 + 1);
+                string order = act[2];
+                if (ready) Hit(r, b => GarageSend(order));
+                ay += ah;
+            }
+            // Le dernier message du mod, en bas de la colonne.
+            string msg = st == null ? T("Lancez le jeu depuis le lanceur, chargez votre partie, puis revenez ici avec Alt+Tab.", "Start the game from the launcher, load your save, then come back with Alt+Tab.")
+                : st.Length > 1 && st[1].Trim().Length > 0 ? st[1].Trim() : T("Le mod s'accroche au jeu dès que votre partie est chargée.", "The mod hooks the game once your save is loaded.");
+            Vei.Wrap(g, msg, Vei.F(9f), ready ? Vei.Foam : Vei.Dim, new Rectangle(side.X + 22, side.Bottom - 70, side.Width - 44, 56));
         }
 
         void PaintMateriel(Graphics g, Rectangle a)

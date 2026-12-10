@@ -297,7 +297,7 @@ namespace VIctoryLauncher
                     WriteSetting("larp_dir", dialog.SelectedPath); form.DialogResult = DialogResult.Cancel;
                 } };
                 panel.Controls.Add(folder);
-                var money = new Button { Text = "Argent (F7)…", AutoSize = true };
+                var money = new Button { Text = "Garage (F7)…", AutoSize = true };
                 money.Click += (s, e) => MoneyMenu(); panel.Controls.Add(money);
                 var logs = new Button { Text = "Journaux LARP", AutoSize = true };
                 logs.Click += (s, e) => { Directory.CreateDirectory(LarpLogs); Process.Start(new ProcessStartInfo(LarpLogs) { UseShellExecute = true }); }; panel.Controls.Add(logs);
@@ -308,41 +308,10 @@ namespace VIctoryLauncher
             }
             Refresh2();
         }
-        internal static string MoneyCommand(int amount)
-        {
-            if (amount < 1 || amount > 50000000) throw new ArgumentOutOfRangeException("amount");
-            return "trainer money " + amount.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n";
-        }
-        internal static string ReadMoneyLog(string path)
-        {
-            // The trainer keeps its log open for writing throughout the session.
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            using (var reader = new StreamReader(stream, Encoding.UTF8, true)) return reader.ReadToEnd();
-        }
+        // F7 et les anciens boutons « Argent » mènent à la page Garage de Veille.
         void MoneyMenu()
         {
-            using (var form = new Form { Text = "Leonida Nights — Argent", ClientSize = new Size(440, 230), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
-            {
-                var info = new Label { Text = "Charge ta partie puis reviens ici avec Alt+Tab.\r\nChoisis la somme à ajouter à ton personnage.", Left = 18, Top = 18, Width = 400, Height = 44 };
-                var amount = new NumericUpDown { Minimum = 1, Maximum = 50000000, Value = 10000, ThousandsSeparator = true, Left = 18, Top = 76, Width = 210, AccessibleName = "Somme à ajouter" };
-                var add = new Button { Text = "Ajouter l'argent", Left = 246, Top = 74, Width = 175, Height = 30 };
-                var status = new Label { Left = 18, Top = 116, Width = 400, Height = 58, Text = "Le jeu doit être lancé depuis ce lanceur. Une copie de la sauvegarde est conservée avant installation." };
-                var credit = new Label { Left = 18, Top = 185, Width = 400, Height = 36, Text = "Menu Leonida Nights · module local Xbox Game Trainer par edupode." };
-                add.Click += (s, e) => {
-                    try {
-                        var proc = gameProc;
-                        if (proc == null || proc.HasExited || !UseLarp) throw new InvalidOperationException("Lance LARP depuis ce lanceur et charge ta partie.");
-                        string logs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "XboxGameTrainer", "logs");
-                        var log = Directory.Exists(logs) ? new DirectoryInfo(logs).GetFiles("trainer-*-" + proc.Id + ".log").FirstOrDefault() : null;
-                        if (log == null || !ReadMoneyLog(log.FullName).Contains("hooked the game's cheat-input handler")) throw new InvalidOperationException("Le module n'est pas encore prêt. Charge ta partie et réessaie.");
-                        string path = Path.Combine(LarpDir, "leonida-money-command.txt");
-                        if (File.Exists(path) && File.ReadAllText(path).Trim().Length != 0) throw new InvalidOperationException("Une demande est déjà en attente.");
-                        File.WriteAllText(path, MoneyCommand((int)amount.Value), new UTF8Encoding(false));
-                        status.Text = "Demande envoyée. Reviens en jeu pour vérifier le solde, puis sauvegarde pour le conserver.";
-                    } catch (Exception ex) { status.Text = ex.Message; }
-                };
-                form.Controls.AddRange(new Control[] { info, amount, add, status, credit }); form.AcceptButton = add; form.ShowDialog(this);
-            }
+            if (vei != null) VeiGo(7); else Log(T("Le garage est dans l'interface Veille (moteur LARP).", "The garage is in the Veille interface (LARP engine)."));
         }
         internal static ProcessStartInfo LarpStartInfo(string folder, string game, string console, string budget, string fps, string dred, string controls, string prompts, string triggers, string resolution = null)
         {
@@ -366,13 +335,23 @@ namespace VIctoryLauncher
             psi.EnvironmentVariables["LARP_DS_TRIGGERS"] = triggers;
             return psi;
         }
-        // Our overlay/trainer mod ships inside the launcher; the old edupode module is removed (we no longer use it).
-        // Le mod Leonida Menu (menu au démarrage du jeu) faisait bugger certains joueurs : retiré, effacé là où il était installé.
-        void RemoveMenuMods(string dir)
+        // Le mod Leonida Menu tourne caché (rien ne s'affiche dans le jeu : l'ancien menu faisait bugger certains joueurs) ;
+        // la page Garage lui envoie ses ordres. L'ancien module edupode est effacé.
+        void InstallMenuMod(string dir)
         {
-            foreach (var name in new[] { "leonida_menu.dll", "victory_cheats.dll" })
-                try { string f = Path.Combine(dir, "mods", name); if (File.Exists(f)) File.Delete(f); }
-                catch (Exception ex) { Log("Mod " + name + " : " + ex.Message); } // a locked file must never stop the game
+            try {
+                string mods = Path.Combine(dir, "mods"); Directory.CreateDirectory(mods);
+                string old = Path.Combine(mods, "victory_cheats.dll");
+                if (File.Exists(old)) File.Delete(old);
+                using (var s = typeof(LauncherForm).Assembly.GetManifestResourceStream("leonida_menu.dll"))
+                {
+                    if (s == null) return;
+                    var ms = new MemoryStream(); s.CopyTo(ms);
+                    string target = Path.Combine(mods, "leonida_menu.dll");
+                    if (!File.Exists(target) || !File.ReadAllBytes(target).SequenceEqual(ms.ToArray())) File.WriteAllBytes(target, ms.ToArray());
+                }
+                File.WriteAllText(Path.Combine(mods, "leonida-status.txt"), ""); // pas d'état d'une session précédente
+            } catch (Exception ex) { Log("Mod Leonida Menu : " + ex.Message); } // a locked file must never stop the game
         }
         void PlayLarp(string gameDir, string unusedLog)
         {
@@ -380,13 +359,10 @@ namespace VIctoryLauncher
             if (LarpGet("frame_generation") != "off" && (LarpGet("upscaler") == "default" || LarpGet("upscaler") == "off"))
                 LarpSet("frame_generation", "2x");
             string dir = LarpDir;
-            RemoveMenuMods(dir);
+            InstallMenuMod(dir);
             Directory.CreateDirectory(Path.Combine(dir, "cache")); Directory.CreateDirectory(LarpLogs);
             string log = Path.Combine(LarpLogs, "play-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
             var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), larpResOverride ?? ReadSetting("larp_resolution"));
-            string commandFile = Path.Combine(dir, "leonida-money-command.txt");
-            File.WriteAllText(commandFile, ""); // Never replay a command from a previous session.
-            psi.EnvironmentVariables["VICTORY_CHEATS_WATCH_FILE"] = commandFile;
             Log("LARP : " + dir + " · " + log);
             TelemetryStart(Path.GetFileNameWithoutExtension(log)); // mesures toutes les 5 s + machine au lancement (Telemetry.cs)
             try {

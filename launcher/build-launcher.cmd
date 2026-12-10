@@ -22,6 +22,8 @@ rem Leonida Nights: the mandy installer for a player starting from nothing (Mand
 set RES=!RES! "/resource:%~dp0installer-mandy.ps1,installer-mandy.ps1"
 rem The Veille shell background: a night beach made for the launcher (Veille.cs).
 set RES=!RES! "/resource:%~dp0plage.jpg,plage.jpg"
+rem Our hidden game mod (Larp.cs, InstallMenuMod), copied into LARP\mods before each play; the Garage page sends it orders.
+set RES=!RES! "/resource:%~dp0mod\leonida_menu.dll,leonida_menu.dll"
 rem And the mandy update with our fixes (M, and once for a mandy built without them: Mandy.cs, UpdateMandyOurs).
 rem In the repository it is beside launcher\ ; in C:\Games\VI\Notre lanceur\src\launcher, two folders up.
 set "MAJ=%~dp0..\Mettre-a-jour-mandy.ps1"
