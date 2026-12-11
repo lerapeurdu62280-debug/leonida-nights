@@ -850,6 +850,7 @@ namespace VIctoryLauncher
 
         static readonly long[] VeiCashSteps = { 1000, 5000, 10000, 20000 }; // la poche du jeu plafonne à 20 000 $ (le coffre bloquait la banque)
         static readonly string[] VeiCashNames = { "+1 k", "+5 k", "+10 k", "+20 k" };
+        static readonly string[] VeiCarNames = { "Tempesta", "Itali RSX", "Emerus", "Furia", "Banshee", "Coquette", "'90 Elegy", "Dominator" }; // même ordre que CARS du mod
 
         // L'aile droite : le garage (un véhicule à la fois) et l'argent.
         void PaintGarageWing(Graphics g, Rectangle Rw)
@@ -875,7 +876,7 @@ namespace VIctoryLauncher
                 using (var path = LeonidaArt.Rounded(pic, 14)) g.FillPath(lb, path);
             }
             y = pic.Bottom + 8;
-            Vei.Txt(g, T("Véhicule ", "Vehicle ") + (veiCar + 1), Vei.F(15f, title: true), Vei.Foam, x, y);
+            Vei.Txt(g, VeiCarNames[veiCar], Vei.F(15f, title: true), Vei.Foam, x, y);
             y += 34;
             for (int i = 0; i < 8; i++)
             {
@@ -1679,7 +1680,7 @@ namespace VIctoryLauncher
                 Vei.DrawPic(g, Vei.Pic("voiture.jpg"), ph, 14, (i % 4) / 3f, i < 4 ? 0.45f : 0.6f);
                 using (var b = new LinearGradientBrush(new Rectangle(ph.X, ph.Y - 1, ph.Width, ph.Height + 2), Color.FromArgb(0, Vei.Card), Color.FromArgb(210, Vei.Card), 90f)) using (var path = LeonidaArt.Rounded(ph, 14)) g.FillPath(b, path);
                 Vei.Txt(g, (i + 1).ToString("00"), Vei.F(22f, title: true), Vei.Foam, ph.X + 12, ph.Bottom - 44);
-                Vei.Txt(g, T("Véhicule ", "Vehicle ") + (i + 1), Vei.F(11f, true), Vei.Foam, c.X + 16, ph.Bottom + 12);
+                Vei.Txt(g, VeiCarNames[i], Vei.F(11f, true), Vei.Foam, c.X + 16, ph.Bottom + 12);
                 var br = new Rectangle(c.X + 12, c.Bottom - 50, c.Width - 24, 38);
                 int car = i;
                 if (ready) { Vei.IonBtn(g, br, 10, over); Vei.In(g, T("Faire venir", "Bring it"), Vei.F(9.4f, true), Color.FromArgb(2, 22, 26), new Rectangle(br.X, br.Y + 10, br.Width, 20), true); Hit(br, b => GarageSend("car " + car)); }
