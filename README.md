@@ -211,7 +211,7 @@ Fichiers clés : [`launcher/Larp.cs`](launcher/Larp.cs) (options et lancement), 
 
 Leonida Nights est une **version modifiée du lanceur d'edupode**, issue de [cold-project-vi](https://github.com/edupode/cold-project-vi), historiquement le lanceur de Julia (base 0.3.56, commit `8439c60c0332bcebfee0044a41fa5837e6e6c01f`).
 
-Merci aux auteurs de **LARP / LarpCity**, à **CNF** pour la base d'origine du moteur, à **edupode** pour le lanceur et Xbox Game Trainer, aux projets Mandy et jaxe des versions précédentes, et aux projets publics dont les interfaces ont servi de référence pour la ventilation (LibreHardwareMonitor, TempMonitor).
+Merci aux auteurs de **LARP / LarpCity**, à **CNF** pour la base d'origine du moteur, à **edupode** pour le lanceur et Xbox Game Trainer, aux projets Mandy et jaxe des versions précédentes, à **worldsmith by worldsmithh** (WorldSmithTrainerVI) pour la méthode de levée des plafonds de 20 000 $ du mod Leonida Menu, à **GhostX** et **Kerosene** pour les adresses du jeu (argent, armure, véhicules), et aux projets publics dont les interfaces ont servi de référence pour la ventilation (LibreHardwareMonitor, TempMonitor).
 
 Distribué sous **GPL-3.0**, voir [`LICENSE`](LICENSE). Leonida Nights est un projet de fans, ni affilié à Rockstar Games ni approuvé par eux.
 

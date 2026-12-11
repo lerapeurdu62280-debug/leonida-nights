@@ -1,4 +1,4 @@
-// Julia's Launcher (edupode): one window to set up and play the edupode build of VIctory.
+﻿// Julia's Launcher (edupode): one window to set up and play the edupode build of VIctory.
 // Built with the C# compiler that ships with Windows (.NET Framework 4.x):
 //   launcher\build-launcher.cmd   ->   "Julia's Launcher.exe" in the repository's root.
 // No game files are included or downloaded; the player points it at their own dump.
@@ -1636,6 +1636,8 @@ namespace VIctoryLauncher
                 "   •  NVSmooth30 (ItsAdeline) — Smooth Motion on RTX 30 cards (experimental): github.com/ItsAdeline/NVSmooth30",
                 "   •  MFG Unlocker (dashdogy, MIT) — DLSS Frame Generation on RTX 20/30, fetched only when picked: github.com/dashdogy/MFG-Unlocker",
                 "   •  Cold Project VI (felicienradio) — the project page this remake follows",
+                "   •  worldsmith by worldsmithh (WorldSmithTrainerVI) — the method for lifting the $20,000 cash caps, used by the Leonida Menu mod",
+                "   •  GhostX, Kerosene (ACDevkit) — game addresses for money, armour and vehicle spawns used by the Leonida Menu mod",
             };
         }
 
