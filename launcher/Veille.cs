@@ -246,6 +246,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.67", "Téléportation : six lieux dans le Garage. Mets-toi sur un endroit en jeu, Noter, puis Aller pour y revenir.", "Argent : la réserve de la maison est gardée elle aussi d'une partie à l'autre." },
             new[] { "1.0.66", "Argent : ta poche, ton compte courant et ton compte famille sont gardés d'une partie à l'autre. Le jeu les ramenait à leur plafond d'origine au chargement ; le mod les note pendant la partie et les rend.", "Poche vide : Créditer mon personnage met l'argent sur ton compte en banque, à retirer au distributeur." },
             new[] { "1.0.65", "Garage : vos soldes poche, banque et coffre s'affichent en direct au-dessus du bloc Argent.", "Soigner remplit aussi l'armure.", "Argent : la poche n'est plus limitée à 20 000 $ pendant la partie (méthode de worldsmith by worldsmithh) ; ce qui dépasse est retiré au chargement, à dépenser avant de quitter.", "BuckMe : le compte courant et le compte famille ne sont plus bloqués au premier palier (15 000 $ et 5 000 $) : jusqu'à 1 500 000 $, relevé à chaque partie." },
             new[] { "1.0.64", "Argent : le Garage remplit ta poche (jusqu'à 20 000 $, plafond du jeu). Il ne crée plus d'argent au coffre de la maison, qui bloquait retraits et virements : si c'est ton cas, recharge ta dernière sauvegarde.", "Voitures : les 8 du Garage ont leur nom (Tempesta, Itali RSX, Emerus, Furia, Banshee, Coquette, '90 Elegy, Dominator) et le mod les demande avec la bonne clé de modèle.", "Mode portable : un fichier portable.txt à côté du lanceur garde ses réglages dans le dossier donnees, à côté de lui (tout sur le même disque)." },
@@ -259,6 +260,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.67", "Teleport: six spots in the Garage. Stand on a place in game, Save, then Go to come back.", "Money: the house stash is kept from one game to the next too." },
             new[] { "1.0.66", "Money: your pocket, checking and family accounts are kept from one game to the next. The game cut them back to their original cap on load; the mod notes them while you play and gives them back.", "Empty pocket: Credit my character puts the money on your bank account, to withdraw at an ATM." },
             new[] { "1.0.65", "Garage: your pocket, bank and stash balances show live above the Money block.", "Heal also fills your armour.", "Money: the pocket is no longer capped at $20,000 during play (method by worldsmith by worldsmithh); the excess is removed on load, spend it before quitting.", "BuckMe: the checking and family accounts are no longer stuck at the first tier ($15,000 and $5,000): up to $1,500,000, applied in every game." },
             new[] { "1.0.64", "Money: the Garage fills your pocket (up to $20,000, the game's cap). It no longer creates money in the house stash, which blocked withdrawals and transfers: if that happened to you, reload your last save.", "Cars: the 8 Garage cars have their names (Tempesta, Itali RSX, Emerus, Furia, Banshee, Coquette, '90 Elegy, Dominator) and the mod asks for them with the right model key.", "Portable mode: a portable.txt file beside the launcher keeps its settings in the donnees folder beside it (everything on one drive)." },
@@ -1680,7 +1682,24 @@ namespace VIctoryLauncher
             Vei.Txt(g, "●", Vei.F(9f), sc, sr.X + 14, sr.Y + 9); Vei.Txt(g, state, Vei.F(10f, true), sc, sr.X + 30, sr.Y + 8);
 
             int gap = 14, sideW = Math.Min(330, a.Width / 3), gridW = a.Width - sideW - gap;
-            int cols = 4, rows = 2, cw = (gridW - (cols - 1) * gap) / cols, ch = (a.Bottom - y - gap) / rows;
+            // Téléportation : six lieux notés sur place par le joueur, en bas de la grille.
+            int placeH = 104, py = a.Bottom - placeH;
+            var pc = new Rectangle(a.X, py, gridW, placeH); Vei.CardBox(g, pc, 20);
+            Vei.Txt(g, T("Téléportation", "Teleport"), Vei.F(11f, true), Vei.Foam, pc.X + 18, pc.Y + 12);
+            Vei.Txt(g, T("Allez sur un lieu en jeu, « Noter », puis « Aller » pour y revenir.", "Stand on a spot in game, \"Save\", then \"Go\" to come back."), Vei.F(8.6f), Vei.Dim, pc.X + 150, pc.Y + 15);
+            var noted = new HashSet<string>();
+            try { var lf = Path.Combine(GarageDir, "leonida-lieux.txt"); if (File.Exists(lf)) foreach (var l in File.ReadAllLines(lf)) { int eq = l.IndexOf('='); if (eq > 0) noted.Add(l.Substring(0, eq).Trim()); } } catch (Exception) { }
+            int pw = (pc.Width - 24 - 5 * 8) / 6;
+            for (int i = 0; i < 6; i++)
+            {
+                int slot = i; bool has = noted.Contains(i.ToString());
+                int px = pc.X + 12 + i * (pw + 8);
+                Vei.Txt(g, T("Lieu ", "Spot ") + (i + 1) + (has ? "" : T(" · vide", " · empty")), Vei.F(9f, true), has ? Vei.Foam : Vei.Dim, px + 4, pc.Y + 40);
+                int bw = (pw - 6) / 2;
+                Pill(g, new Rectangle(px, pc.Bottom - 40, bw, 30), T("Aller", "Go"), has, () => GarageSend("go " + slot), ready && has);
+                Pill(g, new Rectangle(px + bw + 6, pc.Bottom - 40, bw, 30), T("Noter", "Save"), false, () => GarageSend("note " + slot), ready);
+            }
+            int cols = 4, rows = 2, cw = (gridW - (cols - 1) * gap) / cols, ch = (py - gap - y - gap) / rows;
             for (int i = 0; i < 8; i++)
             {
                 var c = new Rectangle(a.X + (i % cols) * (cw + gap), y + (i / cols) * (ch + gap), cw, ch);
