@@ -1,4 +1,4 @@
-// Leonida Nights : l'univers « Veille » (maquette validée le 10/12/2026).
+﻿// Leonida Nights : l'univers « Veille » (maquette validée le 10/12/2026).
 // Une seule surface peinte à la main couvre la fenêtre : un rail à gauche (Jouer, Santé, Essais, Rapports, Réglages),
 // l'en-tête (carte, mémoire, état, heure), les pages au milieu et le bulletin en bas. Les pages ne font que montrer et
 // appeler ce que le lanceur sait déjà faire (essais, santé, rapports, réglages LARP, mises à jour...).
@@ -246,6 +246,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.65", "Voitures : elles apparaissent posées au sol, plus en l'air (le jeu les levait de 2 m).", "Garage : vos soldes poche, banque et coffre s'affichent en direct au-dessus du bloc Argent.", "Soigner remplit aussi l'armure." },
             new[] { "1.0.64", "Argent : le Garage remplit ta poche (jusqu'à 20 000 $, plafond du jeu). Il ne crée plus d'argent au coffre de la maison, qui bloquait retraits et virements : si c'est ton cas, recharge ta dernière sauvegarde.", "Voitures : les 8 du Garage ont leur nom (Tempesta, Itali RSX, Emerus, Furia, Banshee, Coquette, '90 Elegy, Dominator) et le mod les demande avec la bonne clé de modèle.", "Mode portable : un fichier portable.txt à côté du lanceur garde ses réglages dans le dossier donnees, à côté de lui (tout sur le même disque)." },
             new[] { "1.0.63", "Budget de streaming laissé en automatique : forcé à 3 000 Mo sur les cartes de 12 Go, il faisait perdre la carte au jeu (RTX 3060). Il est remis en automatique une fois." },
             new[] { "1.0.62", "Cartes NVIDIA : le lanceur règle le tas de shaders du pilote (2 048 Mo dès 12 Go) avant de jouer, la cause connue des plantages « device removed ». Windows demande l'autorisation une fois." },
@@ -257,6 +258,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.65", "Cars: they appear on the ground, no longer in the air (the game lifted them by 2 m).", "Garage: your pocket, bank and stash balances show live above the Money block.", "Heal also fills your armour." },
             new[] { "1.0.64", "Money: the Garage fills your pocket (up to $20,000, the game's cap). It no longer creates money in the house stash, which blocked withdrawals and transfers: if that happened to you, reload your last save.", "Cars: the 8 Garage cars have their names (Tempesta, Itali RSX, Emerus, Furia, Banshee, Coquette, '90 Elegy, Dominator) and the mod asks for them with the right model key.", "Portable mode: a portable.txt file beside the launcher keeps its settings in the donnees folder beside it (everything on one drive)." },
             new[] { "1.0.63", "Streaming budget left on automatic: forced to 3,000 MB on 12 GB cards, it made the game lose the card (RTX 3060). It is set back to automatic once." },
             new[] { "1.0.62", "NVIDIA cards: the launcher sets the driver's shader heap (2,048 MB from 12 GB) before playing, the known cause of \"device removed\" crashes. Windows asks for permission once." },
@@ -893,7 +895,7 @@ namespace VIctoryLauncher
             if (ready) Vei.IonBtn(g, go, 10, Over(go)); else { Vei.Fill(g, go, 10, Color.FromArgb(30, Vei.Ion)); Vei.Outline(g, go, 10, Color.FromArgb(50, Vei.Ion)); }
             Vei.In(g, T("Faire venir", "Bring it"), Vei.F(9.4f, true), ready ? Color.FromArgb(2, 22, 26) : Vei.Dim, new Rectangle(go.X, go.Y + 9, go.Width, 20), true);
             if (ready) Hit(go, b => GarageSend("car " + veiCar));
-            Pill(g, heal, T("Soigner", "Heal"), false, () => GarageSend("heal"), ready);
+            Pill(g, heal, T("Soigner + armure", "Heal + armour"), false, () => GarageSend("heal\narmour"), ready);
             y = go.Bottom + 14;
             using (var pen = new Pen(Color.FromArgb(30, Vei.Ion))) g.DrawLine(pen, x, y, x + w, y);
             PaintCash(g, new Rectangle(x, y + 12, w, Rw.Bottom - 14 - (y + 12)), st, ready);
@@ -904,7 +906,11 @@ namespace VIctoryLauncher
         {
             bool can = ready && st.Any(l => l.Contains("argent=1"));
             Vei.Txt(g, T("ARGENT", "MONEY"), Vei.F(7.8f, true, mono: true), Vei.IonHi, r.X, r.Y);
-            Vei.Right(g, T("DANS LA PARTIE", "IN YOUR GAME"), Vei.F(7.8f, mono: true), Vei.Dim, r.Right, r.Y);
+            // Soldes lus par le mod dans le jeu : « comptes=poche;banque;coffre ».
+            string acc = st == null ? null : st.Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("comptes="));
+            long[] m = acc == null ? null : acc.Substring(8).Split(';').Select(v => { long n; return long.TryParse(v, out n) ? n : -1; }).ToArray();
+            string bal = m != null && m.Length == 3 && m.All(v => v >= 0) ? string.Format(CultureInfo.CurrentCulture, T("POCHE {0:N0} · BANQUE {1:N0} · COFFRE {2:N0}", "POCKET {0:N0} · BANK {1:N0} · STASH {2:N0}"), m[0], m[1], m[2]) : T("DANS LA PARTIE", "IN YOUR GAME");
+            Vei.Right(g, bal, Vei.F(7.8f, mono: true), Vei.Dim, r.Right, r.Y);
             string sum = "+ " + VeiCashSteps[veiCash].ToString("N0", CultureInfo.CurrentCulture) + " $";
             Vei.Txt(g, sum, Vei.F(18f, title: true), Vei.CoralHi, r.X, r.Y + 18);
             int cy = r.Y + 54, cwd = (r.Width - 18) / 4;
@@ -1695,7 +1701,7 @@ namespace VIctoryLauncher
             Vei.Txt(g, T("Coups de pouce", "Boosts"), Vei.F(13f, true), Vei.Foam, side.X + 22, side.Y + 20);
             Vei.Txt(g, T("Sur votre personnage, en direct", "On your character, live"), Vei.F(9f), Vei.Dim, side.X + 22, side.Y + 46);
             var acts = new[] {
-                new[] { T("Soigner", "Heal"), T("Santé, armure et véhicule", "Health, armour and vehicle"), "heal", "sante" },
+                new[] { T("Soigner", "Heal"), T("Santé, armure et véhicule", "Health, armour and vehicle"), "heal\narmour", "sante" },
                 new[] { T("Réparer le véhicule", "Repair the vehicle"), T("Celui où vous êtes", "The one you are in"), "repair", "check" },
                 new[] { T("Une étoile en moins", "One star less"), T("Recherche de police", "Police search"), "wanted-", "chev" },
                 new[] { T("Une étoile en plus", "One star more"), T("Recherche de police", "Police search"), "wanted+", "warn" },
