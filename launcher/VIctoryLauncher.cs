@@ -77,12 +77,24 @@ namespace VIctoryLauncher
 
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
 
+        // Where the launcher keeps its settings: %LOCALAPPDATA%\VIctory, or "donnees" beside the exe when portable.txt sits there
+        // (everything on one drive, e.g. G:).
+        internal static string DataHome
+        {
+            get
+            {
+                var exe = AppDomain.CurrentDomain.BaseDirectory;
+                return File.Exists(Path.Combine(exe, "portable.txt")) ? Path.Combine(exe, "donnees")
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VIctory");
+            }
+        }
+
         // launcher.ini's theme= (%LOCALAPPDATA%\VIctory\launcher.ini), read before the form exists.
         static string SavedTheme()
         {
             try
             {
-                var ini = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VIctory", "launcher.ini");
+                var ini = Path.Combine(DataHome, "launcher.ini");
                 if (File.Exists(ini))
                     foreach (var line in File.ReadAllLines(ini))
                         if (line.StartsWith("theme=")) return line.Substring(6).Trim();
@@ -140,7 +152,7 @@ namespace VIctoryLauncher
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
         readonly string root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
-        readonly string dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VIctory", "luz");
+        readonly string dataRoot = Path.Combine(Program.DataHome, "luz");
         readonly string settingsFile;
         // Where the shader cache and the game's saves live; launcher.ini's cache= and data= move them
         // (to share them with another way of starting VIctory).
