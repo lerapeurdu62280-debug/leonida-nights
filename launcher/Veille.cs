@@ -848,8 +848,8 @@ namespace VIctoryLauncher
             using (var b = new SolidBrush(Vei.IonHi)) g.FillEllipse(b, last.X - 3, last.Y - 3, 6, 6);
         }
 
-        static readonly long[] VeiCashSteps = { 10000, 100000, 1000000, 10000000 };
-        static readonly string[] VeiCashNames = { "+10 k", "+100 k", "+1 M", "+10 M" };
+        static readonly long[] VeiCashSteps = { 1000, 5000, 10000, 20000 }; // la poche du jeu plafonne à 20 000 $ (le coffre bloquait la banque)
+        static readonly string[] VeiCashNames = { "+1 k", "+5 k", "+10 k", "+20 k" };
 
         // L'aile droite : le garage (un véhicule à la fois) et l'argent.
         void PaintGarageWing(Graphics g, Rectangle Rw)
