@@ -148,7 +148,16 @@ namespace VIctoryLauncher
         {
             if (busyNow || State() != GameState.None) { Log(T("Ferme le jeu avant de changer de moteur.", "Close the game before changing engine.")); return; }
             if (on == UseVodka) return;
+            string fromMods = Path.Combine(LarpDir, "mods");
             WriteSetting("larp_build", on ? "vodka" : "larp"); SaveSettings();
+            // Le Garage garde l'argent et les 6 lieux dans le dossier mods du moteur : ils suivent le joueur d'un moteur à l'autre.
+            try
+            {
+                string toMods = Path.Combine(LarpDir, "mods"); Directory.CreateDirectory(toMods);
+                foreach (var f in new[] { "leonida-argent.txt", "leonida-lieux.txt" })
+                    if (File.Exists(Path.Combine(fromMods, f))) File.Copy(Path.Combine(fromMods, f), Path.Combine(toMods, f), true);
+            }
+            catch (Exception ex) { Log("Garage : " + ex.Message); }
             larpNewAt = DateTime.MinValue; larpNewTag = null;
             Log(T("Moteur NVIDIA : ", "NVIDIA engine: ") + LarpName + T(" (sauvegardes et réglages gardés).", " (saves and settings kept)."));
             if (on && !LarpInstalled) LarpInstall();
