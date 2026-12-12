@@ -67,6 +67,29 @@ namespace VIctoryLauncher
             catch { }
             return pocketProc;
         }
+        // Deuxième signal, sans lire de ligne de commande : une création lancée avec d'autres droits (administrateur) est invisible pour ce lanceur,
+        // mais sa distribution WSL « vphone-make » tourne. Interrogée en arrière-plan toutes les 5 s (wsl.exe -l -q --running).
+        bool pocketWslBusy; DateTime pocketWslAt = DateTime.MinValue;
+        bool PocketMakeBusy()
+        {
+            if (PocketMakeProc() != null) return true;
+            if ((DateTime.Now - pocketWslAt).TotalSeconds >= 5)
+            {
+                pocketWslAt = DateTime.Now;
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    bool b = false;
+                    try
+                    {
+                        using (var p = Process.Start(new ProcessStartInfo("wsl.exe", "-l -q --running") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true }))
+                        { string o = p.StandardOutput.ReadToEnd(); p.WaitForExit(5000); b = o.Replace("\0", "").Split('\n').Any(l => l.Trim() == "vphone-make"); }
+                    }
+                    catch { }
+                    pocketWslBusy = b;
+                });
+            }
+            return pocketWslBusy;
+        }
         // Disque de destination : celui du lanceur s'il a la place (64 Go + marge), sinon le disque fixe le plus libre.
         string PocketMakeDest()
         {
@@ -81,7 +104,7 @@ namespace VIctoryLauncher
         // « Étape 5/6 · 1 h 12 » d'après la dernière ligne STEP du journal.
         string PocketMakeStatus()
         {
-            var p = PocketMakeProc(); if (p == null) return null;
+            var p = PocketMakeProc(); if (p == null) return PocketMakeBusy() ? T("En cours", "Running") : null;
             string step = "";
             try { using (var fs = new FileStream(PocketMakeLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var r = new StreamReader(fs)) { string l; while ((l = r.ReadLine()) != null) if (l.StartsWith("STEP ")) step = l; } } catch { }
             string el = ""; try { var t = DateTime.Now - p.StartTime; el = " · " + (int)t.TotalHours + " h " + t.Minutes.ToString("00"); } catch { }
@@ -90,7 +113,7 @@ namespace VIctoryLauncher
         void PocketCreateVm()
         {
             if (!PocketNeed(false)) return;
-            if (PocketMakeProc() != null) // déjà en cours : le bouton est « Annuler », avec confirmation (l'étape en cours serait à refaire)
+            if (PocketMakeBusy()) // déjà en cours : le bouton est « Annuler », avec confirmation (l'étape en cours serait à refaire)
             {
                 if (MessageBox.Show(this, T("La création de l'iPhone est en cours.\r\n\r\nL'arrêter ? Elle pourra reprendre, mais l'étape en cours sera à refaire (jusqu'à 1 h 30).", "The iPhone is being made.\r\n\r\nStop it? It can resume, but the current step will be redone (up to 1 h 30)."), T("Arrêter la création", "Stop the creation"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 try { File.WriteAllText(PocketMakeLog + ".cancel", "cancel"); } catch { }
@@ -114,7 +137,7 @@ namespace VIctoryLauncher
             pocketTimer = new System.Windows.Forms.Timer { Interval = 15000 };
             pocketTimer.Tick += delegate
             {
-                bool alive = PocketMakeProc() != null;
+                bool alive = PocketMakeBusy();
                 SetThreadExecutionState(alive ? 0x80000001u : 0x80000000u); // ES_CONTINUOUS (| ES_SYSTEM_REQUIRED tant que ça tourne)
                 try
                 {
@@ -128,7 +151,7 @@ namespace VIctoryLauncher
                             while ((l = r.ReadLine()) != null)
                             {
                                 if (l.StartsWith("STEP ") || l.StartsWith("PROGRESS ")) Log("iPhone : " + l);
-                                else if (l.StartsWith("DONE")) { WriteSetting("pocket_vm", ReadSetting("pocket_make_dest")); SaveSettings(); Log(T("iPhone virtuel prêt ! ", "Virtual iPhone ready! ") + ReadSetting("pocket_make_dest")); }
+                                else if (l.StartsWith("DONE")) { string dn = l.Substring(4).Trim(); if (dn.Length == 0) dn = ReadSetting("pocket_make_dest"); WriteSetting("pocket_make_dest", dn); WriteSetting("pocket_vm", dn); SaveSettings(); Log(T("iPhone virtuel prêt ! ", "Virtual iPhone ready! ") + dn); } // le dossier réel est dans la ligne DONE (la création a pu être lancée ailleurs)
                                 else if (l.StartsWith("FAILED")) Log("iPhone : " + (l.Length > 300 ? l.Substring(0, 300) : l) + T(" — relance « Créer » pour reprendre.", " — press \"Create\" to resume."));
                             }
                             pocketLogPos = fs.Position;
@@ -279,7 +302,7 @@ namespace VIctoryLauncher
         {
             var lines = PocketLogLines(); bool done; string failed;
             int reached = PocketReached(lines, out done, out failed);
-            var proc = PocketMakeProc(); bool running = proc != null; bool ready = PocketVm() != null && !running;
+            var proc = PocketMakeProc(); bool running = PocketMakeBusy(); bool ready = PocketVm() != null && !running;
             if (ready) reached = 7;
             if (running) PocketMakeWatch();
             string btn = !PocketInstalled ? T("Installer Pocket-iOS", "Install Pocket-iOS") : running ? T("Annuler", "Cancel") : ready ? null : (reached > 0 ? T("Reprendre", "Resume") : T("Créer l'iPhone", "Create the iPhone"));
