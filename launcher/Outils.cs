@@ -66,6 +66,40 @@ namespace VIctoryLauncher
             return best;
         }
 
+        // VODKA : la dernière version publiée de skuza-oss/vodka (vodka-win64.zip, empreintes dans SHA256SUMS.txt).
+        static LarpRelease VodkaFindRelease(WebClient web)
+        {
+            var r = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
+                .DeserializeObject(web.DownloadString("https://api.github.com/repos/skuza-oss/vodka/releases/latest")) as Dictionary<string, object>;
+            if (r == null) return null;
+            var rel = new LarpRelease { Tag = (string)r["tag_name"], Body = r.ContainsKey("body") ? r["body"] as string : "" };
+            foreach (Dictionary<string, object> a in (object[])r["assets"])
+            {
+                string n = (string)a["name"];
+                if (n == "vodka-win64.zip") { rel.Asset = n; rel.Url = (string)a["browser_download_url"]; }
+                if (n == "SHA256SUMS.txt") rel.SumsUrl = (string)a["browser_download_url"];
+            }
+            return rel.Url == null ? null : rel;
+        }
+
+        // Les composants de VODKA (Agility SDK DirectX 12, DLSS, Streamline, MFG-Unlocker, FSR, SDL3) viennent de leurs éditeurs :
+        // son propre script les télécharge et vérifie empreintes et signatures. Sans eux le jeu ne démarre pas.
+        static void VodkaRuntimes(string bin, Action<string> say)
+        {
+            string script = Path.Combine(bin, "scripts", "get-runtimes.ps1");
+            if (!File.Exists(script)) throw new FileNotFoundException("VODKA : scripts\\get-runtimes.ps1 manquant.");
+            say("VODKA : composants (DirectX 12, DLSS, Streamline, FSR, SDL3)…");
+            var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Destination \"" + bin + "\" -Components D3D12,DLSS,Streamline,MFG,FSR,SDL3")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            using (var p = Process.Start(psi))
+            {
+                var err = p.StandardError.ReadToEndAsync();
+                string line; while ((line = p.StandardOutput.ReadLine()) != null) if (line.Trim().Length > 0) say("VODKA : " + line.Trim());
+                p.WaitForExit();
+                if (p.ExitCode != 0) throw new InvalidOperationException("VODKA : composants non installés. " + err.Result.Trim());
+            }
+        }
+
         string LarpInstalledTag()
         {
             try
@@ -105,7 +139,7 @@ namespace VIctoryLauncher
                 using (var web = new WebClient())
                 {
                     web.Headers["User-Agent"] = "Leonida-Nights-launcher";
-                    var rel = LarpFindRelease(web, hasRadeon && !hasNvidia, LarpChannel);
+                    var rel = UseVodka ? VodkaFindRelease(web) : LarpFindRelease(web, hasRadeon && !hasNvidia, LarpChannel);
                     if (rel != null && inst.Length > 0 && rel.Tag != inst)
                     {
                         int c = TagVersion(rel.Tag).CompareTo(TagVersion(inst));
@@ -459,7 +493,7 @@ namespace VIctoryLauncher
             Action<bool, string> add = (good, text) => lines.Add((good ? "✔  " : "✘  ") + text);
             var exe = new FileInfo(LarpExe);
             bool exeOk = exe.Exists && exe.Length > 500 * 1024;
-            add(exeOk, T("Moteur : ", "Engine: ") + (exeOk ? LarpInstalledTag() : T("bin\\larp.exe manquant ou incomplet", "bin\\larp.exe missing or incomplete")));
+            add(exeOk, T("Moteur : ", "Engine: ") + (exeOk ? LarpInstalledTag() : T("bin\\" + Path.GetFileName(LarpExe) + " manquant ou incomplet", "bin\\" + Path.GetFileName(LarpExe) + " missing or incomplete")));
             if (!exeOk) repair = true;
             int bin = Directory.Exists(Path.Combine(LarpDir, "bin")) ? Directory.GetFiles(Path.Combine(LarpDir, "bin"), "*", SearchOption.AllDirectories).Length : 0;
             add(bin >= 50, T("Fichiers du moteur : ", "Engine files: ") + bin);
@@ -469,7 +503,7 @@ namespace VIctoryLauncher
             int n = LarpShaderCount();
             add(n >= 1000, T("Cache des shaders : ", "Shader cache: ") + n.ToString("N0", CultureInfo.CurrentCulture) + (n >= 1000 ? "" : T(" (à préparer : lance le jeu une fois)", " (to prepare: start the game once)")));
             if (n < 1000) shaders = true;
-            bool data = Directory.Exists(Path.Combine(LarpDir, "data", TitleId));
+            bool data = Directory.Exists(Path.Combine(LarpDataDir, TitleId));
             add(true, T("Sauvegardes : ", "Saves: ") + (data && Directory.Exists(SavesDir) ? Directory.GetFiles(SavesDir, "*", SearchOption.AllDirectories).Length + T(" fichier(s)", " file(s)") : T("aucune pour l'instant", "none yet")));
             try
             {

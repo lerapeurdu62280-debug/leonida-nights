@@ -32,10 +32,13 @@ class TestLarp {
   iniType.GetMethod("Set",flags).Invoke(null,new object[]{ini,"upscaler","fsr","picture"});
   Check((string)iniType.GetMethod("Get",flags).Invoke(null,new object[]{ini,"prompts","?","menu"})=="playstation" && File.ReadAllText(ini).Contains(";keep"),"settings preserve other sections and comments");
   Directory.CreateDirectory(Path.Combine(folder,"engine","bin"));Directory.CreateDirectory(Path.Combine(folder,"game space"));File.WriteAllText(Path.Combine(folder,"engine","bin","larp.exe"),"fixture");File.WriteAllText(Path.Combine(folder,"game space","game_scarlett_master.exe"),"fixture");
-  object[] values={Path.Combine(folder,"engine"),Path.Combine(folder,"game space"),"s","2500","60","1","pad","playstation","1",Type.Missing};
+  object[] values={Path.Combine(folder,"engine"),Path.Combine(folder,"game space"),"s","2500","60","1","pad","playstation","1",Type.Missing,Type.Missing,false};
   var psi=(ProcessStartInfo)type.GetMethod("LarpStartInfo",flags).Invoke(null,values);
   Check(psi.Arguments.Contains("--console series-s") && psi.Arguments.Contains("--stream-budget 2500") && psi.EnvironmentVariables["LARP_PROMPTS"]=="playstation" && psi.EnvironmentVariables["LARP_CONTROLS"]=="pad","launch options and PS5 mapping");
   Check(!psi.EnvironmentVariables.ContainsKey("LARP_FRAME_GENERATION"),"frame generation not forced over F10 settings");
+  File.WriteAllText(Path.Combine(folder,"engine","bin","vodka.exe"),"fixture");object[] vv=(object[])values.Clone();vv[10]=Path.Combine(folder,"shared data");vv[11]=true;
+  var vp=(ProcessStartInfo)type.GetMethod("LarpStartInfo",flags).Invoke(null,vv);
+  Check(vp.FileName.EndsWith("vodka.exe") && vp.EnvironmentVariables["LARP_DATA_DIR"]==Path.Combine(folder,"shared data") && vp.EnvironmentVariables["LARP_MODS_DIR"]==Path.Combine(folder,"engine","mods") && !psi.EnvironmentVariables.ContainsKey("LARP_MODS_DIR"),"VODKA starts vodka.exe with the shared saves and our mods");
   values[3]="2500 --bad";bool refused=false;try{type.GetMethod("LarpStartInfo",flags).Invoke(null,values);}catch(TargetInvocationException ex){refused=ex.InnerException is ArgumentException;}
   Check(refused,"invalid command-line budget refused");
   var sa=type.GetMethod("ShaderArgs",flags);object[] sp={"a.frag","a.frag.spv",null,null,true,null};

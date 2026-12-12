@@ -159,7 +159,6 @@ namespace VIctoryLauncher
         // NON choisis et des anciens caches de mandy. Jamais celui du moteur choisi, jamais celui du pilote.
         void CleanCaches()
         {
-            if (UseLarp) { Directory.CreateDirectory(Path.Combine(LarpDir, "cache")); Process.Start(new ProcessStartInfo(Path.Combine(LarpDir, "cache")) { UseShellExecute = true }); return; }
             if (busyNow || State() != GameState.None) { Log(T("Ferme d'abord le jeu (ou attends la fin de la préparation).", "Close the game first (or wait for the preparation to end).")); return; }
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             var mandyRoot = Path.Combine(local, @"Leonida\d3d12");
@@ -170,7 +169,12 @@ namespace VIctoryLauncher
             {
                 Tuple.Create("mandy", mandyNow, !UseMandy),
                 Tuple.Create(VamdLabel, Path.Combine(VamdDir, "cache"), !UseVamd),
-                Tuple.Create("edupode", cacheDir, UseMandy || UseVamd),
+                Tuple.Create("edupode", cacheDir, EngineChoice != "edupode"),
+                // LARP et VODKA traduisent les shaders chacun à sa façon : seul le cache du moteur choisi sert.
+                Tuple.Create("LARP", Path.Combine(LarpHome, "cache"), !UseLarp || UseVodka),
+                Tuple.Create("VODKA", Path.Combine(root, "vodka", "cache"), !UseLarp || !UseVodka),
+                // Caches laissés par un LARP ou un VODKA lancé hors du lanceur (dossier par défaut %LOCALAPPDATA%\larp\cache).
+                Tuple.Create(T("LARP hors lanceur", "LARP outside the launcher"), Path.Combine(local, @"larp\cache"), !string.Equals(Path.GetFullPath(Path.Combine(local, @"larp\cache")).TrimEnd('\\'), Path.GetFullPath(Path.Combine(LarpDir, "cache")).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)),
                 Tuple.Create(T("pilote AMD (pipelines compilés)", "AMD driver (compiled pipelines)"), Path.Combine(local, @"AMD\DxcCache"), false),
                 Tuple.Create(T("pilote NVIDIA (pipelines compilés)", "NVIDIA driver (compiled pipelines)"), Path.Combine(local, @"NVIDIA\DXCache"), false),
             };

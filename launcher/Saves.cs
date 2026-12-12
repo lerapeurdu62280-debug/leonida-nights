@@ -22,7 +22,7 @@ namespace VIctoryLauncher
         {
             get
             {
-                if (UseLarp) return Path.Combine(LarpDir, "data", TitleId, "saves");
+                if (UseLarp) return Path.Combine(LarpDataDir, TitleId, "saves");
                 if (UseMandy) return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Leonida\d3d12\data", TitleId, "saves");
                 if (UseVamd) return Path.Combine(VamdDir, "data", TitleId, "saves");
                 return Path.Combine(dataDir, TitleId, "saves");

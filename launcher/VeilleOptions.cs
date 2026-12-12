@@ -246,8 +246,8 @@ vrs_enabled|Ombrage à taux variable|Moins de calcul sur les zones floues|avance
         }
 
         // ------------------------------------------------------------ clavier et souris (controls.ini)
-        string ControlsFile { get { return Path.Combine(LarpDir, "controls.ini"); } }
-        string ControlsExample { get { return Path.Combine(LarpDir, "controls.example.ini"); } }
+        string ControlsFile { get { return Path.Combine(LarpHome, "controls.ini"); } }
+        string ControlsExample { get { return Path.Combine(LarpHome, "controls.example.ini"); } }
 
         // Les actions qu'on peut lier à une touche : clé de LARP, nom français.
         static readonly string[][] Bindings = {
