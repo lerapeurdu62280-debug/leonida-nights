@@ -42,14 +42,89 @@ namespace VIctoryLauncher
             return true;
         }
 
-        // Étape 2 (une fois) : l'assistant vphone télécharge le firmware iOS chez Apple et crée Disk.img. Conseil : le dossier vphone-ios27 dans Pocket-iOS\.
+        // Étape 2 (une fois) : vphone-make.ps1 (WSL) télécharge le firmware iOS chez Apple et crée Disk.img. Sans fenêtre : le lanceur suit le journal,
+        // affiche l'étape en cours, empêche la veille, et « Annuler » passe par le fichier .cancel (l'assistant sait reprendre où il s'est arrêté).
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
+        string PocketMakeLog { get { return Path.Combine(PocketDir, "make.log"); } }
+        string PocketMakePidFile { get { return Path.Combine(PocketDir, "make.pid"); } }
+        System.Windows.Forms.Timer pocketTimer; long pocketLogPos;
+
+        Process PocketMakeProc()
+        {
+            try { var p = Process.GetProcessById(int.Parse(File.ReadAllText(PocketMakePidFile).Trim())); if (!p.HasExited && p.ProcessName.ToLowerInvariant() == "powershell") return p; } catch { }
+            return null;
+        }
+        // Disque de destination : celui du lanceur s'il a la place (64 Go + marge), sinon le disque fixe le plus libre.
+        string PocketMakeDest()
+        {
+            string d = ReadSetting("pocket_make_dest"); if (!string.IsNullOrEmpty(d)) return d;
+            const long need = 130L * 1024 * 1024 * 1024; string best = null; long bestFree = 0;
+            foreach (var dr in DriveInfo.GetDrives())
+                try { if (dr.DriveType == DriveType.Fixed && dr.IsReady && dr.AvailableFreeSpace > bestFree) { bestFree = dr.AvailableFreeSpace; best = dr.RootDirectory.FullName; } } catch { }
+            string own = Path.GetPathRoot(PocketDir);
+            try { var o = new DriveInfo(own); if (o.AvailableFreeSpace >= need) return Path.Combine(PocketDir, "vphone-ios27"); } catch { }
+            return best != null ? Path.Combine(best, "Pocket-iOS-iPhone") : Path.Combine(PocketDir, "vphone-ios27");
+        }
+        // « Étape 5/6 · 1 h 12 » d'après la dernière ligne STEP du journal.
+        string PocketMakeStatus()
+        {
+            var p = PocketMakeProc(); if (p == null) return null;
+            string step = "";
+            try { using (var fs = new FileStream(PocketMakeLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var r = new StreamReader(fs)) { string l; while ((l = r.ReadLine()) != null) if (l.StartsWith("STEP ")) step = l; } } catch { }
+            string el = ""; try { var t = DateTime.Now - p.StartTime; el = " · " + (int)t.TotalHours + " h " + t.Minutes.ToString("00"); } catch { }
+            return (step.Length > 0 ? step.Replace("STEP ", T("Étape ", "Step ")) : T("Démarrage", "Starting")) + el;
+        }
         void PocketCreateVm()
         {
             if (!PocketNeed(false)) return;
-            Log(T("iPhone virtuel : l'assistant s'ouvre. Compte 2 à 4 heures (une seule fois), environ 150 Go libres et 10 Go de mémoire ; tu peux jouer sans l'iPhone en attendant. Crée-le dans ", "Virtual iPhone: the assistant opens. Allow 2 to 4 hours (once), about 150 GB free and 10 GB of memory; you can play without the iPhone meanwhile. Create it in ") + Path.Combine(PocketDir, "vphone-ios27"));
-            // Priorité basse (les programmes lancés par l'assistant la gardent) : le PC reste utilisable, le jeu aussi (sans l'iPhone) pendant la fabrication.
-            var mk = Process.Start(new ProcessStartInfo("powershell", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(PocketApp, "vphone.ps1") + "\" -Gui") { WorkingDirectory = PocketApp });
-            try { mk.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
+            if (PocketMakeProc() != null) // déjà en cours : le bouton devient « Annuler »
+            {
+                try { File.WriteAllText(PocketMakeLog + ".cancel", "cancel"); } catch { }
+                Log(T("iPhone virtuel : arrêt demandé, la création pourra reprendre où elle en est.", "Virtual iPhone: stop requested, creation can resume where it stopped."));
+                return;
+            }
+            string dest = PocketMakeDest();
+            try { Directory.CreateDirectory(dest); File.Delete(PocketMakeLog + ".cancel"); } catch (Exception ex) { Log("iPhone : " + ex.Message); return; }
+            WriteSetting("pocket_make_dest", dest); SaveSettings();
+            Log(T("iPhone virtuel : création lancée dans ", "Virtual iPhone: creation started in ") + dest + T(" (2 à 4 h la première fois, elle reprend si on l'arrête). Garde le PC allumé.", " (2-4 h the first time, it resumes if stopped). Keep the PC on."));
+            var psi = new ProcessStartInfo("powershell", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(PocketApp, "vphone-make.ps1") + "\" -Destination \"" + dest.TrimEnd('\\') + "\" -Log \"" + PocketMakeLog + "\" -Device \"iPhone17,3\"") { WorkingDirectory = PocketApp, UseShellExecute = false, CreateNoWindow = true };
+            var mk = Process.Start(psi);
+            try { File.WriteAllText(PocketMakePidFile, mk.Id.ToString()); } catch { }
+            try { pocketLogPos = new FileInfo(PocketMakeLog).Length; } catch { pocketLogPos = 0; }
+            PocketMakeWatch();
+        }
+        // Une fois par 15 s : relaie les étapes dans le journal du lanceur, garde le PC éveillé, conclut (DONE / FAILED).
+        void PocketMakeWatch()
+        {
+            if (pocketTimer != null) return;
+            pocketTimer = new System.Windows.Forms.Timer { Interval = 15000 };
+            pocketTimer.Tick += delegate
+            {
+                bool alive = PocketMakeProc() != null;
+                SetThreadExecutionState(alive ? 0x80000001u : 0x80000000u); // ES_CONTINUOUS (| ES_SYSTEM_REQUIRED tant que ça tourne)
+                try
+                {
+                    using (var fs = new FileStream(PocketMakeLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                    {
+                        if (pocketLogPos > fs.Length) pocketLogPos = 0;
+                        fs.Seek(pocketLogPos, SeekOrigin.Begin);
+                        using (var r = new StreamReader(fs))
+                        {
+                            string l;
+                            while ((l = r.ReadLine()) != null)
+                            {
+                                if (l.StartsWith("STEP ") || l.StartsWith("PROGRESS ")) Log("iPhone : " + l);
+                                else if (l.StartsWith("DONE")) { WriteSetting("pocket_vm", ReadSetting("pocket_make_dest")); SaveSettings(); Log(T("iPhone virtuel prêt ! ", "Virtual iPhone ready! ") + ReadSetting("pocket_make_dest")); }
+                                else if (l.StartsWith("FAILED")) Log("iPhone : " + (l.Length > 300 ? l.Substring(0, 300) : l) + T(" — relance « Créer » pour reprendre.", " — press \"Create\" to resume."));
+                            }
+                            pocketLogPos = fs.Position;
+                        }
+                    }
+                }
+                catch { }
+                if (!alive) { pocketTimer.Stop(); pocketTimer.Dispose(); pocketTimer = null; }
+            };
+            pocketTimer.Start();
         }
         void PocketPickVm()
         {
