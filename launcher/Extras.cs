@@ -529,7 +529,8 @@ namespace VIctoryLauncher
         string RemoteToken()
         {
             string t = ReadSetting("remote_token");
-            if (string.IsNullOrEmpty(t)) { var b = new byte[6]; new Random(Guid.NewGuid().GetHashCode()).NextBytes(b); t = BitConverter.ToString(b).Replace("-", "").ToLowerInvariant(); WriteSetting("remote_token", t); }
+            // 128 bits tirés d'un générateur cryptographique ; les anciens codes de 48 bits (graine de 32 bits) sont remplacés.
+            if (string.IsNullOrEmpty(t) || t.Length < 32) { var b = new byte[16]; using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(b); t = BitConverter.ToString(b).Replace("-", "").ToLowerInvariant(); WriteSetting("remote_token", t); SaveSettings(); }
             return t;
         }
 
@@ -539,12 +540,16 @@ namespace VIctoryLauncher
             return "http://" + ip + ":" + RemotePort + "/?k=" + RemoteToken();
         }
 
-        void RemoteStart()
+        // loopback : seulement cet ordinateur (l'iPhone virtuel de Pocket-iOS y arrive par 10.0.2.2) ; sinon tout le réseau local, sur choix du joueur.
+        bool remoteLoop;
+        bool RemoteLan { get { return remoteListener != null && !remoteLoop; } }
+        void RemoteStart(bool loopback = false)
         {
             if (remoteListener != null) return;
             try
             {
-                remoteListener = new TcpListener(IPAddress.Any, RemotePort); remoteListener.Start();
+                remoteLoop = loopback;
+                remoteListener = new TcpListener(loopback ? IPAddress.Loopback : IPAddress.Any, RemotePort); remoteListener.Start();
                 var listener = remoteListener;
                 remoteThread = new System.Threading.Thread(() =>
                 {
@@ -570,10 +575,10 @@ namespace VIctoryLauncher
 
         void RemoteToggle()
         {
-            if (remoteListener != null) { WriteSetting("remote", "0"); RemoteStop(); return; }
+            if (RemoteLan) { WriteSetting("remote", "0"); RemoteStop(); return; }
             if (MessageBox.Show(this, T("Activer la télécommande ?\n\nTon téléphone, sur le même réseau (Wi-Fi), pourra voir l'état du jeu (FPS, mémoire de la carte) et lancer ou arrêter le jeu, avec un code secret dans l'adresse. Rien ne sort sur Internet. Windows peut demander d'autoriser le pare-feu : choisis « Réseaux privés ».\n\nL'adresse va s'afficher et être copiée.", "Turn the remote on?\n\nYour phone, on the same network (Wi-Fi), can see the game's state (FPS, card memory) and start or stop the game, with a secret code in the address. Nothing goes out to the Internet. Windows may ask to allow the firewall: choose \"Private networks\".\n\nThe address will be shown and copied."),
                 T("Télécommande", "Remote"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            WriteSetting("remote", "1"); RemoteStart();
+            RemoteStop(); WriteSetting("remote", "1"); RemoteStart(); // coupe d'abord l'écoute locale de Pocket-iOS si elle tourne
             if (remoteListener != null) { string a = RemoteAddress(); try { Clipboard.SetText(a); } catch (Exception) { } MessageBox.Show(this, T("Ouvre cette adresse sur ton téléphone (copiée) :\n\n", "Open this address on your phone (copied):\n\n") + a, T("Télécommande", "Remote")); }
         }
 
@@ -652,7 +657,7 @@ namespace VIctoryLauncher
             add(more.DropDownItems, T("Rapport pour les développeurs de LARP…", "Report for the LARP developers…"), LarpDevReport, false);
             string kept = LarpKeptTag();
             if (kept.Length > 0) add(more.DropDownItems, string.Format(T("Revenir à LARP {0}", "Go back to LARP {0}"), kept), LarpRestorePrevious, false);
-            add(more.DropDownItems, T("Télécommande par téléphone (réseau local)", "Phone remote (local network)"), RemoteToggle, remoteListener != null);
+            add(more.DropDownItems, T("Télécommande par téléphone (réseau local)", "Phone remote (local network)"), RemoteToggle, RemoteLan);
             menu.Items.Add(more);
         }
     }

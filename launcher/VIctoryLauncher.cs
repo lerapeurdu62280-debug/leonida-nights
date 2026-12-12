@@ -2101,7 +2101,7 @@ namespace VIctoryLauncher
             {
                 if (IsDisposed) return;
                 if (InvokeRequired) { BeginInvoke(new Action<string>(Log), line); return; }
-                logBox.AppendText(DateTime.Now.ToString("HH:mm:ss") + "  " + line + "\r\n");
+                logBox.AppendText(DateTime.Now.ToString("HH:mm:ss") + "  " + System.Text.RegularExpressions.Regex.Replace(line, @"([?&]k=)[0-9a-f]{8,}", "$1…") + "\r\n"); // le code de la télécommande ne doit jamais finir dans un rapport envoyé
             }
             catch (Exception) { }
         }

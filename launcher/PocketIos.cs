@@ -85,8 +85,8 @@ namespace VIctoryLauncher
         // Avant la partie : réglages communs, iOS démarré en tâche de fond (sans fenêtre) et déverrouillé en parallèle.
         void PocketBefore(ProcessStartInfo psi, string gameDir)
         {
-            if (remoteListener == null) RemoteStart(); // Garage depuis le Safari de l'iPhone virtuel
-            Log(T("Garage sur l'iPhone : ouvre dans Safari ", "Garage on the iPhone: open in Safari ") + "http://10.0.2.2:" + RemotePort + "/g?k=" + RemoteToken());
+            if (remoteListener == null) RemoteStart(true); // Garage depuis le Safari de l'iPhone virtuel : cet ordinateur seulement, jamais le réseau
+            Log(T("Garage sur l'iPhone : Options > Moteur > Garage sur l'iPhone copie l'adresse à ouvrir dans Safari.", "Garage on the iPhone: Options > Engine > Garage on the iPhone copies the address to open in Safari."));
             string vm = PocketVm(); if (vm == null) throw new InvalidOperationException(T("Pocket-iOS : pas d'iPhone virtuel. Options > Moteur > Créer l'iPhone virtuel.", "Pocket-iOS: no virtual iPhone. Options > Engine > Create the virtual iPhone."));
             string app = PocketApp;
             var e = psi.EnvironmentVariables;
@@ -107,6 +107,7 @@ namespace VIctoryLauncher
         // Après la partie : iOS s'arrête proprement pour que Disk.img garde tout.
         void PocketAfter()
         {
+            if (remoteLoop) RemoteStop(); // l'écoute locale n'a servi qu'à cette partie
             try { string vm = PocketVm(); if (vm != null) using (var p = Process.Start(new ProcessStartInfo("cmd", "/C \"" + Path.Combine(PocketApp, "vphone.cmd") + "\" -VM \"" + vm + "\" -Stop") { UseShellExecute = false, CreateNoWindow = true })) p.WaitForExit(60000); }
             catch (Exception ex) { Log("Pocket-iOS : " + ex.Message); }
         }
@@ -120,7 +121,7 @@ namespace VIctoryLauncher
                 "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             Busy(true);
             new System.Threading.Thread(() => {
-                string error = null, tmp = Path.Combine(Path.GetTempPath(), "leonida-pocket-" + Guid.NewGuid().ToString("N"));
+                string error = null, tmp = Path.Combine(root, "pocket-tmp-" + Guid.NewGuid().ToString("N")); // même volume que PocketDir : Directory.Move refuse de changer de disque
                 try
                 {
                     System.Net.ServicePointManager.SecurityProtocol |= (System.Net.SecurityProtocolType)3072;
