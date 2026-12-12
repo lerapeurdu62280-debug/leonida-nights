@@ -568,6 +568,7 @@ namespace VIctoryLauncher
                 }
                 else if (over) Vei.Fill(g, r, 15, Color.FromArgb(20, 255, 255, 255));
                 Vei.Icon(g, VeiPages[i], r.X + r.Width / 2f, r.Y + 16, on ? Vei.Ion : over ? Vei.Foam : Vei.Dim, 21);
+                if (i == 8 && PocketMakeProc() != null) { Vei.Glow(g, r.X + r.Width / 2f + 14, r.Y + 7, 9, Vei.Teal, 140); using (var db = new SolidBrush(Vei.Teal)) g.FillEllipse(db, r.X + r.Width / 2f + 11, r.Y + 4, 7, 7); } // création de l'iPhone en cours, visible de toutes les pages
                 Vei.In(g, names[i], Vei.F(names[i].Length > 10 ? 7.6f : 8.4f, on), on ? Vei.Foam : Vei.Dim, new Rectangle(r.X - 4, r.Y + 29, r.Width + 8, 18), true);
                 int page = i;
                 Hit(r, b => VeiGo(page));
