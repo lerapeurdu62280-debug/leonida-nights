@@ -155,6 +155,16 @@ namespace VIctoryLauncher
             Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
         }
         // 1.0.68 : VODKA proposé une fois aux joueurs NVIDIA RTX (rapports RTX 3050 à ~15 FPS, carte à 100 %).
+        // Mise à jour automatique : la version de VODKA installée suit celle du lanceur (VodkaTag), une tentative par ouverture.
+        bool vodkaAutoTried;
+        void VodkaAutoUpdate()
+        {
+            if (vodkaAutoTried || !UseVodka || !LarpInstalled || busyNow || State() != GameState.None || LarpGameUp()) return;
+            if (LarpInstalledTag() == VodkaTag) return;
+            vodkaAutoTried = true;
+            Log(T("VODKA : mise à jour automatique vers ", "VODKA: automatic update to ") + VodkaTag);
+            LarpInstall(true);
+        }
         void VodkaOfferOnce()
         {
             if (!UseLarp || !hasNvidia || !anyRtx || integratedOnly || ReadSetting("vodka_offer_v1") != null || busyNow || State() != GameState.None) return;
@@ -250,13 +260,15 @@ namespace VIctoryLauncher
         // de préparer les shaders (le jeu les construit au premier démarrage : 30 à 60 minutes, une seule fois).
         bool LarpInstalled { get { return File.Exists(LarpExe); } }
 
-        void LarpInstall()
+        void LarpInstall() { LarpInstall(false); }
+        // silent : mise à jour automatique de VODKA, sans question ni fenêtre (le journal dit ce qui se passe).
+        void LarpInstall(bool silent)
         {
             if (busyNow || State() != GameState.None) { Log(T("Le moteur travaille déjà : attends la fin.", "The engine is already working: wait for it to finish.")); return; }
             bool update = LarpInstalled;
             bool vodka = UseVodka; string nm = LarpName;
-            if (MessageBox.Show(this, (vodka
-                ? T("Installer ou mettre à jour VODKA (version de LARP plus rapide pour les cartes NVIDIA RTX, par skuza) dans :\n", "Install or update VODKA (a faster LARP for NVIDIA RTX cards, by skuza) into:\n") + LarpDir + "\n\n" + T("Le lanceur télécharge aussi ses composants officiels (DirectX 12, DLSS, Streamline, FSR, SDL3), vérifiés. Tes sauvegardes et réglages sont les mêmes que ceux de LARP. Continuer ?", "The launcher also downloads its official parts (DirectX 12, DLSS, Streamline, FSR, SDL3), verified. Your saves and settings are the same as LARP's. Continue?")
+            if (!silent && MessageBox.Show(this, (vodka
+                ? T("Installer ou mettre à jour VODKA (version de LARP plus rapide pour les cartes NVIDIA RTX, par skuza) dans :\n", "Install or update VODKA (a faster LARP for NVIDIA RTX cards, by skuza) into:\n") + LarpDir + "\n\n" + T("Le paquet contient aussi ses composants officiels (DirectX 12, DLSS, Streamline, FSR, SDL3), vérifiés par le lanceur. Il se mettra à jour tout seul. Tes sauvegardes et réglages sont les mêmes que ceux de LARP. Continuer ?", "The pack also holds its official parts (DirectX 12, DLSS, Streamline, FSR, SDL3), checked by the launcher. It updates itself. Your saves and settings are the same as LARP's. Continue?")
                 : update
                 ? T("LARP est déjà installé. Télécharger la dernière version et la mettre à la place ?\n\nTes sauvegardes, réglages, mods et le cache des shaders sont gardés (le cache est reconstruit si le traducteur a changé).", "LARP is already installed. Download the latest version and install it over?\n\nYour saves, settings, mods and the shader cache are kept (the cache is rebuilt if the translator changed).")
                 : T("Télécharger et installer LARP (moteur LarpCity officiel, environ 130 Mo) dans :\n", "Download and install LARP (the official LarpCity engine, about 130 MB) into:\n") + LarpDir + "\n\n" + T("Continuer ?", "Continue?")) + LarpNewsText(),
@@ -283,13 +295,16 @@ namespace VIctoryLauncher
                         web.DownloadProgressChanged += (s, e) => { int pct = e.ProgressPercentage / 10 * 10; if (pct != last) { last = pct; say(nm + " : " + name + " " + pct + " %"); } };
                         say(nm + T(" : téléchargement de ", ": downloading ") + name);
                         web.DownloadFileTaskAsync(new Uri(url), zip).Wait();
-                        // VODKA est hors de larpcity : sans empreinte publiée pour ce zip, on refuse de l'installer.
-                        if (vodka && shaUrl == null) throw new InvalidOperationException(T("VODKA : pas d'empreinte SHA-256 publiée, installation refusée.", "VODKA: no SHA-256 published, install refused."));
-                        if (shaUrl != null)
+                        if (vodka)
+                        {
+                            string got;
+                            using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(zip)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
+                            if (got != VodkaPackSha) throw new InvalidOperationException(T("Le paquet VODKA téléchargé n'est pas celui attendu (SHA-256 différent) : réessaie.", "The downloaded VODKA pack is not the expected one (SHA-256 differs): try again."));
+                        }
+                        else if (shaUrl != null)
                         {
                             string sums = web.DownloadString(shaUrl), want = null;
                             foreach (var line in sums.Split('\n')) if (line.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0) { want = line.Trim().Split(' ')[0].ToLowerInvariant(); break; }
-                            if (want == null && vodka) throw new InvalidOperationException(T("VODKA : le zip n'est pas dans SHA256SUMS.txt, installation refusée.", "VODKA: the zip is not in SHA256SUMS.txt, install refused."));
                             if (want != null)
                             {
                                 string got;
@@ -300,26 +315,14 @@ namespace VIctoryLauncher
                         say(nm + T(" : extraction…", ": extracting…"));
                         string ex = Path.Combine(tmp, "x");
                         System.IO.Compression.ZipFile.ExtractToDirectory(zip, ex);
-                        string src;
-                        if (vodka)
-                        {
-                            // Le zip de VODKA a vodka.exe à sa racine : on le range dans bin\ comme LARP (même chemin pour tout le reste du lanceur).
-                            string root0 = Directory.GetFiles(ex, "vodka.exe", SearchOption.AllDirectories).Select(Path.GetDirectoryName).FirstOrDefault();
-                            if (root0 == null) throw new InvalidOperationException(T("Le zip ne contient pas vodka.exe.", "The zip has no vodka.exe."));
-                            src = Path.Combine(tmp, "v"); Directory.CreateDirectory(src);
-                            Directory.Move(root0, Path.Combine(src, "bin"));
-                            File.WriteAllText(Path.Combine(src, "BUILD.txt"), "VODKA " + found.Tag + "\r\nhttps://github.com/skuza-oss/vodka\r\n");
-                        }
-                        else
-                        {
-                            src = Directory.GetFiles(ex, "larp.exe", SearchOption.AllDirectories).Select(Path.GetDirectoryName).FirstOrDefault(d => Path.GetFileName(d) == "bin");
-                            if (src == null) throw new InvalidOperationException(T("Le zip ne contient pas bin\\larp.exe.", "The zip has no bin\\larp.exe."));
-                            src = Path.GetDirectoryName(src);
-                        }
+                        string exeName = vodka ? "vodka.exe" : "larp.exe";
+                        string src = Directory.GetFiles(ex, exeName, SearchOption.AllDirectories).Select(Path.GetDirectoryName).FirstOrDefault(d => Path.GetFileName(d) == "bin");
+                        if (src == null) throw new InvalidOperationException(T("Le zip ne contient pas bin\\", "The zip has no bin\\") + exeName);
+                        src = Path.GetDirectoryName(src);
                         Directory.CreateDirectory(target);
                         LarpKeepCurrent(); // retour arrière possible (Extras.cs)
                         // On garde ce qui est au joueur : sauvegardes, cache, options, commandes, mods, dossier du jeu.
-                        var keep = new[] { "data", "cache", "mods", "logs", "options.ini", "controls.ini", "game-dir.txt" };
+                        var keep = new[] { "data", "cache", "mods", "logs", "options.ini", "controls.ini", "bindings.ini", "game-dir.txt" };
                         foreach (var file in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
                         {
                             string rel = file.Substring(src.Length).TrimStart('\\');
@@ -329,7 +332,6 @@ namespace VIctoryLauncher
                             Directory.CreateDirectory(Path.GetDirectoryName(dest));
                             File.Copy(file, dest, true);
                         }
-                        if (vodka) VodkaRuntimes(Path.Combine(target, "bin"), say);
                         version = name + (vodka ? " " + found.Tag : "");
                     }
                 }
@@ -337,8 +339,9 @@ namespace VIctoryLauncher
                 finally { try { Directory.Delete(tmp, true); } catch (Exception) { } try { if (busyNow) Busy(false); } catch (Exception) { } }
                 Post(() => {
                     Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
-                    if (error != null) { if (vodka && !LarpInstalled) { WriteSetting("larp_build", "larp"); SaveSettings(); Log(T("Retour à LARP : VODKA n'a pas pu s'installer.", "Back to LARP: VODKA could not be installed.")); } Log(nm + T(" : installation impossible : ", ": install failed: ") + error); MessageBox.Show(this, error, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+                    if (error != null) { if (vodka && !LarpInstalled) { WriteSetting("larp_build", "larp"); SaveSettings(); Log(T("Retour à LARP : VODKA n'a pas pu s'installer.", "Back to LARP: VODKA could not be installed.")); } Log(nm + T(" : installation impossible : ", ": install failed: ") + error); if (silent) return; MessageBox.Show(this, error, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
                     larpNewTag = null; larpNewAt = DateTime.Now; Log(nm + T(" installé : ", " installed: ") + version);
+                    if (silent) return;
                     if (wizardRun) { LarpWizardNext(); return; }
                     LarpPrepareShadersAsk();
                 });

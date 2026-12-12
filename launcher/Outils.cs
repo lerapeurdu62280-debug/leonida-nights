@@ -66,38 +66,13 @@ namespace VIctoryLauncher
             return best;
         }
 
-        // VODKA : la dernière version publiée de skuza-oss/vodka (vodka-win64.zip, empreintes dans SHA256SUMS.txt).
+        // VODKA vient en un seul paquet que nous publions (VODKA de skuza + ses composants officiels, scripts\vodka-pack.ps1) :
+        // rien à lancer chez le joueur, et l'empreinte est figée ici, dans le lanceur signé. Nouvelle version = nouveau paquet + lanceur.
+        public const string VodkaTag = "v0.6.3", VodkaPackSha = "279fbeaa83d942a27d5bf7f8b8581b156df4f01b84fbfe0df293de3e0e286b21";
         static LarpRelease VodkaFindRelease(WebClient web)
         {
-            var r = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
-                .DeserializeObject(web.DownloadString("https://api.github.com/repos/skuza-oss/vodka/releases/latest")) as Dictionary<string, object>;
-            if (r == null) return null;
-            var rel = new LarpRelease { Tag = (string)r["tag_name"], Body = r.ContainsKey("body") ? r["body"] as string : "" };
-            foreach (Dictionary<string, object> a in (object[])r["assets"])
-            {
-                string n = (string)a["name"];
-                if (n == "vodka-win64.zip") { rel.Asset = n; rel.Url = (string)a["browser_download_url"]; }
-                if (n == "SHA256SUMS.txt") rel.SumsUrl = (string)a["browser_download_url"];
-            }
-            return rel.Url == null ? null : rel;
-        }
-
-        // Les composants de VODKA (Agility SDK DirectX 12, DLSS, Streamline, MFG-Unlocker, FSR, SDL3) viennent de leurs éditeurs :
-        // son propre script les télécharge et vérifie empreintes et signatures. Sans eux le jeu ne démarre pas.
-        static void VodkaRuntimes(string bin, Action<string> say)
-        {
-            string script = Path.Combine(bin, "scripts", "get-runtimes.ps1");
-            if (!File.Exists(script)) throw new FileNotFoundException("VODKA : scripts\\get-runtimes.ps1 manquant.");
-            say("VODKA : composants (DirectX 12, DLSS, Streamline, FSR, SDL3)…");
-            var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -Destination \"" + bin + "\" -Components D3D12,DLSS,Streamline,MFG,FSR,SDL3")
-                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            using (var p = Process.Start(psi))
-            {
-                var err = p.StandardError.ReadToEndAsync();
-                string line; while ((line = p.StandardOutput.ReadLine()) != null) if (line.Trim().Length > 0) say("VODKA : " + line.Trim());
-                p.WaitForExit();
-                if (p.ExitCode != 0) throw new InvalidOperationException("VODKA : composants non installés. " + err.Result.Trim());
-            }
+            return new LarpRelease { Tag = VodkaTag, Asset = "vodka-pack.zip", Body = "",
+                Url = "https://github.com/lerapeurdu62280-debug/leonida-nights/releases/download/vodka-" + VodkaTag + "/vodka-pack.zip" };
         }
 
         string LarpInstalledTag()
@@ -133,7 +108,7 @@ namespace VIctoryLauncher
         {
             try
             {
-                if (!UseLarp || !LarpInstalled) { Post(() => { larpNewTag = null; }); return; }
+                if (!UseLarp || !LarpInstalled || UseVodka) { Post(() => { larpNewTag = null; }); return; } // VODKA se met à jour tout seul (VodkaAutoUpdate)
                 ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
                 string inst = LarpInstalledTag(), tag = null, body = null;
                 using (var web = new WebClient())

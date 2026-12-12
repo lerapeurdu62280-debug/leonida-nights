@@ -115,7 +115,7 @@ namespace VIctoryLauncher
             for (int i = 0; i < 6; i++) tiles[i] = new LiveTile { Title = names[i] };
             tGpu = tiles[0]; tVram = tiles[1]; tCpu = tiles[2]; tRam = tiles[3]; tFps = tiles[4]; tPipe = tiles[5];
             tilesTimer = new Timer { Interval = 2000 };
-            tilesTimer.Tick += (s, e) => { LarpLowDrawsUndoOnce(); LarpFgDefaultOnce(); LarpStreamDefaultOnce(); VodkaOfferOnce(); OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (vei != null && vei.Visible) || (hud != null && hud.Visible)) System.Threading.ThreadPool.QueueUserWorkItem(_ => LiveTilesSample()); };
+            tilesTimer.Tick += (s, e) => { LarpLowDrawsUndoOnce(); LarpFgDefaultOnce(); LarpStreamDefaultOnce(); VodkaOfferOnce(); VodkaAutoUpdate(); OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (vei != null && vei.Visible) || (hud != null && hud.Visible)) System.Threading.ThreadPool.QueueUserWorkItem(_ => LiveTilesSample()); };
             tilesTimer.Start();
         }
 

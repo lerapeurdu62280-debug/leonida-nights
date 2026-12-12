@@ -246,6 +246,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.70", "VODKA arrive en un seul paquet complet, vérifié par le lanceur : fini les erreurs d'installation des composants.", "VODKA se met à jour tout seul à l'ouverture du lanceur, jeu fermé." },
             new[] { "1.0.69", "Génération d'images coupée une fois si ta partie tourne sous 40 vraies images/s : en dessous, elle dédouble ce qui bouge vite (pare-chocs en double en voiture). Tu peux la remettre dans les options." },
             new[] { "1.0.68", "Cartes NVIDIA : nouveau moteur VODKA (LARP plus rapide pour les RTX). Le lanceur le propose une fois ; changement dans Options > Moteur NVIDIA. Mêmes sauvegardes, toutes les options du lanceur.", "Nouveau bouton Supprimer les anciens caches : les shaders des moteurs que tu n'utilises plus (mandy, edupode, LARP ou VODKA)." },
             new[] { "1.0.67", "Téléportation : six lieux dans le Garage. Mets-toi sur un endroit en jeu, Noter, puis Aller pour y revenir.", "Argent : la réserve de la maison est gardée elle aussi d'une partie à l'autre." },
@@ -262,6 +263,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.70", "VODKA now comes as one complete pack checked by the launcher: no more errors installing its parts.", "VODKA updates itself when the launcher opens, with the game closed." },
             new[] { "1.0.69", "Frame generation turned off once if your game runs under 40 real FPS: below that it doubles fast-moving things (a double bumper while driving). You can turn it back on in the options." },
             new[] { "1.0.68", "NVIDIA cards: new VODKA engine (a faster LARP for RTX). The launcher offers it once; switch in Options > NVIDIA engine. Same saves, every launcher option.", "New Remove the old caches button: the shaders of engines you no longer use (mandy, edupode, LARP or VODKA)." },
             new[] { "1.0.67", "Teleport: six spots in the Garage. Stand on a place in game, Save, then Go to come back.", "Money: the house stash is kept from one game to the next too." },
