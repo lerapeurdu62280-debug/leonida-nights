@@ -499,15 +499,17 @@ namespace VIctoryLauncher
         }
         void PlayLarp(string gameDir, string unusedLog)
         {
-            if (!File.Exists(LarpExe)) throw new FileNotFoundException("LARP introuvable : " + LarpExe);
+            bool pocket = PocketOn;
+            if (!pocket && !File.Exists(LarpExe)) throw new FileNotFoundException("LARP introuvable : " + LarpExe);
             if (LarpGet("frame_generation") != "off" && (LarpGet("upscaler") == "default" || LarpGet("upscaler") == "off"))
                 LarpSet("frame_generation", "2x");
-            string dir = LarpDir;
+            string dir = pocket ? PocketDir : LarpDir; // Pocket-iOS : son propre larp.exe, avec notre mod Garage dans Pocket-iOS\mods
             LarpNvHeapFix();
             InstallMenuMod(dir);
             Directory.CreateDirectory(Path.Combine(dir, "cache")); Directory.CreateDirectory(LarpLogs);
             string log = Path.Combine(LarpLogs, "play-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
-            var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), larpResOverride ?? ReadSetting("larp_resolution"), LarpDataDir, UseVodka);
+            var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), larpResOverride ?? ReadSetting("larp_resolution"), LarpDataDir, UseVodka && !pocket);
+            if (pocket) PocketBefore(psi, gameDir);
             Log("LARP : " + dir + " · " + log);
             TelemetryStart(Path.GetFileNameWithoutExtension(log)); // mesures toutes les 5 s + machine au lancement (Telemetry.cs)
             int code = 0;
@@ -522,7 +524,7 @@ namespace VIctoryLauncher
                 try { process.WaitForExit(); code = process.ExitCode; Log("LARP : code " + code + " · " + log); }
                 finally { if (gameProc == process) gameProc = null; }
             }
-            } finally { TelemetryStop(); }
+            } finally { TelemetryStop(); if (pocket) PocketAfter(); }
             TelemetryFinish(log); // analyse du journal entier, écrite dans logs\mesures
             Post(LarpFgLowOnce);
             // Envoi automatique après chaque partie (si le joueur l'a accepté) : un plantage part comme tel, sinon la partie

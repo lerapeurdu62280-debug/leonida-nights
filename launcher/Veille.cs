@@ -246,6 +246,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.72", "Pocket-iOS (cartes non NVIDIA) : un iPhone virtuel iOS 27 dans le téléphone 3D du jeu, installé et piloté depuis Options > Moteur (iPhone, apps .ipa, jeu). Notre Garage marche aussi depuis Safari sur l'iPhone." },
             new[] { "1.0.71", "Garage : l'argent gardé et les 6 lieux de téléportation suivent quand tu passes de LARP à VODKA ou l'inverse." },
             new[] { "1.0.70", "VODKA arrive en un seul paquet complet, vérifié par le lanceur : fini les erreurs d'installation des composants.", "VODKA se met à jour tout seul à l'ouverture du lanceur, jeu fermé." },
             new[] { "1.0.69", "Génération d'images coupée une fois si ta partie tourne sous 40 vraies images/s : en dessous, elle dédouble ce qui bouge vite (pare-chocs en double en voiture). Tu peux la remettre dans les options." },
@@ -264,6 +265,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.72", "Pocket-iOS (non-NVIDIA cards): a virtual iOS 27 iPhone in the game's 3D phone, installed and driven from Options > Engine (iPhone, .ipa apps, game). Our Garage also works from Safari on the iPhone." },
             new[] { "1.0.71", "Garage: your kept money and the 6 teleport spots follow you when you switch between LARP and VODKA." },
             new[] { "1.0.70", "VODKA now comes as one complete pack checked by the launcher: no more errors installing its parts.", "VODKA updates itself when the launcher opens, with the game closed." },
             new[] { "1.0.69", "Frame generation turned off once if your game runs under 40 real FPS: below that it doubles fast-moving things (a double bumper while driving). You can turn it back on in the options." },
@@ -1405,6 +1407,15 @@ namespace VIctoryLauncher
             }
             else if (sub == 2)
             {
+                if (!hasNvidia) l.Add(Switch("Pocket-iOS", T("Un iPhone virtuel iOS 27 dans le téléphone 3D du jeu (par FaZeBuns) : le jeu démarre avec son moteur et l'iPhone, sans Garage", "A virtual iOS 27 iPhone in the game's 3D phone (by FaZeBuns): the game starts with its engine and the iPhone, without the Garage"), () => PocketOn, on => { if (on && !PocketInstalled) PocketInstall(); else { WriteSetting("pocket_ios", on ? "1" : "0"); SaveSettings(); } }));
+                if (!hasNvidia && PocketInstalled)
+                {
+                    l.Add(Button(T("Garage sur l'iPhone", "Garage on the iPhone"), T("Safari de l'iPhone virtuel : http://10.0.2.2:", "The virtual iPhone's Safari: http://10.0.2.2:") + RemotePort + "/g?k=… (copie l'adresse complète)", T("Copier", "Copy"), () => { try { Clipboard.SetText("http://10.0.2.2:" + RemotePort + "/g?k=" + RemoteToken()); if (remoteListener == null) RemoteStart(); Log(T("Adresse copiée.", "Address copied.")); } catch (Exception) { } }));
+                    l.Add(Button(T("Créer l'iPhone virtuel", "Create the virtual iPhone"), PocketVm() != null ? T("Prêt : ", "Ready: ") + PocketVm() : T("Une fois : firmware Apple (plusieurs Go) puis Disk.img", "Once: Apple firmware (several GB) then Disk.img"), T("Créer", "Create"), PocketCreateVm));
+                    l.Add(Button(T("Dossier de l'iPhone existant", "Existing iPhone folder"), T("Si Disk.img est déjà quelque part", "If Disk.img is already somewhere"), T("Choisir", "Pick"), PocketPickVm));
+                    l.Add(Button(T("Ajouter des apps (.ipa)", "Add apps (.ipa)"), T("Vos propres .ipa décryptés, installés dans l'iPhone", "Your own decrypted .ipa files, installed on the iPhone"), T("Ajouter", "Add"), PocketAddIpa));
+                    l.Add(Button(T("Retirer une app", "Remove an app"), T("Liste des apps de l'iPhone", "List of the iPhone's apps"), T("Retirer", "Remove"), PocketRemoveIpa));
+                }
                 if (hasNvidia) l.Add(new VOpt { Kind = "seg", Title = T("Moteur NVIDIA", "NVIDIA engine"), Desc = T("VODKA : LARP plus rapide pour RTX (+15 à 30 % annoncés), mêmes sauvegardes", "VODKA: a faster LARP for RTX (+15 to 30% claimed), same saves"), Labels = new[] { "LARP", "VODKA" }, Cur = () => UseVodka ? 1 : 0, Pick = i => VodkaUse(i == 1) });
                 l.Add(Button(T("Version de ", "Version of ") + LarpName, (LarpInstalledTag().Length > 0 ? T("Installée : ", "Installed: ") + LarpInstalledTag() : T("Pas installé", "Not installed")) + (larpNewTag != null ? T(" · disponible : ", " · available: ") + larpNewTag : ""), larpNewTag != null || !LarpInstalled ? T("Mettre à jour", "Update") : T("Réinstaller", "Reinstall"), LarpInstall, larpNewTag != null || !LarpInstalled));
                 l.Add(new VOpt { Kind = "seg", Title = T("Canal de mise à jour", "Update channel"), Desc = T("Les candidates sont des préversions à tester", "Release candidates are previews to test"), Labels = new[] { T("La plus récente", "Newest"), T("Stable seulement", "Stable only") }, Cur = () => LarpChannel == "stable" ? 1 : 0, Pick = i => { WriteSetting("larp_channel", i == 1 ? "stable" : "recent"); larpNewAt = DateTime.MinValue; larpNewTag = null; SaveSettings(); } });
@@ -1660,7 +1671,7 @@ namespace VIctoryLauncher
         }
 
         // ------------------------------------------------------------ la page Garage (mod Leonida Menu en mode caché)
-        string GarageDir { get { return Path.Combine(LarpDir, "mods"); } }
+        string GarageDir { get { return Path.Combine(PocketOn ? PocketDir : LarpDir, "mods"); } }
         // Ligne 1 du fichier d'état du mod : pret=1 quand il est accroché au jeu ; ligne 2 : son dernier message.
         string[] GarageStatus()
         {

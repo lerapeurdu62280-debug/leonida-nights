@@ -599,6 +599,7 @@ namespace VIctoryLauncher
             else
             {
                 string note = "";
+                if (route == "/g") { body = RemoteGarage(k, Regex.Match(path, @"[?&]o=([a-z0-9+\-]+)").Groups[1].Value); goto send; }
                 if (route == "/play") { BeginInvoke(new Action(() => { if (State() == GameState.None && !busyNow && playButton.Enabled) Play(); })); note = "Lancement demandé."; }
                 else if (route == "/stop") { BeginInvoke(new Action(() => { if (LarpGameUp()) { stopNoAsk = true; StopGameCleanly(); stopNoAsk = false; } })); note = "Arrêt propre demandé."; }
                 bool up = LarpGameUp();
@@ -610,9 +611,27 @@ namespace VIctoryLauncher
                     + "<p><a href='/play?k=" + k + "' style='display:block;padding:18px;margin:10px;background:#e8872b;color:#111;border-radius:12px;text-decoration:none'>Jouer</a>"
                     + "<a href='/stop?k=" + k + "' style='display:block;padding:18px;margin:10px;background:#333;color:#eee;border-radius:12px;text-decoration:none'>Arrêter proprement</a></p></body>";
             }
+            send:
             var bytes = Encoding.UTF8.GetBytes(body);
             var head = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + bytes.Length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
             ns.Write(head, 0, head.Length); ns.Write(bytes, 0, bytes.Length);
+        }
+
+        // Garage sur téléphone : le Safari de l'iPhone virtuel (Pocket-iOS) ou n'importe quel téléphone du réseau ouvre /g?k=… ;
+        // chaque bouton écrit la même commande que la page Garage du lanceur (leonida-commands.txt). Liste fermée : rien d'autre n'est accepté.
+        static readonly string[][] RemoteOrders = {
+            new[] { "Soigner + armure", "heal\narmour" }, new[] { "Réparer le véhicule", "repair" }, new[] { "Une étoile en moins", "wanted-" },
+            new[] { "Une étoile en plus", "wanted+" }, new[] { "Météo suivante", "weather" },
+            new[] { "Tempesta", "car 0" }, new[] { "Itali RSX", "car 1" }, new[] { "Emerus", "car 2" }, new[] { "Furia", "car 3" },
+            new[] { "Banshee", "car 4" }, new[] { "Coquette", "car 5" }, new[] { "'90 Elegy", "car 6" }, new[] { "Dominator", "car 7" } };
+        string RemoteGarage(string k, string id)
+        {
+            string note = "";
+            int n; if (int.TryParse(id, out n) && n >= 0 && n < RemoteOrders.Length) { string order = RemoteOrders[n][1]; BeginInvoke(new Action(() => GarageSend(order))); note = RemoteOrders[n][0] + " : demandé"; }
+            var sb = new StringBuilder("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>Garage</title><body style='background:#0b1417;color:#e8f4f2;font:17px -apple-system,Segoe UI,sans-serif;padding:14px'><h3 style='margin:4px 0'>Garage</h3><p style='color:#8fb;min-height:22px'>" + WebUtility.HtmlEncode(note) + "</p>");
+            for (int i = 0; i < RemoteOrders.Length; i++)
+                sb.Append("<a href='/g?k=" + k + "&o=" + i + "' style='display:block;padding:14px;margin:7px 0;background:" + (i < 5 ? "#1d3a40" : "#e8872b") + ";color:" + (i < 5 ? "#e8f4f2" : "#111") + ";border-radius:12px;text-decoration:none'>" + (i < 5 ? "" : "Faire venir : ") + WebUtility.HtmlEncode(RemoteOrders[i][0]) + "</a>");
+            return sb.Append("</body>").ToString();
         }
 
         // ---------------------------------------------------------------- démarrage et menu
