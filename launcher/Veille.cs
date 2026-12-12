@@ -249,6 +249,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.81", "Cartes Radeon : VODKA 0.7.0 (support Radeon expérimental) à essayer dans Réglages > Moteur, environ +20 à +40 % de FPS mesurés sur RX 6600. LARP AMD reste le moteur de départ, retour en un clic, mêmes sauvegardes." },
             new[] { "1.0.75", "Cartes NVIDIA RTX : VODKA devient le moteur, installé et mis à jour tout seul ; l'ancien LARP est supprimé (sauvegardes et réglages gardés). LARP reste pour les cartes AMD." },
             new[] { "1.0.74", "Pocket-iOS : tant que l'iPhone virtuel n'est pas fabriqué (2 à 4 heures, une fois), le jeu se lance normalement sans l'iPhone ; la fabrication tourne en priorité basse." },
             new[] { "1.0.73", "Pocket-iOS s'installe aussi quand le lanceur est sur un autre disque que Windows. Télécommande : code secret plus solide (l'ancien est remplacé : recopie l'adresse) et jamais écrit dans les rapports ; la télécommande de l'iPhone reste sur ton PC seulement." },
@@ -271,6 +272,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.81", "Radeon cards: VODKA 0.7.0 (experimental Radeon support) to try in Settings > Engine, about +20 to +40 % FPS measured on an RX 6600. LARP AMD stays the starting engine, one click back, same saves." },
             new[] { "1.0.75", "NVIDIA RTX cards: VODKA becomes the engine, installed and updated by itself; the old LARP is removed (saves and settings kept). LARP stays for AMD cards." },
             new[] { "1.0.74", "Pocket-iOS: until the virtual iPhone is built (2 to 4 hours, once), the game starts normally without the iPhone; the build runs at low priority." },
             new[] { "1.0.73", "Pocket-iOS now installs when the launcher is on a different drive from Windows. Remote: stronger secret code (the old one is replaced: copy the address again) and never written into reports; the iPhone's remote stays on your PC only." },
@@ -1436,6 +1438,7 @@ namespace VIctoryLauncher
             else if (sub == 2)
             {
                 if (!hasNvidia) l.Add(Switch("Pocket-iOS", T("Un iPhone virtuel iOS 27 dans le téléphone 3D du jeu (par FaZeBuns) : le jeu démarre avec son moteur et l'iPhone, sans Garage", "A virtual iOS 27 iPhone in the game's 3D phone (by FaZeBuns): the game starts with its engine and the iPhone, without the Garage"), () => PocketOn, on => { if (on && !PocketInstalled) PocketInstall(); else { WriteSetting("pocket_ios", on ? "1" : "0"); SaveSettings(); } }));
+                if (VodkaRdnaPossible && UseLarp) l.Add(Switch(T("VODKA (essai Radeon)", "VODKA (Radeon trial)"), T("Support Radeon expérimental, +20 à +40 % de FPS sur RX 6600. Shaders à refaire (25 min), retour en un clic", "Experimental Radeon support, +20 to +40 % FPS on an RX 6600. Shaders rebuilt (25 min), one click back"), () => UseVodka, on => VodkaUse(on)));
                 l.Add(Button(T("Version de ", "Version of ") + LarpName, (LarpInstalledTag().Length > 0 ? T("Installée : ", "Installed: ") + LarpInstalledTag() : T("Pas installé", "Not installed")) + (larpNewTag != null ? T(" · disponible : ", " · available: ") + larpNewTag : ""), larpNewTag != null || !LarpInstalled ? T("Mettre à jour", "Update") : T("Réinstaller", "Reinstall"), LarpInstall, larpNewTag != null || !LarpInstalled));
                 l.Add(new VOpt { Kind = "seg", Title = T("Canal de mise à jour", "Update channel"), Desc = T("Les candidates sont des préversions à tester", "Release candidates are previews to test"), Labels = new[] { T("La plus récente", "Newest"), T("Stable seulement", "Stable only") }, Cur = () => LarpChannel == "stable" ? 1 : 0, Pick = i => { WriteSetting("larp_channel", i == 1 ? "stable" : "recent"); larpNewAt = DateTime.MinValue; larpNewTag = null; SaveSettings(); } });
                 l.Add(Button(T("Revenir à la version précédente", "Go back to the previous version"), LarpKeptTag().Length > 0 ? string.Format(T("La {0} est gardée de côté à chaque mise à jour", "{0} is kept aside at each update"), LarpKeptTag()) : T("Une copie est gardée à chaque mise à jour", "A copy is kept at each update"), T("Revenir", "Go back"), LarpRestorePrevious));

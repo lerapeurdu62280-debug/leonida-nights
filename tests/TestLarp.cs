@@ -39,6 +39,13 @@ class TestLarp {
   File.WriteAllText(Path.Combine(folder,"engine","bin","vodka.exe"),"fixture");object[] vv=(object[])values.Clone();vv[10]=Path.Combine(folder,"shared data");vv[11]=true;
   var vp=(ProcessStartInfo)type.GetMethod("LarpStartInfo",flags).Invoke(null,vv);
   Check(vp.FileName.EndsWith("vodka.exe") && vp.EnvironmentVariables["LARP_DATA_DIR"]==Path.Combine(folder,"shared data") && vp.EnvironmentVariables["LARP_MODS_DIR"]==Path.Combine(folder,"engine","mods") && !psi.EnvironmentVariables.ContainsKey("LARP_MODS_DIR"),"VODKA starts vodka.exe with the shared saves and our mods");
+  string rz=Path.Combine(folder,"rdna-zip","vodka-win64"),rr=Path.Combine(folder,"rdna-rt"),rt=Path.Combine(folder,"rdna-target");
+  Directory.CreateDirectory(Path.Combine(rz,"shader-replace"));File.WriteAllText(Path.Combine(rz,"vodka.exe"),"x");File.WriteAllText(Path.Combine(rz,"vodka-launcher.exe"),"x");File.WriteAllText(Path.Combine(rz,"shader-replace","a.dxil"),"x");
+  Directory.CreateDirectory(Path.Combine(rr,"D3D12"));Directory.CreateDirectory(Path.Combine(rr,"fsr"));File.WriteAllText(Path.Combine(rr,"D3D12","D3D12Core.dll"),"x");File.WriteAllText(Path.Combine(rr,"fsr","f.dll"),"x");File.WriteAllText(Path.Combine(rr,"SDL3.dll"),"x");
+  var place=type.GetMethod("VodkaRdnaPlace",flags);bool noRt=false;try{place.Invoke(null,new object[]{Path.Combine(folder,"rdna-zip"),rt,Path.Combine(folder,"nope"),"v0.7.0"});}catch(TargetInvocationException ex){noRt=ex.InnerException is InvalidOperationException;}
+  Check(noRt,"VODKA Radeon refuses to install without LARP AMD's runtimes");
+  place.Invoke(null,new object[]{Path.Combine(folder,"rdna-zip"),rt,rr,"v0.7.0"});
+  Check(File.Exists(Path.Combine(rt,"bin","vodka.exe")) && File.Exists(Path.Combine(rt,"bin","shader-replace","a.dxil")) && File.Exists(Path.Combine(rt,"bin","D3D12","D3D12Core.dll")) && File.Exists(Path.Combine(rt,"bin","fsr","f.dll")) && File.Exists(Path.Combine(rt,"bin","SDL3.dll")) && !File.Exists(Path.Combine(rt,"bin","vodka-launcher.exe")) && File.ReadAllText(Path.Combine(rt,"BUILD.txt")).StartsWith("v0.7.0"),"VODKA Radeon install: exe, replacements and AMD runtimes, not the zip's launcher");
   values[3]="2500 --bad";bool refused=false;try{type.GetMethod("LarpStartInfo",flags).Invoke(null,values);}catch(TargetInvocationException ex){refused=ex.InnerException is ArgumentException;}
   Check(refused,"invalid command-line budget refused");
   var sa=type.GetMethod("ShaderArgs",flags);object[] sp={"a.frag","a.frag.spv",null,null,true,null};
