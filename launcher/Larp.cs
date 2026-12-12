@@ -74,6 +74,8 @@ namespace VIctoryLauncher
         string LarpHome { get { return ReadSetting("larp_dir") ?? Path.Combine(root, "larp"); } }
         string LarpDataDir { get { return Path.Combine(LarpHome, "data"); } }
         string LarpDir { get { return UseVodka ? Path.Combine(root, "vodka") : LarpHome; } }
+        // Nom du processus du jeu : vodka.exe avec VODKA (NVIDIA RTX), larp.exe sinon. Les écrans « jeu en cours » et « arrêter le jeu » le cherchent par ce nom.
+        string LarpProc { get { return UseVodka ? "vodka" : "larp"; } }
         string LarpExe { get { return Path.Combine(LarpDir, "bin", UseVodka ? "vodka.exe" : "larp.exe"); } }
         string LarpSettings { get { return Path.Combine(LarpDataDir, TitleId, "settings.ini"); } }
         string LarpLogs { get { return Path.Combine(LarpDir, "logs"); } }

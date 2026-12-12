@@ -1,6 +1,10 @@
-using System;
+﻿using System;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace VIctoryLauncher
@@ -231,6 +235,147 @@ namespace VIctoryLauncher
                     Log(T("Pocket-iOS installé et activé. Étape suivante : Créer l'iPhone virtuel.", "Pocket-iOS installed and on. Next: Create the virtual iPhone."));
                 });
             }) { IsBackground = true }.Start();
+        }
+
+        // ------------------------------------------------------------ la page iPhone (catégorie à part de la planche de bord)
+        void PocketCopyGarage()
+        {
+            try { Clipboard.SetText("http://10.0.2.2:" + RemotePort + "/g?k=" + RemoteToken()); if (remoteListener == null) RemoteStart(true); Log(T("Adresse copiée.", "Address copied.")); } catch (Exception) { }
+        }
+        string[] PocketLogLines()
+        {
+            try { using (var fs = new FileStream(PocketMakeLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var r = new StreamReader(fs)) return r.ReadToEnd().Replace("\r", "").Split('\n'); } catch { return new string[0]; }
+        }
+        // Étape atteinte (1 à 6) d'après la dernière exécution du journal ; 0 = jamais lancé. shortcut : déduit des marqueurs « STEP n/6 » et « ▶ cfw » de l'outil, à revoir si son journal change.
+        int PocketReached(string[] lines, out bool done, out string failed)
+        {
+            done = false; failed = null; if (lines.Length == 0) return 0;
+            int start = 0; for (int i = 0; i < lines.Length; i++) if (lines[i].StartsWith("PROGRESS Making")) start = i;
+            int r = 1; bool cfw = false;
+            for (int i = start; i < lines.Length; i++)
+            {
+                string l = lines[i];
+                if (l.StartsWith("STEP 3/")) r = Math.Max(r, 2);
+                else if (l.StartsWith("STEP 5/")) r = Math.Max(r, 3);
+                else if (l.StartsWith("STEP 6/")) r = 6;
+                else if (l.Contains("\u25B6 cfw")) { cfw = true; r = Math.Max(r, 4); }
+                else if (cfw && l.Contains("\u25B6 ") && r < 5) r = 5;
+                if (l.StartsWith("DONE")) done = true;
+                if (l.StartsWith("FAILED")) failed = l;
+            }
+            return r;
+        }
+        void PaintIphone(Graphics g, Rectangle a)
+        {
+            var lines = PocketLogLines(); bool done; string failed;
+            int reached = PocketReached(lines, out done, out failed);
+            var proc = PocketMakeProc(); bool running = proc != null; bool ready = PocketVm() != null && !running;
+            if (ready) reached = 7;
+            string btn = !PocketInstalled ? T("Installer Pocket-iOS", "Install Pocket-iOS") : running ? T("Annuler", "Cancel") : ready ? null : (reached > 0 ? T("Reprendre", "Resume") : T("Créer l'iPhone", "Create the iPhone"));
+            Action act = !PocketInstalled ? (Action)PocketInstall : PocketCreateVm;
+            int y = PageHead(g, a, T("IPHONE VIRTUEL", "VIRTUAL IPHONE"), ready ? T("Ton iPhone est prêt", "Your iPhone is ready") : T("Fabrication de l'iPhone virtuel", "Making the virtual iPhone"), btn, act, !running && !ready);
+            string sub = ready ? PocketVm() : running ? T("Une seule fois. Tu peux jouer pendant ce temps, et tout reprend où ça s'est arrêté.", "Once only. You can play meanwhile, and it resumes where it stopped.") : failed != null ? T("S'est arrêtée : « Reprendre » repart du dernier point.", "Stopped: \"Resume\" restarts from the last point.") : T("Une seule fois : compte 2 à 4 heures et 64 Go libres.", "Once only: allow 2-4 hours and 64 GB free.");
+            Vei.Txt(g, sub, Vei.F(9.4f), failed != null && !running ? Vei.Warn : Vei.Dim, a.X + 4, a.Y + 52);
+
+            string[] sn = { T("Vérifications", "Checks"), T("Outils de fabrication", "Build tools"), T("Installation d'iOS 27", "Installing iOS 27"), T("Patch du système", "System patch"), T("Premier démarrage", "First start"), T("Copie vers le disque", "Copy to the disk") };
+            string[] sd = { T("WSL, mémoire, place sur le disque", "WSL, memory, disk space"), T("Téléchargés et prêts", "Downloaded and ready"), T("Firmware Apple, restauration du disque", "Apple firmware, disk restore"), T("Réglages pour qu'iOS démarre dans le jeu", "Settings so iOS starts inside the game"), T("Test, déverrouillage, veille jamais", "Test, unlock, never sleep"), T("Disque Windows, puis contrôle", "Windows disk, then check") };
+            int[] wt = { 2, 3, 70, 65, 12, 25 }; double total = wt.Sum(), doneW = 0;
+            for (int i = 0; i < 6; i++) if (i + 1 < reached) doneW += wt[i];
+            if (reached >= 1 && reached <= 6 && running) doneW += wt[reached - 1] * 0.5;
+            double pct = ready ? 1 : doneW / total, left = ready ? 0 : total - doneW;
+
+            int gap = 14, barH = 64, logH = 112, ringW = Math.Min(360, a.Width / 3);
+            int topH = a.Bottom - y - barH - gap - logH - gap;
+            var rc = new Rectangle(a.X, y, ringW, topH); Vei.CardBox(g, rc, 22);
+            int rr = Math.Max(40, Math.Min(rc.Width - 60, rc.Height - 104) / 2); float cx = rc.X + rc.Width / 2f, cy = rc.Y + 26 + rr;
+            var ring = new RectangleF(cx - rr, cy - rr, rr * 2, rr * 2);
+            using (var pen = new Pen(Color.FromArgb(34, Vei.Ion), 10f)) g.DrawEllipse(pen, ring);
+            if (pct > 0.003)
+            {
+                using (var halo = new Pen(Color.FromArgb(50, Vei.Ion), 16f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(halo, ring, -90, (float)(360 * pct));
+                using (var pen = new Pen(Vei.Ion, 10f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(pen, ring, -90, (float)(360 * pct));
+            }
+            string pc = ready ? "OK" : Math.Round(pct * 100) + "%";
+            Vei.In(g, pc, Vei.F(ready ? 30f : 34f, title: true), Vei.Foam, new Rectangle((int)cx - rr, (int)cy - 30, rr * 2, 50), true);
+            Vei.In(g, ready ? T("PRÊT", "READY") : reached > 0 ? T("ÉTAPE ", "STEP ") + Math.Min(reached, 6) + T(" SUR 6", " OF 6") : T("PAS COMMENCÉ", "NOT STARTED"), Vei.F(8f, true, mono: true), Vei.Dim, new Rectangle((int)cx - rr, (int)cy + 22, rr * 2, 18), true);
+            string el = "-"; try { if (running) { var t = DateTime.Now - proc.StartTime; el = (int)t.TotalHours + " h " + t.Minutes.ToString("00"); } } catch { }
+            string rest = ready || !running ? "-" : (int)(left / 60) + " h " + ((int)left % 60).ToString("00");
+            string dest = PocketMakeDest(), free = "-"; try { free = (new DriveInfo(Path.GetPathRoot(dest)).AvailableFreeSpace / (1L << 30)) + " Go"; } catch { }
+            int cw3 = (rc.Width - 36) / 3, ey = rc.Bottom - 62;
+            string[] ek = { T("ÉCOULÉ", "ELAPSED"), T("RESTE ~", "LEFT ~"), T("DISQUE", "DISK") }, ev = { el, rest, free };
+            for (int i = 0; i < 3; i++)
+            {
+                int ex = rc.X + 18 + i * cw3;
+                Vei.Txt(g, ek[i], Vei.F(7.4f, mono: true), Vei.Dim, ex, ey);
+                Vei.Txt(g, ev[i], Vei.F(12.5f, title: true), i == 1 ? Vei.Sun : Vei.Foam, ex, ey + 16);
+            }
+
+            var sc = new Rectangle(a.X + ringW + gap, y, a.Width - ringW - gap, topH); Vei.CardBox(g, sc, 22);
+            Vei.Txt(g, T("LES 6 ÉTAPES", "THE 6 STEPS"), Vei.F(8f, true, mono: true), Vei.Dim, sc.X + 24, sc.Y + 16);
+            int rowH = Math.Max(30, (sc.Height - 44) / 6 - 2), ry = sc.Y + 40;
+            for (int i = 0; i < 6; i++)
+            {
+                int n = i + 1; bool isDone = n < reached, isRun = n == reached && !ready;
+                bool bad = isRun && !running && failed != null;
+                var rw = new Rectangle(sc.X + 14, ry, sc.Width - 28, rowH);
+                if (isRun) Vei.Fill(g, rw, 14, Color.FromArgb(34, bad ? Vei.Warn : Vei.Ion));
+                var dot = new Rectangle(rw.X + 10, rw.Y + (rw.Height - 30) / 2, 30, 30);
+                Color dc = isDone ? Vei.Teal : isRun ? (bad ? Vei.Warn : Vei.Ion) : Vei.Dim;
+                if (isRun) { Vei.Fill(g, dot, 15, dc); } else Vei.Outline(g, dot, 15, Color.FromArgb(isDone ? 200 : 90, dc));
+                Vei.In(g, isDone ? "\u2713" : n.ToString(), Vei.F(9f, true, mono: true), isRun ? Color.FromArgb(2, 19, 26) : dc, new Rectangle(dot.X, dot.Y + 6, dot.Width, 20), true);
+                var nf = Vei.F(10.6f, true);
+                if (rowH >= 44) { Vei.Txt(g, sn[i], nf, isDone || isRun ? Vei.Foam : Vei.Dim, rw.X + 54, rw.Y + 5); Vei.Txt(g, sd[i], Vei.F(8.6f), Vei.Dim, rw.X + 54, rw.Y + 5 + 19); }
+                else { int ty = rw.Y + (rw.Height - 18) / 2; Vei.Txt(g, sn[i], nf, isDone || isRun ? Vei.Foam : Vei.Dim, rw.X + 54, ty); Vei.Txt(g, sd[i], Vei.F(8.6f), Vei.Dim, rw.X + 54 + Vei.W(g, sn[i], nf) + 14, ty + 2); } // fenêtre basse : description sur la même ligne
+                string st = isDone ? T("fait", "done") : isRun ? (bad ? T("arrêtée", "stopped") : running ? T("en cours", "running") : "") : "~ " + wt[i] + " min";
+                Vei.Right(g, st, Vei.F(8.6f, mono: true), isDone ? Vei.Teal : isRun ? dc : Vei.Dim, rw.Right - 14, rw.Y + (rw.Height - 16) / 2);
+                if (isRun && running && rw.Height >= 44)
+                {
+                    var bar = new Rectangle(rw.X + 54, rw.Bottom - 9, rw.Width - 54 - 130, 4);
+                    Vei.Fill(g, bar, 2, Color.FromArgb(34, Vei.Ion));
+                    int sw = bar.Width / 4, sx = bar.X + (int)((Environment.TickCount / 12L) % (bar.Width + sw)) - sw; // barre sans valeur : l'outil ne dit pas l'avancement d'une étape
+                    var seg = Rectangle.Intersect(new Rectangle(sx, bar.Y, sw, bar.Height), bar); if (seg.Width > 2) Vei.Fill(g, seg, 2, Vei.Ion);
+                }
+                ry += rowH + 2;
+            }
+
+            // Le journal (à gauche) et les applications (à droite).
+            int ly = a.Bottom - barH - gap - logH, lw = a.Width - ringW - gap;
+            var lc = new Rectangle(a.X, ly, a.Width - 330 - gap, logH); Vei.CardBox(g, lc, 20);
+            Vei.Txt(g, T("JOURNAL", "LOG"), Vei.F(8f, true, mono: true), Vei.Dim, lc.X + 18, lc.Y + 12);
+            var keep = lines.Where(l => l.Length > 0 && !l.StartsWith("  [") && !l.Contains("Warning:") && !l.StartsWith("**") && !l.StartsWith("PROGRESS Making")).Select(l => Regex.Replace(l, "\u001b?\\[[0-9;]*m", "").Trim()).Where(l => l.Length > 0).ToArray();
+            for (int i = 0; i < 4 && i < keep.Length; i++)
+            {
+                string l = keep[keep.Length - 1 - i]; if (l.Length > 92) l = l.Substring(0, 92) + "\u2026";
+                Vei.In(g, l, Vei.F(8.4f, mono: true), i == 0 ? Vei.Foam : Vei.Dim, new Rectangle(lc.X + 18, lc.Bottom - 30 - i * 17, lc.Width - 36, 18));
+            }
+            if (keep.Length == 0) Vei.Txt(g, T("Rien pour l'instant.", "Nothing yet."), Vei.F(9f), Vei.Dim, lc.X + 18, lc.Bottom - 30);
+            var ac = new Rectangle(lc.Right + gap, ly, 330, logH); Vei.CardBox(g, ac, 20);
+            Vei.Txt(g, T("DANS L'IPHONE", "ON THE IPHONE"), Vei.F(8f, true, mono: true), Vei.Sun, ac.X + 18, ac.Y + 12);
+            bool vm = PocketVm() != null && PocketInstalled; int bw2 = (ac.Width - 18 * 2 - 8) / 2;
+            Pill(g, new Rectangle(ac.X + 18, ac.Y + 34, bw2, 30), T("Ajouter des apps", "Add apps"), false, PocketAddIpa, vm && !running);
+            Pill(g, new Rectangle(ac.X + 26 + bw2, ac.Y + 34, bw2, 30), T("Retirer une app", "Remove an app"), false, PocketRemoveIpa, vm && !running);
+            Pill(g, new Rectangle(ac.X + 18, ac.Y + 70, bw2, 30), T("Garage (adresse)", "Garage (address)"), false, PocketCopyGarage, PocketInstalled);
+            Pill(g, new Rectangle(ac.X + 26 + bw2, ac.Y + 70, bw2, 30), T("Autre dossier", "Other folder"), false, PocketPickVm, PocketInstalled && !running);
+
+            // La barre du bas : les vérifications et les actions.
+            var bc = new Rectangle(a.X, a.Bottom - barH, a.Width, barH); Vei.CardBox(g, bc, 22);
+            bool power = SystemInformation.PowerStatus.PowerLineStatus != PowerLineStatus.Offline;
+            string[][] chips = { new[] { Path.GetPathRoot(dest).TrimEnd('\\'), free + " " + T("libres", "free"), "1" }, new[] { "WSL", File.Exists(Path.Combine(Environment.SystemDirectory, "wsl.exe")) ? T("présent", "present") : T("absent", "missing"), File.Exists(Path.Combine(Environment.SystemDirectory, "wsl.exe")) ? "1" : "0" }, new[] { T("Secteur", "Power"), power ? T("branché", "plugged") : T("sur batterie", "battery"), power ? "1" : "0" }, new[] { T("Veille", "Sleep"), running ? T("bloquée", "blocked") : T("normale", "normal"), "1" } };
+            int cx2 = bc.X + 20;
+            foreach (var ch in chips)
+            {
+                var cf = Vei.F(9f, true); var cf2 = Vei.F(9f); int cwid = Vei.W(g, ch[0], cf) + Vei.W(g, ch[1], cf2) + 44; var cr = new Rectangle(cx2, bc.Y + (bc.Height - 30) / 2, cwid, 30);
+                Color cc = ch[2] == "1" ? Vei.Teal : Vei.Warn;
+                Vei.Fill(g, cr, 15, Color.FromArgb(70, 2, 8, 13)); Vei.Outline(g, cr, 15, Color.FromArgb(70, Vei.Ion));
+                Vei.Txt(g, "\u25CF", Vei.F(7f), cc, cr.X + 12, cr.Y + 9);
+                Vei.Txt(g, ch[0], cf, Vei.Foam, cr.X + 26, cr.Y + 7); Vei.Txt(g, ch[1], cf2, Vei.Dim, cr.X + 30 + Vei.W(g, ch[0], cf), cr.Y + 7);
+                cx2 += cwid + 8;
+            }
+            int bx = bc.Right - 20;
+            string play = T("Jouer en attendant", "Play meanwhile"); int pw2 = PillW(g, play); bx -= pw2;
+            Pill(g, new Rectangle(bx, bc.Y + (bc.Height - 38) / 2, pw2, 38), play, true, () => VeiGo(0));
+            string op = T("Ouvrir le dossier", "Open the folder"); int ow = PillW(g, op); bx -= ow + 10;
+            Pill(g, new Rectangle(bx, bc.Y + (bc.Height - 38) / 2, ow, 38), op, false, () => { try { Process.Start("explorer.exe", "\"" + dest + "\""); } catch { } }, Directory.Exists(dest));
         }
     }
 }

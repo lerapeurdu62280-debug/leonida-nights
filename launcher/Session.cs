@@ -35,12 +35,12 @@ namespace VIctoryLauncher
             // sinon un deuxième Entrée relance une préparation en double (01/12/2026 : trois à la fois).
             if (UseMandy || UseLarp)
             {
-                foreach (var p in Process.GetProcessesByName(UseLarp ? "larp" : "leonida")) { state = GameState.Running; p.Dispose(); }
+                foreach (var p in Process.GetProcessesByName(UseLarp ? LarpProc : "leonida")) { state = GameState.Running; p.Dispose(); }
                 return state;
             }
             // (gameProc is set to null by another thread when the game ends: read once.)
             var gp = gameProc;
-            foreach (var p in Process.GetProcessesByName(UseLarp ? "larp" : UseVamd ? VamdExeName : "victory"))
+            foreach (var p in Process.GetProcessesByName(UseLarp ? LarpProc : UseVamd ? VamdExeName : "victory"))
             {
                 try
                 {
@@ -214,7 +214,7 @@ namespace VIctoryLauncher
         {
             var ids = new List<int>();
             var gp = gameProc; var aw = afterWarm;
-            foreach (var p in Process.GetProcessesByName(UseLarp ? "larp" : UseVamd ? VamdExeName : "victory"))
+            foreach (var p in Process.GetProcessesByName(UseLarp ? LarpProc : UseVamd ? VamdExeName : "victory"))
             {
                 try
                 {

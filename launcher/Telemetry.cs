@@ -77,7 +77,7 @@ namespace VIctoryLauncher
                     try
                     {
                         double sec = 0, mb = 0, maxThread = 0;
-                        foreach (var name in new[] { "larp", "game_scarlett_master" })
+                        foreach (var name in new[] { LarpProc, "game_scarlett_master" })
                             foreach (var p in Process.GetProcessesByName(name))
                                 try
                                 {

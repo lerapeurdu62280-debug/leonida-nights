@@ -57,7 +57,7 @@ namespace VIctoryLauncher
                 try { Process.GetProcessById(pid).WaitForExit(15000); } catch (Exception) { }
             // One launcher at a time: a second start brings the first to the front.
             bool first;
-            using (var one = new Mutex(true, "VI-Launcher-edupode", out first))
+            using (var one = new Mutex(true, Array.IndexOf(args, "--veille-shot") >= 0 ? "VI-Launcher-shot" : "VI-Launcher-edupode", out first))
             {
                 if (!first)
                 {

@@ -184,6 +184,7 @@ namespace VIctoryLauncher
                     case "gauge": g.DrawArc(pen, 3.5f, 6, 17, 17, 180, 180); g.DrawLine(pen, 12, 15, 16, 10); break;
                     case "warn": g.DrawPolygon(pen, new[] { new PointF(12, 3.5f), new PointF(21.5f, 20), new PointF(2.5f, 20) }); g.DrawLine(pen, 12, 10, 12, 14.5f); g.DrawLine(pen, 12, 17.3f, 12, 17.4f); break;
                     case "check": g.DrawEllipse(pen, 3, 3, 18, 18); g.DrawLines(pen, new[] { new PointF(8, 12.5f), new PointF(11, 15.5f), new PointF(16.5f, 9) }); break;
+                    case "iphone": g.DrawRectangle(pen, 6.5f, 2.5f, 11, 19); g.DrawLine(pen, 10.5f, 5.2f, 13.5f, 5.2f); g.DrawLine(pen, 10.5f, 18.8f, 13.5f, 18.8f); break;
                     case "garage": g.DrawLines(pen, new[] { new PointF(2.5f, 16.5f), new PointF(2.5f, 12.5f), new PointF(6, 11.5f), new PointF(8.5f, 7), new PointF(15.5f, 7), new PointF(18.5f, 11.5f), new PointF(21.5f, 12.5f), new PointF(21.5f, 16.5f) }); g.DrawLine(pen, 10, 16.5f, 14, 16.5f); g.DrawEllipse(pen, 5, 14.5f, 4, 4); g.DrawEllipse(pen, 15, 14.5f, 4, 4); break;
                     case "chev": g.DrawLines(pen, new[] { new PointF(9, 5), new PointF(16, 12), new PointF(9, 19) }); break;
                 }
@@ -235,9 +236,11 @@ namespace VIctoryLauncher
         sealed class VHit { public Rectangle R; public Action<MouseButtons> Act; }
         readonly List<VHit> veiHits = new List<VHit>();
         string veiHotKey = "";
-        static readonly string[] VeiPages = { "play", "sante", "essais", "rapports", "reglages", "gauge", "chip", "garage" };
+        static readonly string[] VeiPages = { "play", "sante", "essais", "rapports", "reglages", "gauge", "chip", "garage", "iphone" };
         // L'ordre de la planche de bord : Jouer, Garage, Performances, Santé, Essais, Rapports, Matériel, Réglages.
-        static readonly int[] VeiRail = { 0, 7, 5, 1, 2, 3, 6, 4 };
+        static readonly int[] VeiRailBase = { 0, 7, 5, 1, 2, 3, 6, 4 }, VeiRailPhone = { 0, 7, 8, 5, 1, 2, 3, 6, 4 };
+        // La page iPhone (Pocket-iOS) n'existe que là où Pocket-iOS peut tourner (pas sur NVIDIA, voir PocketOn).
+        int[] VeiRail { get { return hasNvidia ? VeiRailBase : VeiRailPhone; } }
         // Les mesures en direct (LiveTiles) pour les anneaux du réacteur : -1 = inconnu.
         float veiGpu = -1, veiCpu = -1; double veiVramMb = -1, veiRamUsed = -1;
         Rectangle veiCore; int veiCar = 2, veiCash = 1;
@@ -360,7 +363,7 @@ namespace VIctoryLauncher
             if (k == Keys.Enter && veiPage == 0) LeoKey(Keys.Enter);
             else if (k == Keys.F7 && UseLarp) MoneyMenu();
             else if (k == Keys.Escape) { if (veiPage != 0) VeiGo(0); else Close(); }
-            else if (k >= Keys.D1 && k <= Keys.D8) VeiGo(VeiRail[k - Keys.D1]);
+            else if (k >= Keys.D1 && k <= Keys.D9 && k - Keys.D1 < VeiRail.Length) VeiGo(VeiRail[k - Keys.D1]);
             else if (k == Keys.S && veiPage == 0) StopGameCleanly();
             else return false;
             vei.Invalidate();
@@ -481,6 +484,7 @@ namespace VIctoryLauncher
             else if (veiPage == 5) PaintPerf(g, area);
             else if (veiPage == 6) PaintMateriel(g, area);
             else if (veiPage == 7) PaintGarage(g, area);
+            else if (veiPage == 8) PaintIphone(g, area);
             else PaintReglages(g, area);
             if (veiNews) PaintNews(g, size);
         }
@@ -538,7 +542,7 @@ namespace VIctoryLauncher
         // La planche de bord : la navigation, centrée en bas, comme le tableau de bord sous le pare-brise.
         void PaintRail(Graphics g, int w, int top)
         {
-            string[] names = { T("Jouer", "Play"), T("Santé", "Health"), T("Essais", "Trials"), T("Rapports", "Reports"), T("Réglages", "Settings"), T("Performances", "Performance"), T("Matériel", "Hardware"), T("Garage", "Garage") };
+            string[] names = { T("Jouer", "Play"), T("Santé", "Health"), T("Essais", "Trials"), T("Rapports", "Reports"), T("Réglages", "Settings"), T("Performances", "Performance"), T("Matériel", "Hardware"), T("Garage", "Garage"), "iPhone" };
             int iw = 92, n = VeiRail.Length, dw = n * iw + (n - 1) * 4 + 16;
             var dock = new Rectangle((w - dw) / 2, top, dw, 62);
             for (int i = 3; i >= 1; i--) using (var sp = LeonidaArt.Rounded(new RectangleF(dock.X - i * 3, dock.Y + i * 5, dock.Width + i * 6, dock.Height), 22 + i * 3)) using (var sb = new SolidBrush(Color.FromArgb(30, 0, 0, 0))) g.FillPath(sb, sp);
@@ -591,7 +595,24 @@ namespace VIctoryLauncher
             }
             sx += segs * 17 + 10;
             Vei.Txt(g, allOk ? T("NOMINAL", "NOMINAL") : T("À VÉRIFIER", "TO CHECK"), fm, allOk ? Vei.Dim : Vei.Warn, sx, y + 4);
-            sx += Vei.W(g, T("À VÉRIFIER", "TO CHECK"), fm) + 18;
+            sx += Vei.W(g, T("À VÉRIFIER", "TO CHECK"), fm) + 12;
+            // Ce qu'il y a à vérifier, dit en clair, et un clic qui mène à l'endroit où le régler (4 contrôles : Jeu, Moteur, Shaders, Windows).
+            if (!allOk && banner != null)
+            {
+                string[] hint = { T("Jeu : choisis le dossier du jeu (Réglages)", "Game: pick the game folder (Settings)"), T("Moteur : pas installé (Réglages, Moteur)", "Engine: not installed (Settings, Engine)"), T("Shaders : à préparer (accueil)", "Shaders: to prepare (home)"), T("Windows : réglages à corriger (Santé)", "Windows: settings to fix (Health)") };
+                int[] go = { 4, 4, 0, 1 }; int first = -1, nbad = 0;
+                for (int i = 0; i < banner.States.Length && i < hint.Length; i++) if (banner.States[i] != 1) { if (first < 0) first = i; nbad++; }
+                if (first >= 0)
+                {
+                    string why = hint[first] + (nbad > 1 ? "  (+" + (nbad - 1) + ")" : "");
+                    var wf = Vei.F(8.4f, true); int ww = Vei.W(g, why, wf) + 20; var wr = new Rectangle(sx, y - 1, ww, 22); int gp = go[first];
+                    Vei.Fill(g, wr, 11, Color.FromArgb(36, Vei.Warn)); Vei.Outline(g, wr, 11, Color.FromArgb(140, Vei.Warn));
+                    Vei.Txt(g, why, wf, Vei.Warn, wr.X + 10, wr.Y + 3);
+                    Hit(wr, b => VeiGo(gp));
+                    sx += ww + 10;
+                }
+            }
+            sx += 8;
             // La pastille de mise à jour du lanceur.
             bool bad; string pill = UpdatePillText(out bad);
             if (pill != null)
@@ -1414,16 +1435,6 @@ namespace VIctoryLauncher
             else if (sub == 2)
             {
                 if (!hasNvidia) l.Add(Switch("Pocket-iOS", T("Un iPhone virtuel iOS 27 dans le téléphone 3D du jeu (par FaZeBuns) : le jeu démarre avec son moteur et l'iPhone, sans Garage", "A virtual iOS 27 iPhone in the game's 3D phone (by FaZeBuns): the game starts with its engine and the iPhone, without the Garage"), () => PocketOn, on => { if (on && !PocketInstalled) PocketInstall(); else { WriteSetting("pocket_ios", on ? "1" : "0"); SaveSettings(); } }));
-                if (!hasNvidia && PocketInstalled)
-                {
-                    l.Add(Button(T("Garage sur l'iPhone", "Garage on the iPhone"), T("Safari de l'iPhone virtuel : http://10.0.2.2:", "The virtual iPhone's Safari: http://10.0.2.2:") + RemotePort + "/g?k=… (copie l'adresse complète)", T("Copier", "Copy"), () => { try { Clipboard.SetText("http://10.0.2.2:" + RemotePort + "/g?k=" + RemoteToken()); if (remoteListener == null) RemoteStart(true); Log(T("Adresse copiée.", "Address copied.")); } catch (Exception) { } }));
-                    if (PocketMakeProc() != null) PocketMakeWatch();
-                    string mkSt = PocketMakeStatus();
-                    l.Add(Button(T("Créer l'iPhone virtuel", "Create the virtual iPhone"), mkSt != null ? T("En cours : ", "Running: ") + mkSt + T(" · dans ", " · in ") + PocketMakeDest() : PocketVm() != null ? T("Prêt : ", "Ready: ") + PocketVm() : T("Une fois : firmware Apple (plusieurs Go) puis Disk.img, reprend si interrompu · dans ", "Once: Apple firmware (several GB) then Disk.img, resumes if interrupted · in ") + PocketMakeDest(), mkSt != null ? T("Annuler", "Cancel") : (File.Exists(PocketMakeLog) && PocketVm() == null ? T("Reprendre", "Resume") : T("Créer", "Create")), PocketCreateVm));
-                    l.Add(Button(T("Dossier de l'iPhone existant", "Existing iPhone folder"), T("Si Disk.img est déjà quelque part", "If Disk.img is already somewhere"), T("Choisir", "Pick"), PocketPickVm));
-                    l.Add(Button(T("Ajouter des apps (.ipa)", "Add apps (.ipa)"), T("Vos propres .ipa décryptés, installés dans l'iPhone", "Your own decrypted .ipa files, installed on the iPhone"), T("Ajouter", "Add"), PocketAddIpa));
-                    l.Add(Button(T("Retirer une app", "Remove an app"), T("Liste des apps de l'iPhone", "List of the iPhone's apps"), T("Retirer", "Remove"), PocketRemoveIpa));
-                }
                 l.Add(Button(T("Version de ", "Version of ") + LarpName, (LarpInstalledTag().Length > 0 ? T("Installée : ", "Installed: ") + LarpInstalledTag() : T("Pas installé", "Not installed")) + (larpNewTag != null ? T(" · disponible : ", " · available: ") + larpNewTag : ""), larpNewTag != null || !LarpInstalled ? T("Mettre à jour", "Update") : T("Réinstaller", "Reinstall"), LarpInstall, larpNewTag != null || !LarpInstalled));
                 l.Add(new VOpt { Kind = "seg", Title = T("Canal de mise à jour", "Update channel"), Desc = T("Les candidates sont des préversions à tester", "Release candidates are previews to test"), Labels = new[] { T("La plus récente", "Newest"), T("Stable seulement", "Stable only") }, Cur = () => LarpChannel == "stable" ? 1 : 0, Pick = i => { WriteSetting("larp_channel", i == 1 ? "stable" : "recent"); larpNewAt = DateTime.MinValue; larpNewTag = null; SaveSettings(); } });
                 l.Add(Button(T("Revenir à la version précédente", "Go back to the previous version"), LarpKeptTag().Length > 0 ? string.Format(T("La {0} est gardée de côté à chaque mise à jour", "{0} is kept aside at each update"), LarpKeptTag()) : T("Une copie est gardée à chaque mise à jour", "A copy is kept at each update"), T("Revenir", "Go back"), LarpRestorePrevious));
