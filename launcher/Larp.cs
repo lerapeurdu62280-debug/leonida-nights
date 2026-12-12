@@ -164,6 +164,17 @@ namespace VIctoryLauncher
                 "New engine for NVIDIA cards: VODKA.\n\nIt is a LARP build tuned for RTX (by skuza): +15 to 30% frames per second claimed, about 1 GB less card memory, DLSS frame generation on RTX 20/30/40.\n\nYour saves and settings stay the same, and every launcher option works the same way (Garage, auto settings, reports). You can go back to LARP any time (Options > NVIDIA engine).\n\nThe first start prepares its shaders (long, once).\n\nSwitch to VODKA now?");
             if (MessageBox.Show(this, msg, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) VodkaUse(true);
         }
+        // 1.0.69 : sous 40 vraies images/s, la génération d'images invente une image sur deux à partir d'images trop éloignées :
+        // ce qui bouge vite se dédouble (Ludo, RX 6600 à ~22 FPS : le pare-chocs en double en conduisant). Coupée une fois après
+        // une partie mesurée sous 40 ; le joueur peut la remettre, on ne la recoupe pas.
+        void LarpFgLowOnce()
+        {
+            if (!UseLarp || ReadSetting("larp_fg_low_v1") != null || LarpGameUp() || LarpGet("frame_generation") == "off") return;
+            var run = VeiRun(); if (run.Fps.Count < 5 || run.Avg >= 40) return;
+            WriteSetting("larp_fg_low_v1", "1"); SaveSettings();
+            try { LarpSet("frame_generation", "off"); } catch (Exception ex) { Log("LARP frame_generation : " + ex.Message); return; }
+            Log(string.Format(T("Génération d'images coupée : ta partie tournait à {0:0} vraies images/s, en dessous de 40 elle dédouble ce qui bouge vite. Tu peux la remettre dans les options.", "Frame generation off: your game ran at {0:0} real FPS; under 40 it doubles fast-moving things. You can turn it back on in the options."), run.Avg));
+        }
         // 1.0.55 : génération d'images FSR activée une fois par défaut (le joueur peut la recouper ensuite).
         void LarpFgDefaultOnce()
         {
@@ -272,10 +283,13 @@ namespace VIctoryLauncher
                         web.DownloadProgressChanged += (s, e) => { int pct = e.ProgressPercentage / 10 * 10; if (pct != last) { last = pct; say(nm + " : " + name + " " + pct + " %"); } };
                         say(nm + T(" : téléchargement de ", ": downloading ") + name);
                         web.DownloadFileTaskAsync(new Uri(url), zip).Wait();
+                        // VODKA est hors de larpcity : sans empreinte publiée pour ce zip, on refuse de l'installer.
+                        if (vodka && shaUrl == null) throw new InvalidOperationException(T("VODKA : pas d'empreinte SHA-256 publiée, installation refusée.", "VODKA: no SHA-256 published, install refused."));
                         if (shaUrl != null)
                         {
                             string sums = web.DownloadString(shaUrl), want = null;
                             foreach (var line in sums.Split('\n')) if (line.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0) { want = line.Trim().Split(' ')[0].ToLowerInvariant(); break; }
+                            if (want == null && vodka) throw new InvalidOperationException(T("VODKA : le zip n'est pas dans SHA256SUMS.txt, installation refusée.", "VODKA: the zip is not in SHA256SUMS.txt, install refused."));
                             if (want != null)
                             {
                                 string got;
@@ -498,6 +512,7 @@ namespace VIctoryLauncher
             }
             } finally { TelemetryStop(); }
             TelemetryFinish(log); // analyse du journal entier, écrite dans logs\mesures
+            Post(LarpFgLowOnce);
             // Envoi automatique après chaque partie (si le joueur l'a accepté) : un plantage part comme tel, sinon la partie
             // (matériel, réglages, FPS). Avant la 1.0.61, LARP n'envoyait jamais rien.
             string tail = ""; try { tail = ReadShared(log); tail = tail.Substring(Math.Max(0, tail.Length - 200000)); } catch (Exception) { }
