@@ -246,6 +246,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.75", "Cartes NVIDIA RTX : VODKA devient le moteur, installé et mis à jour tout seul ; l'ancien LARP est supprimé (sauvegardes et réglages gardés). LARP reste pour les cartes AMD." },
             new[] { "1.0.74", "Pocket-iOS : tant que l'iPhone virtuel n'est pas fabriqué (2 à 4 heures, une fois), le jeu se lance normalement sans l'iPhone ; la fabrication tourne en priorité basse." },
             new[] { "1.0.73", "Pocket-iOS s'installe aussi quand le lanceur est sur un autre disque que Windows. Télécommande : code secret plus solide (l'ancien est remplacé : recopie l'adresse) et jamais écrit dans les rapports ; la télécommande de l'iPhone reste sur ton PC seulement." },
             new[] { "1.0.72", "Pocket-iOS (cartes non NVIDIA) : un iPhone virtuel iOS 27 dans le téléphone 3D du jeu, installé et piloté depuis Options > Moteur (iPhone, apps .ipa, jeu). Notre Garage marche aussi depuis Safari sur l'iPhone." },
@@ -267,6 +268,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.75", "NVIDIA RTX cards: VODKA becomes the engine, installed and updated by itself; the old LARP is removed (saves and settings kept). LARP stays for AMD cards." },
             new[] { "1.0.74", "Pocket-iOS: until the virtual iPhone is built (2 to 4 hours, once), the game starts normally without the iPhone; the build runs at low priority." },
             new[] { "1.0.73", "Pocket-iOS now installs when the launcher is on a different drive from Windows. Remote: stronger secret code (the old one is replaced: copy the address again) and never written into reports; the iPhone's remote stays on your PC only." },
             new[] { "1.0.72", "Pocket-iOS (non-NVIDIA cards): a virtual iOS 27 iPhone in the game's 3D phone, installed and driven from Options > Engine (iPhone, .ipa apps, game). Our Garage also works from Safari on the iPhone." },
@@ -634,7 +636,7 @@ namespace VIctoryLauncher
                 }
             }
             catch (Exception) { }
-            if (larpNewTag != null) list.Add(string.Format(T("La version {0} de LARP est disponible", "LARP version {0} is available"), larpNewTag));
+            if (larpNewTag != null) list.Add(string.Format(T("La version {0} de ", "Version {0} of ") + LarpName + T(" est disponible", " is available"), larpNewTag));
             if (list.Count == 0 || list.Count == 1 && larpNewTag != null) { list.Add(T("Vos sauvegardes sont copiées avant chaque partie", "Your saves are copied before each game")); list.Add(T("Plus de mémoire libre sur la carte = moins de saccades", "More free card memory = fewer stutters")); }
             return list.ToArray();
         }
@@ -1197,7 +1199,7 @@ namespace VIctoryLauncher
         }
 
         // ------------------------------------------------------------ la page Réglages
-        string[] VeiSubNames { get { return new[] { T("Image", "Picture"), T("Jeu et commandes", "Game and controls"), T("Moteur LARP", "LARP engine"), T("Sauvegardes et espace", "Saves and space"), T("Lanceur", "Launcher"), T("Rapports et vie privée", "Reports and privacy"), T("Profils et partage", "Profiles and sharing"),
+        string[] VeiSubNames { get { return new[] { T("Image", "Picture"), T("Jeu et commandes", "Game and controls"), T("Moteur ", "Engine ") + (UseVodka ? "VODKA" : "LARP"), T("Sauvegardes et espace", "Saves and space"), T("Lanceur", "Launcher"), T("Rapports et vie privée", "Reports and privacy"), T("Profils et partage", "Profiles and sharing"),
             T("Qualité du jeu", "Game quality"), T("Ombres et lumière", "Shadows and light"), T("Textures et distances", "Textures and distances"), T("Eau, nature et effets", "Water, nature, effects"), T("Moteur avancé", "Advanced engine"), T("Clavier et souris", "Keyboard and mouse") }; } }
         // L'ordre du menu : d'abord l'image, puis la qualité fine, puis le jeu, le moteur et le lanceur.
         static readonly int[] VeiSubOrder = { 0, 7, 8, 9, 10, 11, 1, 12, 2, 3, 4, 5, 6 };
@@ -1420,7 +1422,6 @@ namespace VIctoryLauncher
                     l.Add(Button(T("Ajouter des apps (.ipa)", "Add apps (.ipa)"), T("Vos propres .ipa décryptés, installés dans l'iPhone", "Your own decrypted .ipa files, installed on the iPhone"), T("Ajouter", "Add"), PocketAddIpa));
                     l.Add(Button(T("Retirer une app", "Remove an app"), T("Liste des apps de l'iPhone", "List of the iPhone's apps"), T("Retirer", "Remove"), PocketRemoveIpa));
                 }
-                if (hasNvidia) l.Add(new VOpt { Kind = "seg", Title = T("Moteur NVIDIA", "NVIDIA engine"), Desc = T("VODKA : LARP plus rapide pour RTX (+15 à 30 % annoncés), mêmes sauvegardes", "VODKA: a faster LARP for RTX (+15 to 30% claimed), same saves"), Labels = new[] { "LARP", "VODKA" }, Cur = () => UseVodka ? 1 : 0, Pick = i => VodkaUse(i == 1) });
                 l.Add(Button(T("Version de ", "Version of ") + LarpName, (LarpInstalledTag().Length > 0 ? T("Installée : ", "Installed: ") + LarpInstalledTag() : T("Pas installé", "Not installed")) + (larpNewTag != null ? T(" · disponible : ", " · available: ") + larpNewTag : ""), larpNewTag != null || !LarpInstalled ? T("Mettre à jour", "Update") : T("Réinstaller", "Reinstall"), LarpInstall, larpNewTag != null || !LarpInstalled));
                 l.Add(new VOpt { Kind = "seg", Title = T("Canal de mise à jour", "Update channel"), Desc = T("Les candidates sont des préversions à tester", "Release candidates are previews to test"), Labels = new[] { T("La plus récente", "Newest"), T("Stable seulement", "Stable only") }, Cur = () => LarpChannel == "stable" ? 1 : 0, Pick = i => { WriteSetting("larp_channel", i == 1 ? "stable" : "recent"); larpNewAt = DateTime.MinValue; larpNewTag = null; SaveSettings(); } });
                 l.Add(Button(T("Revenir à la version précédente", "Go back to the previous version"), LarpKeptTag().Length > 0 ? string.Format(T("La {0} est gardée de côté à chaque mise à jour", "{0} is kept aside at each update"), LarpKeptTag()) : T("Une copie est gardée à chaque mise à jour", "A copy is kept at each update"), T("Revenir", "Go back"), LarpRestorePrevious));
@@ -1440,7 +1441,7 @@ namespace VIctoryLauncher
                 l.Add(Button(T("Exporter en zip", "Export as zip"), T("Un fichier sur le Bureau", "A file on the Desktop"), T("Exporter", "Export"), ExportSave));
                 l.Add(Button(T("Importer un zip", "Import a zip"), T("Remplace la sauvegarde actuelle après copie de sécurité", "Replaces the current save after a safety copy"), T("Importer", "Import"), ImportSave));
                 l.Add(PathOpt(T("Dossier des copies", "Backups folder"), T("Une copie datée à chaque partie, jamais écrasée", "A dated copy for each game, never overwritten"), () => SaveBackups, T("Ouvrir", "Open"), () => OpenFolder(SaveBackups)));
-                l.Add(PathOpt(T("Dossier des sauvegardes", "Saves folder"), T("Les sauvegardes du jeu, côté LARP", "The game's saves, LARP side"), () => SavesDir, T("Ouvrir", "Open"), () => OpenFolder(SavesDir)));
+                l.Add(PathOpt(T("Dossier des sauvegardes", "Saves folder"), T("Les sauvegardes du jeu", "The game's saves"), () => SavesDir, T("Ouvrir", "Open"), () => OpenFolder(SavesDir)));
                 l.Add(new VOpt { Kind = "gauge", Title = T("Jeu", "Game"), Desc = VeiDiskText(gameBox.Text), Frac = () => VeiDiskUsed(gameBox.Text) });
                 l.Add(new VOpt { Kind = "gauge", Title = T("Moteur et caches", "Engine and caches"), Desc = VeiDiskText(LarpDir), Frac = () => VeiDiskUsed(LarpDir) });
                 l.Add(Button(T("Ouvrir le cache des shaders", "Open the shader cache"), T("Reconstruit tout seul au prochain lancement si vous le videz", "Rebuilds by itself at the next start if you empty it"), T("Ouvrir", "Open"), () => OpenFolder(Path.Combine(LarpDir, "cache"))));

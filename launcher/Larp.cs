@@ -68,7 +68,9 @@ namespace VIctoryLauncher
         // VODKA (skuza-oss/vodka, GPL-3.0) : version de LARP plus rapide, NVIDIA RTX seulement. Même chemin que LARP dans le
         // lanceur (toutes les options, le Garage, les rapports) ; son propre dossier (moteur, cache, journaux, mods),
         // mais les sauvegardes et réglages du jeu restent ceux du dossier LARP : on change de version sans perdre sa partie.
-        bool UseVodka { get { return hasNvidia && ReadSetting("larp_build") == "vodka"; } }
+        // Depuis la 1.0.75 : VODKA est le moteur de toute carte NVIDIA, installé et mis à jour tout seul ; LARP reste pour AMD (et en secours
+        // si VODKA n'a pas pu s'installer : réglage larp_build=larp, réessayé à chaque ouverture).
+        bool UseVodka { get { return hasNvidia && anyRtx && ReadSetting("larp_build") != "larp"; } } // VODKA : RTX seulement (une GTX garde LARP)
         string LarpHome { get { return ReadSetting("larp_dir") ?? Path.Combine(root, "larp"); } }
         string LarpDataDir { get { return Path.Combine(LarpHome, "data"); } }
         string LarpDir { get { return UseVodka ? Path.Combine(root, "vodka") : LarpHome; } }
@@ -144,7 +146,7 @@ namespace VIctoryLauncher
             Log(T("Budget de streaming remis en automatique : forcé à 3000 Mo, il faisait perdre la carte au jeu.", "Streaming budget back to automatic: forced to 3000 MB, it made the game lose the card."));
         }
         // Passe de LARP à VODKA (ou l'inverse) ; installe VODKA s'il manque.
-        void VodkaUse(bool on)
+        void VodkaUse(bool on, bool silent = false)
         {
             if (busyNow || State() != GameState.None) { Log(T("Ferme le jeu avant de changer de moteur.", "Close the game before changing engine.")); return; }
             if (on == UseVodka) return;
@@ -160,7 +162,7 @@ namespace VIctoryLauncher
             catch (Exception ex) { Log("Garage : " + ex.Message); }
             larpNewAt = DateTime.MinValue; larpNewTag = null;
             Log(T("Moteur NVIDIA : ", "NVIDIA engine: ") + LarpName + T(" (sauvegardes et réglages gardés).", " (saves and settings kept)."));
-            if (on && !LarpInstalled) LarpInstall();
+            if (on && !LarpInstalled) LarpInstall(silent);
             Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
         }
         // 1.0.68 : VODKA proposé une fois aux joueurs NVIDIA RTX (rapports RTX 3050 à ~15 FPS, carte à 100 %).
@@ -168,20 +170,26 @@ namespace VIctoryLauncher
         bool vodkaAutoTried;
         void VodkaAutoUpdate()
         {
-            if (vodkaAutoTried || !UseVodka || !LarpInstalled || busyNow || State() != GameState.None || LarpGameUp()) return;
-            if (LarpInstalledTag() == VodkaTag) return;
+            if (vodkaAutoTried || !hasNvidia || !anyRtx || !UseLarp || busyNow || State() != GameState.None || LarpGameUp()) return;
+            if (UseVodka && LarpInstalled && LarpInstalledTag() == VodkaTag) return;
             vodkaAutoTried = true;
-            Log(T("VODKA : mise à jour automatique vers ", "VODKA: automatic update to ") + VodkaTag);
-            LarpInstall(true);
+            Log(T("VODKA : installation ou mise à jour automatique (", "VODKA: automatic install or update (") + VodkaTag + ")");
+            if (UseVodka) LarpInstall(true); else VodkaUse(true, true); // VodkaUse garde l'argent et les lieux du Garage
         }
-        void VodkaOfferOnce()
+        // Une fois VODKA installé à jour, l'ancien LARP (moteur, cache, copie de retour, fichiers d'aide) est supprimé : un seul moteur sur NVIDIA.
+        // Les sauvegardes, réglages, mods et journaux (dossier LARP\data, mods, logs) restent : VODKA les partage.
+        void LarpRemoveOld()
         {
-            if (!UseLarp || !hasNvidia || !anyRtx || integratedOnly || ReadSetting("vodka_offer_v1") != null || busyNow || State() != GameState.None) return;
-            WriteSetting("vodka_offer_v1", "1"); SaveSettings();
-            if (UseVodka) return;
-            var msg = T("Nouveau moteur pour les cartes NVIDIA : VODKA.\n\nC'est une version de LARP optimisée pour les RTX (par skuza) : +15 à 30 % d'images par seconde annoncés, environ 1 Go de mémoire de carte en moins, génération d'images DLSS possible sur RTX 20/30/40.\n\nTes sauvegardes et réglages restent les mêmes, et toutes les options du lanceur marchent pareil (Garage, réglages auto, rapports). Tu peux revenir à LARP quand tu veux (Options > Moteur NVIDIA).\n\nLe premier lancement prépare ses shaders (long, une seule fois).\n\nPasser à VODKA maintenant ?",
-                "New engine for NVIDIA cards: VODKA.\n\nIt is a LARP build tuned for RTX (by skuza): +15 to 30% frames per second claimed, about 1 GB less card memory, DLSS frame generation on RTX 20/30/40.\n\nYour saves and settings stay the same, and every launcher option works the same way (Garage, auto settings, reports). You can go back to LARP any time (Options > NVIDIA engine).\n\nThe first start prepares its shaders (long, once).\n\nSwitch to VODKA now?");
-            if (MessageBox.Show(this, msg, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) VodkaUse(true);
+            if (!UseVodka || busyNow || State() != GameState.None || LarpGameUp()) return;
+            string home = LarpHome;
+            if (!File.Exists(Path.Combine(home, "bin", "larp.exe")) || !LarpInstalled || LarpInstalledTag() != VodkaTag) return;
+            try
+            {
+                foreach (var d in new[] { "bin", "cache", "retour" }) { string p = Path.Combine(home, d); if (Directory.Exists(p)) Directory.Delete(p, true); }
+                foreach (var f in Directory.GetFiles(home)) { string n = Path.GetFileName(f).ToLowerInvariant(); if (n.EndsWith(".cmd") || n.EndsWith(".md") || n == "license.txt" || n == "readme.txt" || n == "build.txt" || n == "controls.example.ini") File.Delete(f); }
+                Log(T("Ancien moteur LARP supprimé (VODKA le remplace). Sauvegardes et réglages gardés.", "Old LARP engine removed (VODKA replaces it). Saves and settings kept."));
+            }
+            catch (Exception ex) { Log("LARP : " + ex.Message); }
         }
         // 1.0.69 : sous 40 vraies images/s, la génération d'images invente une image sur deux à partir d'images trop éloignées :
         // ce qui bouge vite se dédouble (Ludo, RX 6600 à ~22 FPS : le pare-chocs en double en conduisant). Coupée une fois après
