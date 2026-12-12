@@ -50,13 +50,22 @@ namespace VIctoryLauncher
         // affiche l'étape en cours, empêche la veille, et « Annuler » passe par le fichier .cancel (l'assistant sait reprendre où il s'est arrêté).
         [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
         string PocketMakeLog { get { return Path.Combine(PocketDir, "make.log"); } }
-        string PocketMakePidFile { get { return Path.Combine(PocketDir, "make.pid"); } }
         System.Windows.Forms.Timer pocketTimer; long pocketLogPos;
 
+        // La création en cours, quel que soit celui qui l'a lancée (ce lanceur, un ancien, à la main) : on cherche vphone-make.ps1 dans les lignes de commande
+        // (une deuxième création échouerait : le journal et le verrou WSL sont pris). Résultat gardé 3 s, la page se redessine chaque seconde.
+        Process pocketProc; DateTime pocketProcAt = DateTime.MinValue;
         Process PocketMakeProc()
         {
-            try { var p = Process.GetProcessById(int.Parse(File.ReadAllText(PocketMakePidFile).Trim())); if (!p.HasExited && p.ProcessName.ToLowerInvariant() == "powershell") return p; } catch { }
-            return null;
+            if ((DateTime.Now - pocketProcAt).TotalSeconds < 3) { try { return pocketProc != null && !pocketProc.HasExited ? pocketProc : null; } catch { return null; } }
+            pocketProcAt = DateTime.Now; pocketProc = null;
+            try
+            {
+                using (var q = new System.Management.ManagementObjectSearcher("SELECT ProcessId FROM Win32_Process WHERE Name = 'powershell.exe' AND CommandLine LIKE '%vphone-make.ps1%'"))
+                    foreach (System.Management.ManagementObject o in q.Get()) { try { pocketProc = Process.GetProcessById(Convert.ToInt32(o["ProcessId"])); break; } catch { } }
+            }
+            catch { }
+            return pocketProc;
         }
         // Disque de destination : celui du lanceur s'il a la place (64 Go + marge), sinon le disque fixe le plus libre.
         string PocketMakeDest()
@@ -93,7 +102,7 @@ namespace VIctoryLauncher
             Log(T("iPhone virtuel : création lancée dans ", "Virtual iPhone: creation started in ") + dest + T(" (2 à 4 h la première fois, elle reprend si on l'arrête). Garde le PC allumé.", " (2-4 h the first time, it resumes if stopped). Keep the PC on."));
             var psi = new ProcessStartInfo("powershell", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(PocketApp, "vphone-make.ps1") + "\" -Destination \"" + dest.TrimEnd('\\') + "\" -Log \"" + PocketMakeLog + "\" -Device \"iPhone17,3\"") { WorkingDirectory = PocketApp, UseShellExecute = false, CreateNoWindow = true };
             var mk = Process.Start(psi);
-            try { File.WriteAllText(PocketMakePidFile, mk.Id.ToString()); } catch { }
+            pocketProc = mk; pocketProcAt = DateTime.Now;
             try { pocketLogPos = new FileInfo(PocketMakeLog).Length; } catch { pocketLogPos = 0; }
             PocketMakeWatch();
         }
@@ -271,6 +280,7 @@ namespace VIctoryLauncher
             int reached = PocketReached(lines, out done, out failed);
             var proc = PocketMakeProc(); bool running = proc != null; bool ready = PocketVm() != null && !running;
             if (ready) reached = 7;
+            if (running) PocketMakeWatch();
             string btn = !PocketInstalled ? T("Installer Pocket-iOS", "Install Pocket-iOS") : running ? T("Annuler", "Cancel") : ready ? null : (reached > 0 ? T("Reprendre", "Resume") : T("Créer l'iPhone", "Create the iPhone"));
             Action act = !PocketInstalled ? (Action)PocketInstall : PocketCreateVm;
             int y = PageHead(g, a, T("IPHONE VIRTUEL", "VIRTUAL IPHONE"), ready ? T("Ton iPhone est prêt", "Your iPhone is ready") : T("Fabrication de l'iPhone virtuel", "Making the virtual iPhone"), btn, act, !running && !ready);
