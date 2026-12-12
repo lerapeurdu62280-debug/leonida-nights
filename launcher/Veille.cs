@@ -246,6 +246,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.74", "Pocket-iOS : tant que l'iPhone virtuel n'est pas fabriqué (2 à 4 heures, une fois), le jeu se lance normalement sans l'iPhone ; la fabrication tourne en priorité basse." },
             new[] { "1.0.73", "Pocket-iOS s'installe aussi quand le lanceur est sur un autre disque que Windows. Télécommande : code secret plus solide (l'ancien est remplacé : recopie l'adresse) et jamais écrit dans les rapports ; la télécommande de l'iPhone reste sur ton PC seulement." },
             new[] { "1.0.72", "Pocket-iOS (cartes non NVIDIA) : un iPhone virtuel iOS 27 dans le téléphone 3D du jeu, installé et piloté depuis Options > Moteur (iPhone, apps .ipa, jeu). Notre Garage marche aussi depuis Safari sur l'iPhone." },
             new[] { "1.0.71", "Garage : l'argent gardé et les 6 lieux de téléportation suivent quand tu passes de LARP à VODKA ou l'inverse." },
@@ -266,6 +267,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.74", "Pocket-iOS: until the virtual iPhone is built (2 to 4 hours, once), the game starts normally without the iPhone; the build runs at low priority." },
             new[] { "1.0.73", "Pocket-iOS now installs when the launcher is on a different drive from Windows. Remote: stronger secret code (the old one is replaced: copy the address again) and never written into reports; the iPhone's remote stays on your PC only." },
             new[] { "1.0.72", "Pocket-iOS (non-NVIDIA cards): a virtual iOS 27 iPhone in the game's 3D phone, installed and driven from Options > Engine (iPhone, .ipa apps, game). Our Garage also works from Safari on the iPhone." },
             new[] { "1.0.71", "Garage: your kept money and the 6 teleport spots follow you when you switch between LARP and VODKA." },
@@ -1673,7 +1675,7 @@ namespace VIctoryLauncher
         }
 
         // ------------------------------------------------------------ la page Garage (mod Leonida Menu en mode caché)
-        string GarageDir { get { return Path.Combine(PocketOn ? PocketDir : LarpDir, "mods"); } }
+        string GarageDir { get { return Path.Combine(PocketReady ? PocketDir : LarpDir, "mods"); } }
         // Ligne 1 du fichier d'état du mod : pret=1 quand il est accroché au jeu ; ligne 2 : son dernier message.
         string[] GarageStatus()
         {

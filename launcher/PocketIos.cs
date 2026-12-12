@@ -17,6 +17,8 @@ namespace VIctoryLauncher
         // Interrupteur « Jouer avec Pocket-iOS » : même moteur de jeu, mais celui de Pocket-iOS (bin\larp.exe) + l'iPhone virtuel.
         // Masqué sur NVIDIA (VODKA) tant que Pocket-iOS n'a pas de version compatible.
         bool PocketOn { get { return ReadSetting("pocket_ios") == "1" && PocketInstalled && UseLarp && !hasNvidia; } }
+        // Tant que l'iPhone virtuel n'existe pas (sa fabrication dure des heures), on joue normalement avec le moteur habituel.
+        bool PocketReady { get { return PocketOn && PocketVm() != null; } }
         string PocketApp { get { return Path.Combine(PocketDir, "vphone-runtime", "app"); } }
 
         // Dossier du téléphone virtuel (celui qui contient Disk.img) : réglage, dossier voisin, ou liste de vphone.
@@ -44,8 +46,10 @@ namespace VIctoryLauncher
         void PocketCreateVm()
         {
             if (!PocketNeed(false)) return;
-            Log(T("iPhone virtuel : l'assistant s'ouvre (firmware Apple, plusieurs Go, une seule fois). Crée-le dans ", "Virtual iPhone: the assistant opens (Apple firmware, several GB, once). Create it in ") + Path.Combine(PocketDir, "vphone-ios27"));
-            Process.Start(new ProcessStartInfo("powershell", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(PocketApp, "vphone.ps1") + "\" -Gui") { WorkingDirectory = PocketApp });
+            Log(T("iPhone virtuel : l'assistant s'ouvre. Compte 2 à 4 heures (une seule fois), environ 150 Go libres et 10 Go de mémoire ; tu peux jouer sans l'iPhone en attendant. Crée-le dans ", "Virtual iPhone: the assistant opens. Allow 2 to 4 hours (once), about 150 GB free and 10 GB of memory; you can play without the iPhone meanwhile. Create it in ") + Path.Combine(PocketDir, "vphone-ios27"));
+            // Priorité basse (les programmes lancés par l'assistant la gardent) : le PC reste utilisable, le jeu aussi (sans l'iPhone) pendant la fabrication.
+            var mk = Process.Start(new ProcessStartInfo("powershell", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(PocketApp, "vphone.ps1") + "\" -Gui") { WorkingDirectory = PocketApp });
+            try { mk.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
         }
         void PocketPickVm()
         {
@@ -87,7 +91,7 @@ namespace VIctoryLauncher
         {
             if (remoteListener == null) RemoteStart(true); // Garage depuis le Safari de l'iPhone virtuel : cet ordinateur seulement, jamais le réseau
             Log(T("Garage sur l'iPhone : Options > Moteur > Garage sur l'iPhone copie l'adresse à ouvrir dans Safari.", "Garage on the iPhone: Options > Engine > Garage on the iPhone copies the address to open in Safari."));
-            string vm = PocketVm(); if (vm == null) throw new InvalidOperationException(T("Pocket-iOS : pas d'iPhone virtuel. Options > Moteur > Créer l'iPhone virtuel.", "Pocket-iOS: no virtual iPhone. Options > Engine > Create the virtual iPhone."));
+            string vm = PocketVm();
             string app = PocketApp;
             var e = psi.EnvironmentVariables;
             e["LARP_GAME_DIR"] = gameDir; e["LARP_TRAINER"] = "0";

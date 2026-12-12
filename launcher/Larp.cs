@@ -499,7 +499,7 @@ namespace VIctoryLauncher
         }
         void PlayLarp(string gameDir, string unusedLog)
         {
-            bool pocket = PocketOn;
+            bool pocket = PocketReady;
             if (!pocket && !File.Exists(LarpExe)) throw new FileNotFoundException("LARP introuvable : " + LarpExe);
             if (LarpGet("frame_generation") != "off" && (LarpGet("upscaler") == "default" || LarpGet("upscaler") == "off"))
                 LarpSet("frame_generation", "2x");
