@@ -3,21 +3,23 @@
 </p>
 
 <p align="center">
-  <strong>Le lanceur Windows de LarpCity pour cartes NVIDIA et AMD.</strong><br>
-  Il installe le moteur, règle l'image, surveille la machine en direct, pilote le ventilateur et diagnostique les lenteurs.<br>
-  Une interface façon menu de jeu. <kbd>Entrée</kbd> pour jouer.
+  <strong>Le lanceur Windows de Leonida pour cartes NVIDIA et AMD.</strong><br>
+  Il installe le bon moteur, règle l'image, surveille la machine en direct, pilote le ventilateur, diagnostique les lenteurs<br>
+  et prépare même un iPhone virtuel dans le jeu. Une interface « planche de bord » : <kbd>Entrée</kbd> pour jouer.
 </p>
 
 <p align="center">
-  <a href="https://github.com/lerapeurdu62280-debug/leonida-nights/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/lerapeurdu62280-debug/leonida-nights?style=for-the-badge&color=ff4fa3&labelColor=1a0b2e&label=version"></a>
-  <img alt="Windows 10 / 11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-ffb347?style=for-the-badge&labelColor=1a0b2e">
+  <a href="https://github.com/lerapeurdu62280-debug/leonida-nights/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/lerapeurdu62280-debug/leonida-nights?style=for-the-badge&color=ffb347&labelColor=1a0b2e&label=version"></a>
+  <img alt="Windows 10 / 11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-ff8a3d?style=for-the-badge&labelColor=1a0b2e">
   <img alt="NVIDIA et AMD" src="https://img.shields.io/badge/GPU-NVIDIA%20%C2%B7%20AMD-8a6bff?style=for-the-badge&labelColor=1a0b2e">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-38e8c6?style=for-the-badge&labelColor=1a0b2e"></a>
 </p>
 
 <p align="center">
   <a href="#-installation-en-3-minutes">Installation</a> ·
-  <a href="#-le-tableau-de-bord">Tableau de bord</a> ·
+  <a href="#-linterface">Interface</a> ·
+  <a href="#-les-moteurs">Moteurs</a> ·
+  <a href="#-liphone-virtuel">iPhone</a> ·
   <a href="#-ventilation-sans-msi-afterburner">Ventilation</a> ·
   <a href="#-pipelines-de-shaders">Pipelines</a> ·
   <a href="#-diagnostic-des-fps">Diagnostic</a> ·
@@ -31,50 +33,87 @@
 
 | | |
 |---|---|
-| **🎮 Jouer sans friction** | Choisis ton dossier de jeu, règle l'upscaler, la génération d'images, la limite de FPS et le budget de streaming, puis lance. Les réglages adaptés à ta carte sont proposés d'emblée. |
-| **📦 Le moteur, installé pour toi** | Leonida Nights télécharge le moteur officiel [LarpCity](https://github.com/larpcity/larp/releases) qui convient à ta carte (build NVIDIA ou AMD), vérifie l'archive et la met à jour. Tes sauvegardes, réglages et caches ne sont jamais touchés. |
-| **📊 Un tableau de bord vivant** | Processeur, carte, mémoire vidéo, RAM, température et puissance en tuiles néon sur l'accueil, et en jauges dans le jeu (<kbd>F4</kbd> pour les masquer). |
+| **🎮 Jouer sans friction** | Choisis ton dossier de jeu, règle l'upscaler, la génération d'images, la limite de FPS et le budget de streaming, puis lance. Les réglages adaptés à ta carte sont proposés d'emblée (bouton **Auto**). |
+| **📦 Le moteur, installé pour toi** | Leonida Nights installe le moteur qui convient à ta carte (**VODKA** sur NVIDIA RTX, **LARP AMD** sur Radeon), vérifie l'archive (SHA-256) et le met à jour. Tes sauvegardes, réglages et caches ne sont jamais touchés. |
+| **📊 Une planche de bord vivante** | FPS, processeur, carte, mémoire vidéo, RAM, température et puissance en verre dépoli sur l'accueil, et en jauges dans le jeu (<kbd>F4</kbd> pour les masquer). |
+| **📱 iPhone virtuel** | Fabrication et pilotage de [Pocket-iOS](#-liphone-virtuel) depuis le lanceur : un iPhone dans le jeu, avec suivi, annulation et reprise. |
+| **🚗 Garage et argent** | Véhicules, soin, police, météo, argent : depuis le lanceur (<kbd>F7</kbd>), et le Garage aussi depuis l'iPhone. |
 | **🌀 Ventilation intégrée** | Cinq modes pour le ventilateur de ta carte, avec garde-fous. Plus besoin d'ouvrir MSI Afterburner. |
 | **🧪 Pipelines sous contrôle** | Préparation des pipelines de shaders avec notification « prêt », et avertissement avant de jouer s'il en reste à fabriquer. |
 | **🔎 Diagnostic des lenteurs** | Test de 2 minutes, recherche de la cause des FPS bas, rapport de performances détaillé (envoi uniquement si tu l'acceptes). |
 | **🧰 Une boîte à outils** | Vérification et installation des DLL nécessaires, compilateur de shaders, installation de logiciels utiles par winget. |
 
-> **Pas de promesse de FPS.** Les performances dépendent du moteur, de la scène, du processeur, de la carte et des réglages. Leonida Nights règle, mesure et explique ; il ne change pas ce que le moteur peut faire. À titre de repère, les développeurs de LarpCity mesurent environ 20 à 22 FPS de médiane sur une RTX 3070 Ti en conduite.
+> **Pas de promesse de FPS.** Les performances dépendent du moteur, de la scène, du processeur, de la carte et des réglages. Leonida Nights règle, mesure et explique ; il ne change pas ce que le moteur peut faire. Le lanceur n'enlève ni les ralentissements de compilation de shaders, ni les limites du processeur : il t'aide à les repérer.
 
 ---
 
 ## ✦ Installation en 3 minutes
 
 1. **Télécharge** `Leonida-Nights.exe` sur la [page des releases](https://github.com/lerapeurdu62280-debug/leonida-nights/releases/latest) et place-le dans le dossier de ton choix. Il se met ensuite à jour tout seul (mises à jour signées et vérifiées).
-2. **Ouvre-le**, puis laisse-lui installer le moteur : le bouton d'installation choisit le bon build pour ta carte. Dans **Outils → Version de LARP à installer**, tu règles le canal :
-   - *La plus récente* (candidates comprises), par défaut ;
-   - *Stable seulement*.
+2. **Ouvre-le**, puis laisse-lui installer le moteur : le bouton d'installation choisit le bon pour ta carte (voir [Les moteurs](#-les-moteurs)).
 3. **Indique ton dossier de jeu**, celui qui contient `game_scarlett_master.exe`, puis appuie sur <kbd>Entrée</kbd>.
 
 Le premier démarrage d'un nouveau moteur construit les shaders et les pipelines : c'est long, une seule fois (voir [Pipelines](#-pipelines-de-shaders)).
 
-> Leonida Nights ne fournit aucun fichier de jeu. Utilise les tiens. LarpCity est un projet distinct, installé à côté.
+> Leonida Nights ne fournit aucun fichier de jeu. Utilise les tiens. Les moteurs sont des projets distincts, installés à côté.
 
 ### Commandes de la page Jouer
 
 | Touche | Action |
 |---|---|
 | <kbd>Entrée</kbd> | Lancer le jeu |
-| <kbd>P</kbd> | Options LARP (jeu fermé) |
-| <kbd>F7</kbd> | Menu Argent |
+| <kbd>A</kbd> | Réglages automatiques pour ce PC |
+| <kbd>D</kbd> | Installer / mettre à jour le moteur |
+| <kbd>C</kbd> | Caches (shaders, pipelines) |
+| <kbd>P</kbd> | Options du moteur (jeu fermé) / préparer les shaders |
+| <kbd>F7</kbd> | Garage et argent |
 | <kbd>S</kbd> | Demander l'arrêt du jeu |
 | <kbd>R</kbd> | Outils de rapport |
 | <kbd>Échap</kbd> | Quitter le lanceur |
-| <kbd>F4</kbd> (en jeu) | Afficher / masquer les jauges néon |
-| <kbd>F10</kbd> (en jeu) | Menu de réglages de LarpCity |
+| <kbd>F4</kbd> (en jeu) | Afficher / masquer les jauges |
 
 ---
 
-## ✦ Le tableau de bord
+## ✦ L'interface
 
-Sur l'accueil, des **tuiles de verre** affichent des mesures réelles, rafraîchies toutes les 2 secondes : charge du processeur, charge de la carte, mémoire vidéo, RAM, et sur NVIDIA température et puissance. Chaque tuile a son anneau néon et son historique.
+Une photo plein cadre, du verre dépoli, et une barre de pages en bas :
 
-En jeu, les mêmes mesures s'affichent en **jauges colorées** par-dessus l'image, sans capturer la souris. La touche <kbd>F4</kbd> les masque ; si le jeu l'utilise déjà, le lanceur prend la première touche libre parmi <kbd>F6</kbd>, <kbd>F8</kbd> et <kbd>F12</kbd>. Menu **Outils → Jauges néon dans le jeu**.
+| Page | Ce qu'on y fait |
+|---|---|
+| **Jouer** | L'accueil : FPS, jauges, Garage, Argent, et la console du bas (moteur, upscaler, génération d'images, gros bouton Jouer). |
+| **Santé** | Vérifie le jeu, le moteur, les shaders et Windows, et dit quoi corriger. |
+| **Essais** | Compare des réglages pour trouver celui qui donne le plus de FPS. |
+| **Rapports** | Réglages qui marchent sur des PC comme le tien ; envoi des rapports, uniquement si tu l'acceptes. |
+| **Réglages** | Image, jeu et commandes, moteur, sauvegardes, lanceur, vie privée, profils. Un **mode expert** masque les options techniques sans perdre leurs valeurs. |
+| **Performances** | La machine en direct, mesures réelles rafraîchies toutes les 2 secondes : processeur, carte, mémoire vidéo, RAM, et sur NVIDIA température et puissance. |
+| **Matériel** | Ta machine : carte, processeur, RAM, Resizable BAR, avec un guide si quelque chose cloche. |
+| **Garage** | Faire apparaître un véhicule, se soigner, la police, la météo. |
+| **iPhone** | Création et pilotage de l'iPhone virtuel. |
+
+En jeu, les mêmes mesures s'affichent en **jauges colorées** par-dessus l'image, sans capturer la souris. La touche <kbd>F4</kbd> les masque ; si le jeu l'utilise déjà, le lanceur prend la première touche libre parmi <kbd>F6</kbd>, <kbd>F8</kbd> et <kbd>F12</kbd>.
+
+---
+
+## ✦ Les moteurs
+
+| Carte | Moteur |
+|---|---|
+| **NVIDIA RTX** | **VODKA**, installé et mis à jour tout seul, en un seul paquet vérifié par empreinte SHA-256 (refusé sans empreinte). Mêmes sauvegardes, toutes les options. |
+| **AMD Radeon** | **LARP AMD**, le moteur de départ. **VODKA 0.7.0** est proposé **en essai** (Réglages → Moteur) : cache à part, retour en un clic. |
+
+La génération d'images se coupe d'elle-même quand la partie mesurée passe sous 40 vraies images par seconde : elle ne sert à rien en dessous.
+
+---
+
+## ✦ L'iPhone virtuel
+
+Le lanceur fabrique et pilote **Pocket-iOS**, un iPhone virtuel dans le jeu (carte AMD ; masqué sur NVIDIA).
+
+- **Six étapes** suivies à l'écran (WSL et place disque, téléchargements, firmware Apple, réglages, test, disque Windows), avec avancement et journal.
+- **2 à 4 heures** la première fois, en priorité basse ; le PC reste éveillé. La création est **annulable et reprenable** là où elle s'est arrêtée.
+- Dossier par défaut sur le disque qui a la place (64 Go).
+- Sans iPhone virtuel, le jeu se lance normalement.
+- Le **Garage** est aussi accessible depuis l'iPhone ; la télécommande utilise un code secret cryptographique, jamais écrit dans les journaux, avec écoute locale seulement.
 
 ---
 
@@ -154,7 +193,7 @@ Dans **Options LARP** : mode de contrôle `pad`, boutons affichés `playstation`
 </details>
 
 <details>
-<summary><strong>Menu Argent (<kbd>F7</kbd>)</strong></summary>
+<summary><strong>Garage et argent (<kbd>F7</kbd>)</strong></summary>
 
 Interface personnalisée : l'application de l'argent repose sur le module **[Xbox Game Trainer d'edupode](https://github.com/edupode/Xbox-game-trainer)**, distribué séparément. Sans module compatible chargé par LARP, le menu ne fait rien.
 
@@ -167,9 +206,9 @@ Interface personnalisée : l'application de l'argent repose sur le module **[Xbo
 
 ---
 
-## ✦ Mettre LarpCity à jour sans perdre sa progression
+## ✦ Mettre le moteur à jour sans perdre sa progression
 
-Le lanceur le fait pour toi (bouton d'installation, canal au choix) et garde `data\`, `cache\`, `mods\`, `logs\`, `options.ini` et `controls.ini`. Pour le faire à la main : extrais la nouvelle version dans un autre dossier, migre avec l'outil fourni en choisissant **Copy**, puis sélectionne le nouveau dossier. Pour revenir en arrière, sélectionne l'ancien.
+Le lanceur le fait pour toi (bouton d'installation) et garde `data\`, `cache\`, `mods\`, `logs\`, `options.ini` et `controls.ini`. Pour le faire à la main : extrais la nouvelle version dans un autre dossier, migre avec l'outil fourni en choisissant **Copy**, puis sélectionne le nouveau dossier. Pour revenir en arrière, sélectionne l'ancien.
 
 ---
 
@@ -211,7 +250,7 @@ Fichiers clés : [`launcher/Larp.cs`](launcher/Larp.cs) (options et lancement), 
 
 Leonida Nights est une **version modifiée du lanceur d'edupode**, issue de [cold-project-vi](https://github.com/edupode/cold-project-vi), historiquement le lanceur de Julia (base 0.3.56, commit `8439c60c0332bcebfee0044a41fa5837e6e6c01f`).
 
-Merci aux auteurs de **LARP / LarpCity**, à **CNF** pour la base d'origine du moteur, à **edupode** pour le lanceur et Xbox Game Trainer, aux projets Mandy et jaxe des versions précédentes, à **worldsmith by worldsmithh** (WorldSmithTrainerVI) pour la méthode de levée des plafonds de 20 000 $ du mod Leonida Menu, à **GhostX** et **Kerosene** pour les adresses du jeu (argent, armure, véhicules), et aux projets publics dont les interfaces ont servi de référence pour la ventilation (LibreHardwareMonitor, TempMonitor).
+Merci aux auteurs de **LARP / LarpCity**, à **skuza** pour VODKA, à **CNF** pour la base d'origine du moteur, à **edupode** pour le lanceur et Xbox Game Trainer, aux projets Mandy et jaxe des versions précédentes, à **worldsmith by worldsmithh** (WorldSmithTrainerVI) pour la méthode de levée des plafonds de 20 000 $ du mod Leonida Menu, à **GhostX** et **Kerosene** pour les adresses du jeu (argent, armure, véhicules), et aux projets publics dont les interfaces ont servi de référence pour la ventilation (LibreHardwareMonitor, TempMonitor).
 
 Distribué sous **GPL-3.0**, voir [`LICENSE`](LICENSE). Leonida Nights est un projet de fans, ni affilié à Rockstar Games ni approuvé par eux.
 
