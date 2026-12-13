@@ -18,9 +18,9 @@ namespace VIctoryLauncher
 {
     static class LeonidaArt
     {
-        public static readonly Color Ambre = Color.FromArgb(255, 179, 71), Orange = Color.FromArgb(255, 122, 60), Dusk = Color.FromArgb(63, 143, 160);
-        public static readonly Color Vert = Color.FromArgb(143, 212, 166), Texte = Color.FromArgb(244, 237, 227), Gris = Color.FromArgb(168, 154, 136), Doux = Color.FromArgb(205, 191, 174);
-        public static readonly Color Encre = Color.FromArgb(27, 16, 6), Alerte = Color.FromArgb(255, 198, 92);
+        public static readonly Color Ambre = Color.FromArgb(233, 43, 105), Orange = Color.FromArgb(153, 27, 73), Dusk = Color.FromArgb(45, 237, 228);
+        public static readonly Color Vert = Color.FromArgb(45, 237, 228), Texte = Color.FromArgb(230, 246, 248), Gris = Color.FromArgb(143, 178, 184), Doux = Color.FromArgb(200, 220, 222);
+        public static readonly Color Encre = Color.FromArgb(2, 22, 26), Alerte = Color.FromArgb(255, 155, 53);
 
         // Le fond de toute la fenêtre à sa taille (la capture, éclaircie et réchauffée, ombrée en haut et en bas),
         // et sa version floue, qui sert au verre.
@@ -37,10 +37,12 @@ namespace VIctoryLauncher
             backdropSize = size;
             using (var g = Graphics.FromImage(backdrop))
             {
-                g.Clear(Color.FromArgb(11, 9, 7));
+                g.Clear(Color.FromArgb(2, 8, 13));
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 Image photo = null;
-                try { if (PhotoPath != null && File.Exists(PhotoPath)) using (var s = File.OpenRead(PhotoPath)) photo = Image.FromStream(s); } catch (Exception) { }
+                try { using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("nights-background.png")) if (s != null) using (var p = Image.FromStream(s)) photo = new Bitmap(p); } catch (Exception) { }
+                if (photo == null)
+                    try { if (PhotoPath != null && File.Exists(PhotoPath)) using (var s = File.OpenRead(PhotoPath)) using (var p = Image.FromStream(s)) photo = new Bitmap(p); } catch (Exception) { }
                 if (photo != null)
                 {
                     // « cover », cadrée à 42 % / 30 % comme la maquette : la photo remplit la fenêtre sans être déformée.
@@ -60,14 +62,14 @@ namespace VIctoryLauncher
                     }
                     photo.Dispose();
                 }
-                else using (var b = new LinearGradientBrush(new Rectangle(0, 0, size.Width, size.Height), Color.FromArgb(20, 36, 46), Color.FromArgb(11, 9, 7), 90f)) g.FillRectangle(b, 0, 0, size.Width, size.Height);
+                else using (var b = new LinearGradientBrush(new Rectangle(0, 0, size.Width, size.Height), Color.FromArgb(20, 36, 46), Color.FromArgb(2, 8, 13), 90f)) g.FillRectangle(b, 0, 0, size.Width, size.Height);
                 // Le ciel bleu-vert en haut à droite, la chaleur orange en bas à gauche.
                 Halo(g, size.Width * 0.78f, size.Height * 0.08f, 1800, 1040, Dusk, 87);
                 Halo(g, size.Width * 0.12f, size.Height * 0.78f, 1600, 1040, Orange, 56);
                 using (var b = new LinearGradientBrush(new Rectangle(0, 0, size.Width, size.Height), Color.Black, Color.Black, 90f))
                 {
                     b.InterpolationColors = new ColorBlend {
-                        Colors = new[] { Color.FromArgb(140, 10, 8, 7), Color.FromArgb(0, 10, 8, 7), Color.FromArgb(0, 10, 8, 7), Color.FromArgb(224, 10, 8, 7) },
+                        Colors = new[] { Color.FromArgb(140, 2, 8, 13), Color.FromArgb(0, 2, 8, 13), Color.FromArgb(0, 2, 8, 13), Color.FromArgb(224, 2, 8, 13) },
                         Positions = new[] { 0f, 0.24f, 0.44f, 1f } };
                     g.FillRectangle(b, 0, 0, size.Width, size.Height);
                 }
@@ -124,12 +126,12 @@ namespace VIctoryLauncher
                     g.DrawImage(blurred, new Rectangle((int)r.X, (int)r.Y, (int)r.Width, (int)r.Height), new Rectangle(at.X + (int)r.X, at.Y + (int)r.Y, (int)r.Width, (int)r.Height), GraphicsUnit.Pixel);
                     g.Restore(st);
                 }
-                using (var b = new SolidBrush(Color.FromArgb(alpha, 22, 17, 14))) g.FillPath(b, path);
+                using (var b = new SolidBrush(Color.FromArgb(alpha, 6, 22, 30))) g.FillPath(b, path);
                 using (var b = new LinearGradientBrush(r, Color.FromArgb(24, 255, 255, 255), Color.FromArgb(4, 255, 255, 255), 90f)) g.FillPath(b, path);
                 using (var b = new LinearGradientBrush(r, Color.White, Color.White, 45f))
                 {
                     b.InterpolationColors = new ColorBlend {
-                        Colors = new[] { Color.FromArgb(150, 255, 196, 120), Color.FromArgb(24, 255, 255, 255), Color.FromArgb(95, 63, 143, 160) },
+                        Colors = new[] { Color.FromArgb(150, 45, 237, 228), Color.FromArgb(24, 255, 255, 255), Color.FromArgb(95, 233, 43, 105) },
                         Positions = new[] { 0f, 0.38f, 1f } };
                     using (var pen = new Pen(b, 1.4f)) g.DrawPath(pen, path);
                 }
@@ -234,7 +236,7 @@ namespace VIctoryLauncher
         static string Family(params string[] names) { return names.FirstOrDefault(n => FontFamily.Families.Any(f => f.Name == n)) ?? "Segoe UI"; }
         public static readonly string Display = Family("Segoe UI Variable Display", "Segoe UI");
         public static readonly string Text = Family("Segoe UI Variable Text", "Segoe UI");
-        public static Font Titre(float pt) { return new Font(Display, pt, FontStyle.Bold); }
+        public static Font Titre(float pt) { return new Font("Impact", pt, FontStyle.Italic); }
         public static Font Ui(float pt, bool bold = false) { return new Font(Text, pt, bold ? FontStyle.Bold : FontStyle.Regular); }
     }
 
@@ -426,9 +428,12 @@ namespace VIctoryLauncher
             LeonidaArt.PaintBehind(leoTop, g);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             int w = leoTop.Width;
-            LeonidaArt.Logo(g, new RectangleF(34, 24, 46, 46));
-            using (var f = LeonidaArt.Titre(15.75f)) LeonidaArt.Txt(g, "Leonida Nights", f, LeonidaArt.Texte, 94, 24);
-            using (var f = LeonidaArt.Ui(9.4f)) LeonidaArt.Txt(g, T("Moteur ", "Engine ") + LeoEngineName() + (UseLarp && LarpVersion().Length > 0 ? " · " + LarpVersion() : ""), f, LeonidaArt.Doux, 94, 52);
+            using (var f = new Font("Impact", 23f, FontStyle.Italic))
+            {
+                LeonidaArt.Txt(g, "LEONIDA", f, LeonidaArt.Texte, 26, 13);
+                LeonidaArt.Txt(g, "NIGHTS", f, LeonidaArt.Ambre, 26 + LeonidaArt.TxtW(g, "LEONIDA ", f), 13);
+            }
+            using (var f = LeonidaArt.Ui(9f)) LeonidaArt.Txt(g, T("Moteur ", "Engine ") + LeoEngineName(), f, LeonidaArt.Doux, 28, 55);
             leoUpdRect = Rectangle.Empty;
             bool updBad; string updText = UpdatePillText(out updBad);
             if (updText != null)
@@ -446,35 +451,19 @@ namespace VIctoryLauncher
                     LeonidaArt.Txt(g, updText, f, tone, pr.X + 12, pr.Y + 3);
                 }
 
-            // La navigation : une capsule de verre au centre, l'onglet courant en pastille ambre.
-            // Seulement les onglets du moteur choisi : SHADERS, COMMANDES, INSTALLATION et AIDE sont ceux d'edupode.
-            string[] all = { T("Jouer", "Play"), T("Performances", "Performance"), "Shaders", T("Commandes", "Controls"), T("Installation", "Setup"), T("Matériel", "Hardware"), T("Aide", "Help") };
-            leoTabShown = UseLarp || UseMandy || UseVamd ? new[] { 0, 1, 5 } : new[] { 0, 1, 2, 3, 4, 5, 6 };
-            string[] names = leoTabShown.Select(t => all[t]).ToArray();
-            leoTabs = new Rectangle[names.Length];
-            using (var f = LeonidaArt.Ui(10.1f))
-            using (var fb = LeonidaArt.Ui(10.1f, true))
+            leoTabs = new Rectangle[0];
+            int sx = 285, checksCount = banner == null ? 0 : banner.States.Length;
+            int passed = banner == null ? 0 : banner.States.Count(state => state == 1);
+            using (var f = LeonidaArt.Ui(8.5f, true))
             {
-                int pad = names.Length > 3 ? 14 : 24, total = 10 + (names.Length - 1) * 2;
-                var tw = new int[names.Length];
-                for (int i = 0; i < names.Length; i++) { tw[i] = LeonidaArt.TxtW(g, names[i], fb) + pad * 2; total += tw[i]; }
-                int x = (w - total) / 2, y = 22;
-                LeonidaArt.Glass(leoTop, g, new RectangleF(x, y, total, 52), 26, 118);
-                x += 5;
-                for (int i = 0; i < names.Length; i++)
-                {
-                    var r = new Rectangle(x, y + 5, tw[i], 42);
-                    leoTabs[i] = r;
-                    int t = leoTabShown[i];
-                    bool on = shownPage == leoTabPages[t] || (shownPage == PageCustom && t == 0) || (shownPage == PageUpdates && t == 6);
-                    if (on)
-                    {
-                        using (var pill = LeonidaArt.Rounded(r, 21))
-                        using (var b = new LinearGradientBrush(r, Color.FromArgb(255, 208, 137), LeonidaArt.Ambre, 90f)) g.FillPath(b, pill);
-                    }
-                    LeonidaArt.Txt(g, names[i], on ? fb : f, on ? LeonidaArt.Encre : LeonidaArt.Doux, r.X + (r.Width - LeonidaArt.TxtW(g, names[i], on ? fb : f)) / 2, r.Y + 11);
-                    x += tw[i] + 2;
-                }
+                LeonidaArt.Txt(g, T("SYSTÈME", "SYSTEM"), f, LeonidaArt.Doux, sx, 28);
+                sx += 78;
+                for (int i = 0; i < Math.Max(1, checksCount); i++)
+                    using (var b = new SolidBrush(checksCount > 0 && banner.States[i] == 1 ? LeonidaArt.Vert : Color.FromArgb(50, LeonidaArt.Dusk)))
+                        g.FillRectangle(b, sx + i * 18, 33, 14, 5);
+                sx += Math.Max(1, checksCount) * 18 + 10;
+                string state = checksCount == 0 ? T("VÉRIFICATION", "CHECKING") : passed == checksCount ? "NOMINAL" : T("À VÉRIFIER", "CHECK NEEDED");
+                LeonidaArt.Txt(g, state, f, passed == checksCount && checksCount > 0 ? LeonidaArt.Vert : LeonidaArt.Alerte, sx, 28);
             }
 
             // La machine, à droite : carte, mémoire, ReBAR (vert s'il est actif, orange s'il manque ; un clic ouvre le guide) et l'heure.
@@ -755,8 +744,8 @@ namespace VIctoryLauncher
                     bool sel = i == leoRowSel, on = rows[i][2] == "1", hot = leoHot == i;
                     using (var path = LeonidaArt.Rounded(r, 20))
                     {
-                        using (var b = new SolidBrush(sel ? Color.FromArgb(26, 255, 179, 71) : Color.FromArgb(hot ? 26 : 13, 255, 255, 255))) g.FillPath(b, path);
-                        if (sel) using (var pen = new Pen(Color.FromArgb(105, 255, 179, 71), 1.4f)) g.DrawPath(pen, path);
+                        using (var b = new SolidBrush(sel ? Color.FromArgb(26, 45, 237, 228) : Color.FromArgb(hot ? 26 : 13, 255, 255, 255))) g.FillPath(b, path);
+                        if (sel) using (var pen = new Pen(Color.FromArgb(105, 45, 237, 228), 1.4f)) g.DrawPath(pen, path);
                     }
                     LeonidaArt.Txt(g, rows[i][0], small, LeonidaArt.Gris, r.X + 18, r.Y + 17);
                     using (var f = LeonidaArt.Titre(tileW >= 190 ? 15f : 12.5f))
@@ -773,10 +762,10 @@ namespace VIctoryLauncher
                     if (ready)
                         for (int i = 6; i >= 1; i--)
                             using (var gp = LeonidaArt.Rounded(new RectangleF(leoPlayRect.X - i * 3, leoPlayRect.Y - i * 3 + 8, leoPlayRect.Width + i * 6, leoPlayRect.Height + i * 6), 22 + i * 3))
-                            using (var gb = new SolidBrush(Color.FromArgb(13, 255, 140, 50))) g.FillPath(gb, gp);
-                    using (var b = new LinearGradientBrush(leoPlayRect, ready ? Color.FromArgb(255, 208, 137) : Color.FromArgb(74, 68, 62), ready ? LeonidaArt.Orange : Color.FromArgb(50, 45, 40), 60f))
+                            using (var gb = new SolidBrush(Color.FromArgb(13, 233, 43, 105))) g.FillPath(gb, gp);
+                    using (var b = new LinearGradientBrush(leoPlayRect, ready ? LeonidaArt.Ambre : Color.FromArgb(74, 68, 62), ready ? LeonidaArt.Orange : Color.FromArgb(50, 45, 40), 60f))
                     {
-                        if (ready) b.InterpolationColors = new ColorBlend { Colors = new[] { Color.FromArgb(255, 208, 137), LeonidaArt.Ambre, LeonidaArt.Orange }, Positions = new[] { 0f, 0.45f, 1f } };
+                        if (ready) b.InterpolationColors = new ColorBlend { Colors = new[] { LeonidaArt.Ambre, LeonidaArt.Ambre, LeonidaArt.Orange }, Positions = new[] { 0f, 0.45f, 1f } };
                         g.FillPath(b, path);
                     }
                     if (leoHot == 100 && ready) using (var b = new SolidBrush(Color.FromArgb(28, 255, 255, 255))) g.FillPath(b, path);
@@ -787,7 +776,7 @@ namespace VIctoryLauncher
                 using (var f = LeonidaArt.Titre(label.Length > 9 ? 16f : 24f))
                 {
                     int ty = leoPlayRect.Y + (ready ? 38 : 50);
-                    LeonidaArt.TxtIn(g, label, f, ready ? LeonidaArt.Encre : LeonidaArt.Doux, new Rectangle(leoPlayRect.X + 10, ty, leoPlayRect.Width - 20, 40), true);
+                    LeonidaArt.TxtIn(g, label, f, ready ? Color.White : LeonidaArt.Doux, new Rectangle(leoPlayRect.X + 10, ty, leoPlayRect.Width - 20, 40), true);
                 }
                 if (ready) LeonidaArt.TxtIn(g, T("ENTRÉE", "ENTER"), smallB, Color.FromArgb(98, 62, 24), new Rectangle(leoPlayRect.X, leoPlayRect.Y + 82, leoPlayRect.Width, 18), true);
 

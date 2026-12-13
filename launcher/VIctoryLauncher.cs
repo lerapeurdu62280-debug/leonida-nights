@@ -282,6 +282,7 @@ namespace VIctoryLauncher
             Controls.Add(main);
             if (Theme.Current == "leonida") LeonidaShell(main);
             if (Theme.Current == "leonida" && UseLarp) VeilleShell();
+            else if (Theme.Current == "leonida") { Controls.Add(SideBar()); Controls.SetChildIndex(leoTop, 0); }
             else { Controls.Add(SideBar()); Controls.Add(TopBar()); }
 
             LoadSettings();
@@ -479,7 +480,7 @@ namespace VIctoryLauncher
             for (int i = 0; i < pages.Count; i++) pages[i].Visible = i == page;
             if (changed) foreach (Control c in pages[page].Controls) { var poster = c as Poster; if (poster != null) { poster.PlayIntro(); break; } }
             Anim.Wake();
-            for (int i = 0; i < nav.Count; i++) nav[i].Active = i == page || (page == PageCustom && i == PagePlay);
+            for (int i = 0; i < nav.Count; i++) { int index = i % (PageHelp + 1); nav[i].Active = index == page || (page == PageCustom && index == PagePlay); }
             PlacePlayButton(page);
             if (page == PageSetup) CheckAll();
             if (page == PagePerf) { ScanMemory(); LarpPerfRefresh(); }

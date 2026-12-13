@@ -135,14 +135,14 @@ namespace VIctoryLauncher
             switch (name)
             {
                 case "leonida":
-                    // Leonida Nights : la scène (maquette du 08/12/2026) : noir chaud, un accent ambre, l'orange du couchant, le bleu-vert du ciel.
-                    Set(C(14, 11, 9), C(10, 8, 7), C(26, 21, 18), C(38, 31, 26), C(70, 46, 20), C(58, 48, 40),
-                        C(255, 179, 71), C(232, 140, 40), C(255, 208, 137), C(27, 16, 6),
-                        C(244, 237, 227), C(205, 191, 174), C(220, 208, 192), C(143, 212, 166), C(255, 198, 92), C(255, 120, 100),
-                        C(255, 122, 60), C(255, 170, 110), C(48, 28, 12),
-                        C(70, 62, 54), C(90, 80, 70), C(42, 36, 32), C(120, 110, 100), C(30, 26, 22), C(130, 120, 108),
-                        C(66, 40, 16), C(255, 200, 130), C(28, 24, 20), C(130, 80, 36), C(120, 190, 200),
-                        C(255, 122, 60), C(255, 170, 110), C(63, 143, 160), C(44, 38, 34), C(168, 154, 136), C(128, 118, 104), true);
+                    // Leonida Nights : bleu nuit, rose, cyan et orange de la maquette.
+                    Set(C(2, 8, 13), C(3, 17, 24), C(6, 22, 30), C(12, 38, 50), C(70, 18, 40), C(30, 74, 84),
+                        C(233, 43, 105), C(153, 27, 73), C(255, 102, 150), C(255, 255, 255),
+                        C(230, 246, 248), C(143, 178, 184), C(200, 220, 222), C(45, 237, 228), C(255, 155, 53), C(255, 110, 125),
+                        C(233, 43, 105), C(255, 181, 94), C(60, 16, 39),
+                        C(38, 74, 82), C(52, 104, 112), C(22, 48, 55), C(110, 140, 145), C(10, 36, 43), C(76, 130, 140),
+                        C(11, 58, 62), C(90, 245, 231), C(12, 38, 50), C(45, 180, 180), C(120, 210, 220),
+                        C(233, 43, 105), C(255, 155, 53), C(45, 237, 228), C(30, 74, 84), C(143, 178, 184), C(105, 140, 148), true);
                     SerifAccent = false;
                     break;
                 case "midnight":
@@ -1004,6 +1004,22 @@ namespace VIctoryLauncher
             if (!act.Running) act.Set(active ? 1f : 0f);
             float a = act.V, h = Math.Max(hv.V, dn.V);
             float cy = Height / 2f;
+            if (Theme.Current == "leonida")
+            {
+                var r = new Rectangle(2, 1, Width - 4, Height - 2);
+                if (a > 0.01f)
+                    using (var b = new LinearGradientBrush(r, Color.FromArgb((int)(255 * a), 233, 43, 105), Color.FromArgb((int)(255 * a), 91, 13, 47), 0f))
+                        g.FillPolygon(b, new[] { new Point(r.X + 8, r.Y), new Point(r.Right, r.Y), new Point(r.Right - 8, r.Bottom), new Point(r.X, r.Bottom) });
+                if (h > 0.01f && a < 0.98f)
+                    using (var b = new SolidBrush(Color.FromArgb((int)(32 * h * (1f - a)), 45, 237, 228))) g.FillRectangle(b, r);
+                int index;
+                string[] icons = { "play", "gauge", "essais", "reglages", "check", "chip", "rapports", "check" };
+                string icon = int.TryParse(Glyph, out index) && index >= 1 && index <= icons.Length ? icons[index - 1] : "check";
+                Vei.Icon(g, icon, 25, cy, Fx.Lerp(Theme.Dim, Theme.Text, a), 20);
+                using (var f = new Font("Impact", 11f, FontStyle.Italic))
+                    TextRenderer.DrawText(g, (Text ?? "").ToUpperInvariant(), f, new Rectangle(47, 0, Width - 55, Height), Fx.Lerp(Theme.Dim, Theme.Text, Math.Max(a, h)), TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+                return;
+            }
             // The dot: grows from nothing when the page becomes this one; a ghost of it while hovered.
             float dot = 6f * Fx.Clamp(a, 0f, 1f);
             if (dot > 0.2f) using (var b = new SolidBrush(Theme.Cyan)) g.FillEllipse(b, 15 - dot / 2f, cy - dot / 2f, dot, dot);
@@ -1414,15 +1430,15 @@ namespace VIctoryLauncher
             if (leo)
             {
                 float lk = Intro, ldy = (1f - lk) * 10f;
-                using (var tf = LeonidaArt.Titre(27f))
+                using (var tf = new Font("Impact", 25f, FontStyle.Italic))
                 using (var uf = LeonidaArt.Ui(10.2f))
                 {
-                    string head = Title ?? "", acc = (Accent ?? "").TrimEnd('.');
-                    int hw = LeonidaArt.TxtW(g, head, tf);
-                    LeonidaArt.Txt(g, head, tf, Fx.Alpha(LeonidaArt.Texte, lk), 40, (int)(24 + ldy));
-                    if (acc.Length > 0) LeonidaArt.Txt(g, acc, tf, Fx.Alpha(LeonidaArt.Ambre, lk), 40 + hw + 12, (int)(24 + ldy));
+                    using (var b = new SolidBrush(Fx.Alpha(LeonidaArt.Ambre, lk)))
+                        g.FillPolygon(b, new[] { new Point(32, (int)(18 + ldy)), new Point(40, (int)(18 + ldy)), new Point(30, (int)(58 + ldy)), new Point(22, (int)(58 + ldy)) });
+                    string head = ((Title ?? "") + " " + (Accent ?? "").TrimEnd('.')).Trim().ToUpperInvariant();
+                    TextRenderer.DrawText(g, head, tf, new Rectangle(48, (int)(16 + ldy), Math.Max(20, Width - 88), 44), Fx.Lerp(Theme.Back, LeonidaArt.Texte, lk), TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                     if (!string.IsNullOrEmpty(Sub))
-                        TextRenderer.DrawText(g, Sub, uf, new Rectangle(40, (int)(68 + ldy), SubWidth, Math.Max(20, Height - 68)), Fx.Lerp(Theme.Back, LeonidaArt.Doux, lk), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+                        TextRenderer.DrawText(g, Sub, uf, new Rectangle(48, (int)(64 + ldy), Math.Min(SubWidth, Math.Max(20, Width - 88)), Math.Max(20, Height - 64)), Fx.Lerp(Theme.Back, LeonidaArt.Doux, lk), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
                 }
                 return;
             }

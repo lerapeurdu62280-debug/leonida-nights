@@ -24,7 +24,13 @@ rem The Veille shell background: a night beach made for the launcher (Veille.cs)
 set RES=!RES! "/resource:%~dp0plage.jpg,plage.jpg"
 set RES=!RES! "/resource:%~dp0cockpit.jpg,cockpit.jpg"
 set RES=!RES! "/resource:%~dp0voiture.jpg,voiture.jpg"
+set RES=!RES! "/resource:%~dp0nights-background.png,nights-background.png"
+set RES=!RES! "/resource:%~dp0nights-garage.png,nights-garage.png"
 rem Our hidden game mod (Larp.cs, InstallMenuMod), copied into LARP\mods before each play; the Garage page sends it orders.
+if not exist "%~dp0mod\leonida_menu.dll" (
+  echo Missing launcher\mod\leonida_menu.dll. See the build instructions in README.md.
+  exit /b 1
+)
 set RES=!RES! "/resource:%~dp0mod\leonida_menu.dll,leonida_menu.dll"
 rem And the mandy update with our fixes (M, and once for a mandy built without them: Mandy.cs, UpdateMandyOurs).
 rem In the repository it is beside launcher\ ; in C:\Games\VI\Notre lanceur\src\launcher, two folders up.

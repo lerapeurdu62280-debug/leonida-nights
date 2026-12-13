@@ -78,8 +78,10 @@ class TestLarp {
   var ft=type.GetMethod("FanTarget",flags);Func<string,int,int> fan=(m,t)=>(int)ft.Invoke(null,new object[]{m,t});
   Check(fan("quiet",20)==30 && fan("quiet",50)==35 && fan("balanced",65)==60 && fan("perf",72)==90,"fan curves: floor 30 %, interpolated between points");
   Check(fan("quiet",80)>=90 && fan("quiet",76)==75 && fan("balanced",95)==100 && fan("max",10)==100,"fan: at least 90 % from 80 C, max mode always 100");
-  object[] fargs={null};var fb=assembly.GetType("VIctoryLauncher.GpuFanBackend").GetMethod("Create",flags).Invoke(null,fargs);
-  Console.WriteLine("INFO fan backend on this PC: "+(fb==null?"none ("+fargs[0]+")":fb.GetType().Name));
+  if (Environment.GetEnvironmentVariable("LEONIDA_TEST_GPU") == "1") {
+   object[] fargs={null};var fb=assembly.GetType("VIctoryLauncher.GpuFanBackend").GetMethod("Create",flags).Invoke(null,fargs);
+   Console.WriteLine("INFO fan backend on this PC: "+(fb==null?"none ("+fargs[0]+")":fb.GetType().Name));
+  } else Console.WriteLine("INFO optional GPU fan driver probe skipped");
   var pp=type.GetMethod("PipelinesPendingIn",flags);
   Check((int)pp.Invoke(null,new object[]{alog+" dropped per frame: 0 without a host pipeline (83578 being made), 0"+Environment.NewLine+"x (120 being made)"})==120,"pending pipelines: the last count of the log is used");
   Check((int)pp.Invoke(null,new object[]{"nothing here"})==0 && (int)pp.Invoke(null,new object[]{null})==0,"pending pipelines: no count means none");

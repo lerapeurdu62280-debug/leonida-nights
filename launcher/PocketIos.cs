@@ -309,18 +309,19 @@ namespace VIctoryLauncher
             Action act = !PocketInstalled ? (Action)PocketInstall : PocketCreateVm;
             // L'état en toutes lettres, à gauche du bouton : en cours / arrêtée / prête.
             string chip = running ? T("EN COURS · PC GARDÉ ÉVEILLÉ", "RUNNING · PC KEPT AWAKE") : ready ? T("PRÊT", "READY") : failed != null ? T("ARRÊTÉE", "STOPPED") : null;
+            int chipWidth = 0;
             if (chip != null)
             {
                 var cf = Vei.F(8.6f, true, mono: true); int cwid = Vei.W(g, chip, cf) + 40; int bwid = btn != null ? PillW(g, btn) + 12 + 14 : 0;
+                chipWidth = cwid + 14;
                 var cr = new Rectangle(a.Right - bwid - cwid, a.Y + 18, cwid, 28); Color cc = failed != null && !running ? Vei.Warn : Vei.Teal;
                 Vei.Fill(g, cr, 14, Color.FromArgb(34, cc)); Vei.Outline(g, cr, 14, Color.FromArgb(150, cc));
                 Vei.Glow(g, cr.X + 16, cr.Y + 14, running ? 9 + (Environment.TickCount / 300 % 3) * 2 : 8, cc, 120);
                 using (var b = new SolidBrush(cc)) g.FillEllipse(b, cr.X + 12, cr.Y + 10, 8, 8);
                 Vei.Txt(g, chip, cf, cc, cr.X + 28, cr.Y + 7);
             }
-            int y = PageHead(g, a, T("IPHONE VIRTUEL", "VIRTUAL IPHONE"), ready ? T("Ton iPhone est prêt", "Your iPhone is ready") : T("Fabrication de l'iPhone virtuel", "Making the virtual iPhone"), btn, act, !running && !ready);
             string sub = ready ? PocketVm() : running ? T("Une seule fois. Tu peux jouer pendant ce temps, et tout reprend où ça s'est arrêté.", "Once only. You can play meanwhile, and it resumes where it stopped.") : failed != null ? T("S'est arrêtée : « Reprendre » repart du dernier point.", "Stopped: \"Resume\" restarts from the last point.") : T("Une seule fois : compte 2 à 4 heures et 64 Go libres.", "Once only: allow 2-4 hours and 64 GB free.");
-            Vei.Txt(g, sub, Vei.F(9.4f), failed != null && !running ? Vei.Warn : Vei.Dim, a.X + 4, a.Y + 52);
+            int y = PageHead(g, a, T("IPHONE VIRTUEL", "VIRTUAL IPHONE"), sub, btn, act, !running && !ready, chipWidth);
 
             string[] sn = { T("Vérifications", "Checks"), T("Outils de fabrication", "Build tools"), T("Installation d'iOS 27", "Installing iOS 27"), T("Patch du système", "System patch"), T("Premier démarrage", "First start"), T("Copie vers le disque", "Copy to the disk") };
             string[] sd = { T("WSL, mémoire, place sur le disque", "WSL, memory, disk space"), T("Téléchargés et prêts", "Downloaded and ready"), T("Firmware Apple, restauration du disque", "Apple firmware, disk restore"), T("Réglages pour qu'iOS démarre dans le jeu", "Settings so iOS starts inside the game"), T("Test, déverrouillage, veille jamais", "Test, unlock, never sleep"), T("Disque Windows, puis contrôle", "Windows disk, then check") };
