@@ -283,6 +283,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.83", "Moteur VODKA 0.7.5 : RTX installé et mis à jour tout seul, Radeon toujours en essai dans Réglages > Moteur (LARP AMD reste le moteur de départ, retour en un clic, mêmes sauvegardes). Corrige entre autres les particules, la pluie et le ray tracing côté VODKA." },
             new[] { "1.0.82", "Nouvelle interface « planche de bord » : accueil à la maquette (FPS, jauges, Garage, Argent), mode expert dans Réglages pour masquer les options techniques sans perdre leurs valeurs, accueil qui remplit la fenêtre." },
             new[] { "1.0.81", "Cartes Radeon : VODKA 0.7.0 (support Radeon expérimental) à essayer dans Réglages > Moteur, environ +20 à +40 % de FPS mesurés sur RX 6600. LARP AMD reste le moteur de départ, retour en un clic, mêmes sauvegardes." },
             new[] { "1.0.75", "Cartes NVIDIA RTX : VODKA devient le moteur, installé et mis à jour tout seul ; l'ancien LARP est supprimé (sauvegardes et réglages gardés). LARP reste pour les cartes AMD." },
@@ -307,6 +308,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.83", "VODKA engine 0.7.5: RTX installed and updated automatically, Radeon still a trial in Settings > Engine (LARP AMD stays the default engine, one click back, same saves). Fixes particles, rain and ray tracing on the VODKA side, among others." },
             new[] { "1.0.82", "New dashboard interface: home page matching the mockup (FPS, gauges, Garage, Money), Expert mode in Settings to hide technical options without losing their values, home page filling the window." },
             new[] { "1.0.81", "Radeon cards: VODKA 0.7.0 (experimental Radeon support) to try in Settings > Engine, about +20 to +40 % FPS measured on an RX 6600. LARP AMD stays the starting engine, one click back, same saves." },
             new[] { "1.0.75", "NVIDIA RTX cards: VODKA becomes the engine, installed and updated by itself; the old LARP is removed (saves and settings kept). LARP stays for AMD cards." },

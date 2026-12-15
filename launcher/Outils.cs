@@ -68,9 +68,9 @@ namespace VIctoryLauncher
 
         // VODKA vient en un seul paquet que nous publions (VODKA de skuza + ses composants officiels, scripts\vodka-pack.ps1) :
         // rien à lancer chez le joueur, et l'empreinte est figée ici, dans le lanceur signé. Nouvelle version = nouveau paquet + lanceur.
-        public const string VodkaTag = "v0.6.3", VodkaPackSha = "279fbeaa83d942a27d5bf7f8b8581b156df4f01b84fbfe0df293de3e0e286b21";
+        public const string VodkaTag = "v0.7.5", VodkaPackSha = "9dcb5b3a2855edc0cdc0b48e7d600ae851b23eade15dc9ab432cb3d855186927";
         // VODKA sur Radeon : le zip officiel de skuza, tel quel (nous ne l'hébergeons pas), empreinte figée ici.
-        public const string VodkaRdnaTag = "v0.7.0", VodkaRdnaSha = "5b13c9a6b0df6579185e0d856c015afacced2a65d93d4817838ba18f98880a19";
+        public const string VodkaRdnaTag = "v0.7.5", VodkaRdnaSha = "7470b853d01d175240aa90221274b3f174489d6c28a905cfe10da053b3536607";
         static LarpRelease VodkaRdnaRelease()
         {
             return new LarpRelease { Tag = VodkaRdnaTag, Asset = "vodka-win64.zip", Body = "", Url = "https://github.com/skuza-oss/vodka/releases/download/" + VodkaRdnaTag + "/vodka-win64.zip" };
