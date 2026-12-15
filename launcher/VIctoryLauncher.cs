@@ -2646,6 +2646,7 @@ namespace VIctoryLauncher
             }
             if (!ClearOtherPreparations()) return;
             SaveSettings();
+            if (ReadSetting("vram_free") == "1" && !FreeGpuMemory(true)) return;
             if (!UseLarp) StartLosslessScaling();
             var state = State();
             if (state == GameState.None && !FirstLaunchWarning()) return; // TEMPORAIRE : voir FirstLaunchWarning (Mandy.cs)

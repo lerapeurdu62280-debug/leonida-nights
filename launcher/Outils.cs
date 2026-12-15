@@ -613,6 +613,40 @@ namespace VIctoryLauncher
             t.Start();
         }
 
+        // Libère la mémoire de la carte : ferme (poliment, jamais de force) les applications qui en occupent. Pas de réinitialisation du
+        // pilote (Win+Ctrl+Maj+B) : sur ce PC elle déclenche un watchdog du pilote et plante des applis. Le cache des shaders n'est PAS touché.
+        // Faux = annuler le lancement.
+        bool FreeGpuMemory(bool beforePlay)
+        {
+            long used;
+            var me = Process.GetCurrentProcess().ProcessName;
+            var hogs = GpuUsers(out used).Where(u => u.Vram >= (150L << 20) && !ProtectedNames.Contains(u.Name) && !u.Name.Equals(me, StringComparison.OrdinalIgnoreCase)).OrderByDescending(u => u.Vram).ToList();
+            var ask = T("Libérer la mémoire de la carte graphique ?\r\n\r\n", "Free the graphics card memory?\r\n\r\n");
+            if (hogs.Count > 0)
+                ask += T("1. Fermer ces applications (fermeture normale : une appli qui veut enregistrer te le demandera) :\r\n", "1. Close these apps (a normal close: an app that wants to save will ask you):\r\n")
+                    + string.Join("\r\n", hogs.Select(u => "      •  " + u.Name + " (" + (u.Vram >> 20) + " Mo)").ToArray()) + "\r\n\r\n";
+            if (hogs.Count == 0)
+            {
+                if (!beforePlay) MessageBox.Show(this, T("Aucune application n'occupe de mémoire de la carte graphique : rien à libérer.", "No app is holding graphics card memory: nothing to free."), "Leonida Nights");
+                return true;
+            }
+            if (beforePlay) ask += T("\r\n\r\nOui : libérer · Non : jouer quand même · Annuler : ne pas lancer.", "\r\n\r\nYes: free · No: play anyway · Cancel: do not start.");
+            var answer = MessageBox.Show(this, ask, "Leonida Nights", beforePlay ? MessageBoxButtons.YesNoCancel : MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (answer == DialogResult.Cancel) return false;
+            if (answer != DialogResult.Yes) return true;
+            foreach (var u in hogs)
+                foreach (var p in Process.GetProcessesByName(u.Name))
+                {
+                    try { p.CloseMainWindow(); p.WaitForExit(3000); } catch (Exception) { }
+                    finally { p.Dispose(); }
+                }
+            System.Threading.Thread.Sleep(1500);
+            long after;
+            GpuUsers(out after);
+            Log(string.Format(T("Mémoire de la carte : {0} Mo occupés avant, {1} Mo après.", "Card memory: {0} MB in use before, {1} MB after."), used >> 20, after >> 20));
+            return true;
+        }
+
         // ---------------------------------------------------------------- le menu Outils (T)
         void LarpToolsMenu()
         {
@@ -645,6 +679,9 @@ namespace VIctoryLauncher
             add(menu.Items, T("Ventilation de la carte graphique…", "Graphics card fan…"), FanWindow, fanMode != "auto");
             if (UseLarp) add(menu.Items, T("Jauges néon dans le jeu", "Neon gauges in the game") + (hud != null && hud.KeyName.Length > 0 ? " (" + hud.KeyName + ")" : ""), OverlayToggle, OverlayOn());
             if (UseLarp) add(menu.Items, T("Préparer les pipelines de shaders (avertit quand c'est prêt)", "Prepare the shader pipelines (tells you when ready)"), PipelinePrepStart, pipePrep);
+            add(menu.Items, T("Libérer la mémoire de la carte", "Free the graphics card memory"), () => FreeGpuMemory(false), false);
+            add(menu.Items, T("Libérer la mémoire de la carte avant chaque lancement", "Free the graphics card memory before each start"), () => WriteSetting("vram_free", ReadSetting("vram_free") == "1" ? "0" : "1"), ReadSetting("vram_free") == "1");
+            menu.Items.Add(new ToolStripSeparator());
             var saves = new ToolStripMenuItem(T("Sauvegardes", "Saves"));
             add(saves.DropDownItems, T("Restaurer une copie…", "Restore a backup…"), RestoreBackup, false);
             add(saves.DropDownItems, T("Exporter (zip sur le Bureau)…", "Export (zip on the Desktop)…"), ExportSave, false);
