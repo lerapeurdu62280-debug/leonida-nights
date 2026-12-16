@@ -13,3 +13,6 @@ data/
 saves/
 
 graphify-out/
+
+# Le mod du Garage (compilé depuis le dépôt leonida-menu) est une ressource du build : il doit être versionné.
+!launcher/mod/leonida_menu.dll

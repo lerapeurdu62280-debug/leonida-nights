@@ -115,7 +115,7 @@ namespace VIctoryLauncher
             for (int i = 0; i < 6; i++) tiles[i] = new LiveTile { Title = names[i] };
             tGpu = tiles[0]; tVram = tiles[1]; tCpu = tiles[2]; tRam = tiles[3]; tFps = tiles[4]; tPipe = tiles[5];
             tilesTimer = new Timer { Interval = 2000 };
-            tilesTimer.Tick += (s, e) => { LarpLowDrawsUndoOnce(); LarpFgDefaultOnce(); LarpStreamDefaultOnce(); VodkaAutoUpdate(); LarpRemoveOld(); OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (vei != null && vei.Visible) || (hud != null && hud.Visible)) System.Threading.ThreadPool.QueueUserWorkItem(_ => LiveTilesSample()); };
+            tilesTimer.Tick += (s, e) => { LarpLowDrawsUndoOnce(); LarpFgDefaultOnce(); LarpStreamDefaultOnce(); VodkaAutoUpdate(); LarpRemoveOld(); OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (vei != null && vei.Visible) || (hud != null && hud.Visible)) LiveTilesSampleOnce(); };
             tilesTimer.Start();
         }
 
@@ -146,6 +146,13 @@ namespace VIctoryLauncher
                 }
         }
 
+        int tilesBusy;
+        // Un échantillon à la fois : nvidia-smi peut prendre 2 s, deux échantillons ne doivent pas se chevaucher.
+        void LiveTilesSampleOnce()
+        {
+            if (System.Threading.Interlocked.Exchange(ref tilesBusy, 1) == 1) return;
+            System.Threading.ThreadPool.QueueUserWorkItem(_ => { try { LiveTilesSample(); } finally { tilesBusy = 0; } });
+        }
         void LiveTilesSample()
         {
             try { LiveTilesSampleCore(); } catch (Exception e) { Log("widgets : " + e.GetType().Name + " " + e.Message); }

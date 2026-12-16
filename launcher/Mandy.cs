@@ -64,7 +64,7 @@ namespace VIctoryLauncher
             string script;
             try
             {
-                script = Path.Combine(Path.GetTempPath(), "leonida-nights-installer-mandy.ps1");
+                script = Path.Combine(Path.GetTempPath(), "leonida-nights-installer-mandy-" + Guid.NewGuid().ToString("N") + ".ps1");
                 using (var s = typeof(LauncherForm).Assembly.GetManifestResourceStream("installer-mandy.ps1"))
                 using (var f = File.Create(script)) s.CopyTo(f);
                 // PowerShell 5.1 lit un .ps1 sans BOM comme de l'ANSI : on le réécrit en UTF-8 avec BOM pour les accents.
@@ -119,7 +119,7 @@ namespace VIctoryLauncher
                 var script = Path.Combine(root, "Notre lanceur", "Mettre-a-jour-mandy.ps1");
                 if (!File.Exists(script))
                 {
-                    script = Path.Combine(Path.GetTempPath(), "leonida-nights-maj-mandy.ps1");
+                    script = Path.Combine(Path.GetTempPath(), "leonida-nights-maj-mandy-" + Guid.NewGuid().ToString("N") + ".ps1");
                     using (var s = typeof(LauncherForm).Assembly.GetManifestResourceStream("Mettre-a-jour-mandy.ps1"))
                     using (var f = File.Create(script)) s.CopyTo(f);
                     File.WriteAllText(script, File.ReadAllText(script, Encoding.UTF8), new UTF8Encoding(true)); // PowerShell 5.1 : BOM pour les accents

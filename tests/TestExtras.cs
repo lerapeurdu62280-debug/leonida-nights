@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.IO;
 using System.Reflection;
 // Les lectures de Extras.cs : journal d'une partie, rapport d'un joueur, nom de carte. Aucun jeu lancé.
 class TestExtras {
@@ -21,6 +22,11 @@ class TestExtras {
   var key = t.GetMethod("GpuKey", flags);
   Check((string)key.Invoke(null, new object[] { "AMD Radeon RX 6600" }) == "RX6600" && (string)key.Invoke(null, new object[] { "NVIDIA GeForce RTX 3050" }) == "RTX3050" && (string)key.Invoke(null, new object[] { "RTX 3050" }) == "RTX3050", "the same card is recognised under different names");
   Check(string.Join(",", (string[])t.GetField("MenuKeys", flags).GetValue(null)) == "Insert,Suppr,Origine,F9,F10,Pause", "menu keys keep the order of the mod (settings.rs OPEN_VK)");
+  string root = Path.Combine(Path.GetTempPath(), "ln-test-" + Guid.NewGuid().ToString("N")), from = Path.Combine(root, "a"), to = Path.Combine(root, "b");
+  Directory.CreateDirectory(Path.Combine(from, "sub")); File.WriteAllText(Path.Combine(from, "sub", "x.sav"), "1"); File.SetLastWriteTimeUtc(Path.Combine(from, "sub", "x.sav"), new DateTime(2020, 1, 1));
+  t.GetMethod("MoveDirectory", flags).Invoke(null, new object[] { from, to });
+  Check(!Directory.Exists(from) && File.Exists(Path.Combine(to, "sub", "x.sav")) && File.GetLastWriteTimeUtc(Path.Combine(to, "sub", "x.sav")) > DateTime.UtcNow.AddMinutes(-5), "an imported save folder is moved and takes today's date");
+  Directory.Delete(root, true);
  }
  static Type Reflection(string exe) { return Assembly.LoadFrom(exe).GetType("VIctoryLauncher.LauncherForm"); }
 }

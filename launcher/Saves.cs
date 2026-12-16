@@ -237,7 +237,7 @@ namespace VIctoryLauncher
                     Log(L("Your saves were kept in ", "Os teus saves ficaram em ", "Tes sauvegardes sont gardées dans ") + backup);
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(SavesDir));
-                Directory.Move(incoming, SavesDir);
+                MoveDirectory(incoming, SavesDir);
                 Log(L("Save imported. Press PLAY and load it from the game's menu.", "Save importado. Carrega em JOGAR e abre-o no menu do jogo.", "Sauvegarde importée. Appuie sur PLAY et charge-la depuis le menu du jeu."));
                 MessageBox.Show(this, L("Save imported. Press PLAY and load it from the game's menu.", "Save importado. Carrega em JOGAR e abre-o no menu do jogo.", "Sauvegarde importée. Appuie sur PLAY et charge-la depuis le menu du jeu."), "Leonida Nights");
             }
@@ -254,22 +254,44 @@ namespace VIctoryLauncher
         // be undone from "Restore a backup...". Nothing is written if the saves did not change since the last one.
         const int AutoBackupsKept = 15;
 
-        void BackupSavesBeforePlay()
+        // Copie d'avant partie : à part des copies toutes les 5 minutes, pour qu'une session longue ne l'évince jamais.
+        void BackupSavesBeforePlay() { BackupSaves("avant-partie", 3); }
+        void BackupSavesPeriodic() { BackupSaves("auto", AutoBackupsKept); }
+
+        void BackupSaves(string prefix, int keep)
         {
+            string tmp = null;
             try
             {
                 if (!HasFiles(SavesDir)) return;
                 Directory.CreateDirectory(SaveBackups);
-                // Skipped when nothing changed since the newest automatic backup.
-                var newest = new DirectoryInfo(SaveBackups).EnumerateFiles("auto-*.zip").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
+                // Skipped when nothing changed since the newest backup of this kind.
+                var newest = new DirectoryInfo(SaveBackups).EnumerateFiles(prefix + "-*.zip").OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
                 var changed = Directory.EnumerateFiles(SavesDir, "*", SearchOption.AllDirectories).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(DateTime.MinValue).Max();
                 if (newest != null && newest.LastWriteTimeUtc >= changed) return;
-                var zip = Path.Combine(SaveBackups, "auto-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip");
-                ZipFile.CreateFromDirectory(SavesDir, zip, CompressionLevel.Optimal, false);
-                foreach (var old in new DirectoryInfo(SaveBackups).EnumerateFiles("auto-*.zip").OrderByDescending(f => f.LastWriteTimeUtc).Skip(AutoBackupsKept))
+                var zip = Path.Combine(SaveBackups, prefix + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip");
+                tmp = zip + ".tmp"; // un fichier verrouillé par le jeu ne laisse jamais un zip partiel qui passerait pour la copie la plus récente
+                ZipFile.CreateFromDirectory(SavesDir, tmp, CompressionLevel.Optimal, false);
+                File.Move(tmp, zip); tmp = null;
+                foreach (var old in new DirectoryInfo(SaveBackups).EnumerateFiles(prefix + "-*.zip").OrderByDescending(f => f.LastWriteTimeUtc).Skip(keep))
                     try { old.Delete(); } catch (Exception) { }
             }
             catch (Exception e) { Log(L("Save backup: ", "Copia dos saves: ", "Copie des sauvegardes : ") + e.Message); }
+            finally { try { if (tmp != null && File.Exists(tmp)) File.Delete(tmp); } catch (Exception) { } }
+        }
+
+        // Directory.Move échoue entre deux disques : on copie puis on supprime. Les fichiers prennent l'heure d'aujourd'hui,
+        // sinon la copie d'avant partie les croirait inchangés (ils gardent la date du zip importé).
+        static void MoveDirectory(string from, string to)
+        {
+            try { Directory.Move(from, to); }
+            catch (IOException)
+            {
+                foreach (var d in Directory.GetDirectories(from, "*", SearchOption.AllDirectories)) Directory.CreateDirectory(d.Replace(from, to));
+                foreach (var f in Directory.GetFiles(from, "*", SearchOption.AllDirectories)) File.Copy(f, f.Replace(from, to), true);
+                Directory.Delete(from, true);
+            }
+            foreach (var f in Directory.GetFiles(to, "*", SearchOption.AllDirectories)) File.SetLastWriteTimeUtc(f, DateTime.UtcNow);
         }
 
         void RestoreBackup()
@@ -291,7 +313,7 @@ namespace VIctoryLauncher
                 listCard.Controls.Add(list);
                 f.Controls.Add(listCard);
                 foreach (var b in backups)
-                    list.Items.Add(b.LastWriteTime.ToString("g") + "   " + (b.Name.StartsWith("auto-") ? L("before a game", "antes de um jogo", "avant une partie") : L("before an import", "antes de importar", "avant un import")) + "   " + Math.Max(1, b.Length / 1024) + " KB");
+                    list.Items.Add(b.LastWriteTime.ToString("g") + "   " + (b.Name.StartsWith("auto-") || b.Name.StartsWith("avant-partie-") ? L("before a game", "antes de um jogo", "avant une partie") : L("before an import", "antes de importar", "avant un import")) + "   " + Math.Max(1, b.Length / 1024) + " KB");
                 list.SelectedIndex = 0;
                 var ok = new Pill { Main = true, Text = L("Restore", "Restaurar", "Restaurer"), Size = new Size(180, 40) };
                 var cancel = new Pill { Text = L("Cancel", "Cancelar", "Annuler"), Size = new Size(150, 40) };

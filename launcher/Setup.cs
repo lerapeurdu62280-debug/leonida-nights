@@ -1484,7 +1484,8 @@ namespace VIctoryLauncher
             try { Process.Start(url); } catch (Exception) { }
         }
 
-        void WriteSetting(string key, string value)
+        // Faux si le fichier est verrouillé ou illisible : les migrations « une fois » n'agissent alors pas (elles se rejoueraient à chaque tick).
+        bool WriteSetting(string key, string value)
         {
             try
             {
@@ -1495,8 +1496,9 @@ namespace VIctoryLauncher
                     Directory.CreateDirectory(Path.GetDirectoryName(settingsFile));
                     WriteLinesAtomic(settingsFile, lines.ToArray());
                 }
+                return true;
             }
-            catch (Exception) { }
+            catch (Exception) { return false; }
         }
 
         // ---------------------------------------------------------------- Resizable BAR

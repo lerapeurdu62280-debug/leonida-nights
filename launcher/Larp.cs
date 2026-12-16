@@ -137,7 +137,7 @@ namespace VIctoryLauncher
         void LarpLowDrawsUndoOnce()
         {
             if (!UseLarp || ReadSetting("larp_draws_v1") != "1" || ReadSetting("larp_draws_v2") != null || LarpGameUp() || !File.Exists(LarpSettings)) return;
-            WriteSetting("larp_draws_v2", "1");
+            if (!WriteSetting("larp_draws_v2", "1")) return;
             int n = LarpUndoLowDraws(LarpSettings);
             if (n > 0) Log(T("Ombres, herbe, arbres et petits objets remis aux valeurs du jeu (", "Shadows, grass, trees and small objects back to the game's values (") + n + T(" réglages) : l'allègement de la 1.0.40 ne réduisait pas les appels de dessin.", " settings): the 1.0.40 lightening did not cut draw calls."));
         }
@@ -145,7 +145,7 @@ namespace VIctoryLauncher
         void LarpStreamDefaultOnce()
         {
             if (!UseLarp || ReadSetting("larp_stream_v1") != null || LarpGameUp()) return;
-            WriteSetting("larp_stream_v1", "1");
+            if (!WriteSetting("larp_stream_v1", "1")) return;
             if (LarpGet("stream_budget") != "3000") return;
             LarpSet("stream_budget", "default");
             Log(T("Budget de streaming remis en automatique : forcé à 3000 Mo, il faisait perdre la carte au jeu.", "Streaming budget back to automatic: forced to 3000 MB, it made the game lose the card."));
@@ -221,7 +221,7 @@ namespace VIctoryLauncher
         {
             if (!UseLarp || ReadSetting("larp_fg_low_v1") != null || LarpGameUp() || LarpGet("frame_generation") == "off") return;
             var run = VeiRun(); if (run.Fps.Count < 5 || run.Avg >= 40) return;
-            WriteSetting("larp_fg_low_v1", "1"); SaveSettings();
+            if (!WriteSetting("larp_fg_low_v1", "1")) return; SaveSettings();
             try { LarpSet("frame_generation", "off"); } catch (Exception ex) { Log("LARP frame_generation : " + ex.Message); return; }
             Log(string.Format(T("Génération d'images coupée : ta partie tournait à {0:0} vraies images/s, en dessous de 40 elle dédouble ce qui bouge vite. Tu peux la remettre dans les options.", "Frame generation off: your game ran at {0:0} real FPS; under 40 it doubles fast-moving things. You can turn it back on in the options."), run.Avg));
         }
@@ -229,7 +229,7 @@ namespace VIctoryLauncher
         void LarpFgDefaultOnce()
         {
             if (!UseLarp || integratedOnly || ReadSetting("larp_fg_v1") != null || LarpGameUp() || !File.Exists(LarpSettings)) return;
-            WriteSetting("larp_fg_v1", "1");
+            if (!WriteSetting("larp_fg_v1", "1")) return;
             if (LarpGet("frame_generation") != "off") return;
             try { LarpSet("frame_generation", "2x"); Log(T("Génération d'images FSR activée (2×).", "FSR frame generation on (2×).")); }
             catch (Exception ex) { Log("LARP frame_generation : " + ex.Message); }
@@ -365,6 +365,7 @@ namespace VIctoryLauncher
                         src = Path.GetDirectoryName(src);
                         Directory.CreateDirectory(target);
                         LarpKeepCurrent(); // retour arrière possible (Extras.cs)
+                        WriteSetting("engine_sha_" + exeName, ""); // nouvel exe : son empreinte sera notée à la prochaine élévation
                         // On garde ce qui est au joueur : sauvegardes, cache, options, commandes, mods, dossier du jeu.
                         var keep = new[] { "data", "cache", "mods", "logs", "options.ini", "controls.ini", "bindings.ini", "game-dir.txt" };
                         foreach (var file in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
@@ -537,9 +538,25 @@ namespace VIctoryLauncher
         // NVIDIA : le tas de shaders du pilote reste à 512 Mio par défaut, cause connue des pertes de carte 0x887A0005 (doc LARP,
         // rapport #38 : RTX 3060 perdue au bout de 1 min 40). LARP le règle avec « nv-profile --mb » en administrateur : on le
         // vérifie avant chaque partie et on le corrige une fois (2048 Mio dès 12 Go de mémoire carte, 1024 sinon).
+        // Avant d'élever (UAC) un exe du moteur : son SHA-256 doit être celui noté à la première élévation ou à la dernière installation.
+        // Le dossier du moteur est modifiable sans droits administrateur : sans ce contrôle, un programme sans droits le remplacerait
+        // puis hériterait des droits à la prochaine invite. L'installation efface la valeur notée (le nouvel exe est noté à son tour).
+        bool EngineTrusted(string exe)
+        {
+            try
+            {
+                string got; using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(exe)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
+                string key = "engine_sha_" + Path.GetFileName(exe).ToLowerInvariant(), saved = ReadSetting(key);
+                if (string.IsNullOrEmpty(saved)) return WriteSetting(key, got);
+                if (saved == got) return true;
+                Log(T("Le moteur a changé depuis son installation (empreinte différente) : droits administrateur refusés. Réinstalle-le depuis le lanceur.", "The engine changed since it was installed (different fingerprint): administrator rights refused. Reinstall it from the launcher."));
+                return false;
+            }
+            catch (Exception) { return false; }
+        }
         void LarpNvHeapFix()
         {
-            if (!hasNvidia || ReadSetting("nv_heap_refused") == "1") return;
+            if (!hasNvidia || ReadSetting("nv_heap_refused") == "1" || !EngineTrusted(LarpExe)) return;
             try
             {
                 // VODKA : « nvprofile » sans réglage de taille ; code 0 posé, 2 = droits d'administrateur demandés, 3 = rien à faire.

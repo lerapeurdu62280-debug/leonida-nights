@@ -2,8 +2,7 @@
 rem Builds Leonida Nights with the C# compiler supplied with Windows.
 rem   build-launcher.cmd            -> "Leonida Nights.exe" in the repository root
 rem   build-launcher.cmd <out.exe>  -> that file instead (the release workflow, tests)
-rem /deterministic is not known to this compiler: the same sources give the same program apart
-rem from its time stamp and GUID, which scripts\compare-launcher.ps1 leaves out when it compares.
+rem The same sources give the same program apart from its time stamp and GUID.
 setlocal EnableDelayedExpansion
 set "CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if not exist "%CSC%" set "CSC=%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.exe"

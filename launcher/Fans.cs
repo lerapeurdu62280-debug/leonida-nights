@@ -17,6 +17,8 @@ namespace VIctoryLauncher
     // Un ventilateur de carte graphique : lecture (%, tours/min, température) et réglage.
     internal abstract class GpuFanBackend
     {
+        /// Vrai si le lanceur précédent s'est arrêté sans rendre la carte (marqueur fan_dirty) : les réglages lus au démarrage ne sont alors pas ceux d'origine.
+        internal static bool WasDirty;
         public string Name = "", Api = "";
         public int Min = 0, Max = 100;
         public abstract bool Read(out int percent, out int rpm, out int tempC); // tempC = -1 si illisible
@@ -294,12 +296,18 @@ namespace VIctoryLauncher
             int caps = 0, n = Count; IntPtr list = IntPtr.Zero;
             int rc = ADL2_Overdrive8_Init_SettingX2_Get(ctx, adapter, ref caps, ref n, ref list);
             if (rc != 0 || list == IntPtr.Zero || n <= FanS5) { why = "ADL Overdrive8 : limites illisibles (code " + rc + ")"; return null; }
-            var min = new int[n]; var max = new int[n];
-            for (int i = 0; i < n; i++) { min[i] = Marshal.ReadInt32(list, i * 16 + 4); max[i] = Marshal.ReadInt32(list, i * 16 + 8); } // { id, min, max, défaut }
+            var min = new int[n]; var max = new int[n]; var def = new int[n];
+            for (int i = 0; i < n; i++) { min[i] = Marshal.ReadInt32(list, i * 16 + 4); max[i] = Marshal.ReadInt32(list, i * 16 + 8); def[i] = Marshal.ReadInt32(list, i * 16 + 12); } // { id, min, max, défaut }
             Marshal.FreeHGlobal(list);
             if ((caps & CapCurve) == 0) { why = "ADL Overdrive8 : cette carte n'expose pas de courbe de ventilateur"; return null; }
             int[] cur = ReadCurrent(ctx, adapter);
             if (cur == null || cur.Length <= FanS5) { why = "ADL Overdrive8 : réglages actuels illisibles"; return null; }
+            if (WasDirty)
+            {   // plantage au tour d'avant : la courbe lue est celle du lanceur, on revient aux valeurs par défaut de la carte
+                cur = (int[])cur.Clone();
+                for (int id = FanT1; id <= FanS5; id++) cur[id] = def[id];
+                if ((caps & CapZero) != 0 && cur.Length > FanZero) cur[FanZero] = def[FanZero];
+            }
             var f = new AmdOd8Fan { ctx = ctx, adapter = adapter, caps = caps, min = min, max = max, orig = cur, Api = "ADL Overdrive8" };
             try { int v = 1; ADL2_Adapter_RegValueInt_Get(ctx, adapter, 1, null, "IsAutoDefault", ref v); f.autoDefault = v; } catch (Exception) { }
             why = "";
@@ -415,7 +423,7 @@ namespace VIctoryLauncher
 
         bool FanInit()
         {
-            if (!fanTried) { fanTried = true; fan = GpuFanBackend.Create(out fanWhy); }
+            if (!fanTried) { fanTried = true; GpuFanBackend.WasDirty = ReadSetting("fan_dirty") == "1"; fan = GpuFanBackend.Create(out fanWhy); }
             if (fan != null && !fanHooked)
             {
                 fanHooked = true;
@@ -428,7 +436,7 @@ namespace VIctoryLauncher
         // Rend le ventilateur au pilote (fermeture du lanceur, mode automatique, mesure impossible).
         void FanBack()
         {
-            try { if (fanTimer != null) fanTimer.Stop(); if (fan != null && fanMode != "auto") fan.Auto(); } catch (Exception) { }
+            try { if (fanTimer != null) fanTimer.Stop(); if (fan != null && fanMode != "auto") { fan.Auto(); WriteSetting("fan_dirty", "0"); } } catch (Exception) { }
             fanMode = "auto";
         }
 
@@ -436,7 +444,7 @@ namespace VIctoryLauncher
         {
             if (!FanInit()) return;
             if (mode == "auto") { FanBack(); WriteSetting("fan_mode", "auto"); Log(T("Ventilation : automatique (pilote).", "Fan: automatic (driver).")); return; }
-            fanMode = mode; WriteSetting("fan_mode", mode);
+            fanMode = mode; WriteSetting("fan_mode", mode); WriteSetting("fan_dirty", "1"); // effacé par FanBack ; resté à 1 = la carte n'a pas été rendue
             if (fan.OnCard)
             {   // la carte suit sa courbe seule : rien à surveiller depuis le lanceur
                 if (fanTimer != null) fanTimer.Stop();
@@ -493,6 +501,11 @@ namespace VIctoryLauncher
         void FanRestore()
         {
             string m = ReadSetting("fan_mode");
+            if (ReadSetting("fan_dirty") == "1" && (m == null || m == "auto" || Array.IndexOf(FanModes, m) < 0))
+            {   // le lanceur d'avant s'est arrêté sans rendre la carte et le mode voulu est « automatique » : on la rend maintenant
+                if (FanInit()) { try { fan.Auto(); WriteSetting("fan_dirty", "0"); } catch (Exception) { } }
+                return;
+            }
             if (m == null || m == "auto" || Array.IndexOf(FanModes, m) < 0) return;
             if (FanInit()) FanSetMode(m);
         }

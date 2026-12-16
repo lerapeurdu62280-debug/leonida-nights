@@ -22,7 +22,7 @@ namespace VIctoryLauncher
         {
             if (saveGuard != null) return;
             saveGuard = new System.Windows.Forms.Timer { Interval = 5 * 60 * 1000 };
-            saveGuard.Tick += (s, e) => { if (State() != GameState.None) new Thread(BackupSavesBeforePlay) { IsBackground = true }.Start(); };
+            saveGuard.Tick += (s, e) => { if (State() != GameState.None) new Thread(BackupSavesPeriodic) { IsBackground = true }.Start(); };
             saveGuard.Start();
         }
 
@@ -42,7 +42,7 @@ namespace VIctoryLauncher
             new Thread(() => {
                 try
                 {
-                    BackupSavesBeforePlay();
+                    BackupSavesPeriodic();
                     // Comme le bouton Fermer (WM_SYSCOMMAND, SC_CLOSE) : mandy ne ferme le jeu que sur celle-là ; un simple
                     // WM_CLOSE (CloseMainWindow) va au jeu, qui l'ignore, et l'arrêt finissait forcé (rapport #10).
                     foreach (var p in running) try { if (p.MainWindowHandle == IntPtr.Zero || !PostMessage(p.MainWindowHandle, 0x0112, (IntPtr)0xF060, IntPtr.Zero)) p.CloseMainWindow(); } catch (Exception) { }
@@ -51,7 +51,7 @@ namespace VIctoryLauncher
                     var stuck = running.Where(p => { try { return !p.HasExited; } catch (Exception) { return false; } }).ToList();
                     foreach (var p in stuck)
                         try { Process.Start(new ProcessStartInfo("taskkill", "/PID " + p.Id + " /T /F") { UseShellExecute = false, CreateNoWindow = true }).WaitForExit(); } catch (Exception) { }
-                    BackupSavesBeforePlay();
+                    BackupSavesPeriodic();
                     Log(stuck.Count == 0 ? T("Jeu arrêté proprement, sauvegardes copiées.", "Game stopped cleanly, saves copied.")
                                          : T("Le jeu ne répondait plus : arrêt forcé. Sauvegardes copiées.", "The game stopped answering: forced to stop. Saves copied."));
                 }
