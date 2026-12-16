@@ -365,7 +365,6 @@ namespace VIctoryLauncher
                         src = Path.GetDirectoryName(src);
                         Directory.CreateDirectory(target);
                         LarpKeepCurrent(); // retour arrière possible (Extras.cs)
-                        WriteSetting("engine_sha_" + exeName, ""); // nouvel exe : son empreinte sera notée à la prochaine élévation
                         // On garde ce qui est au joueur : sauvegardes, cache, options, commandes, mods, dossier du jeu.
                         var keep = new[] { "data", "cache", "mods", "logs", "options.ini", "controls.ini", "bindings.ini", "game-dir.txt" };
                         foreach (var file in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
@@ -538,25 +537,31 @@ namespace VIctoryLauncher
         // NVIDIA : le tas de shaders du pilote reste à 512 Mio par défaut, cause connue des pertes de carte 0x887A0005 (doc LARP,
         // rapport #38 : RTX 3060 perdue au bout de 1 min 40). LARP le règle avec « nv-profile --mb » en administrateur : on le
         // vérifie avant chaque partie et on le corrige une fois (2048 Mio dès 12 Go de mémoire carte, 1024 sinon).
-        // Avant d'élever (UAC) un exe du moteur : son SHA-256 doit être celui noté à la première élévation ou à la dernière installation.
-        // Le dossier du moteur est modifiable sans droits administrateur : sans ce contrôle, un programme sans droits le remplacerait
-        // puis hériterait des droits à la prochaine invite. L'installation efface la valeur notée (le nouvel exe est noté à son tour).
-        bool EngineTrusted(string exe)
+        // Avant d'élever (UAC) vodka.exe : son SHA-256 doit être celui figé dans ce lanceur signé (VodkaExeSha, comme le paquet).
+        // Le fichier reste ouvert en lecture seule (partage « lecture ») jusqu'à la fin de l'élévation : plus de remplacement entre le contrôle et le lancement.
+        // Sans empreinte connue (LARP, mandy) : pas d'élévation. Limite connue : les DLL de bin\ ne sont pas contrôlées une à une.
+        FileStream EngineGuard(string exe)
         {
+            if (!UseVodka) { Log(T("Pas d'empreinte connue pour ce moteur : droits administrateur non demandés (VODKA les règle).", "No known fingerprint for this engine: administrator rights not requested (VODKA sets them).")); return null; }
+            FileStream f = null;
             try
             {
-                string got; using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(exe)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
-                string key = "engine_sha_" + Path.GetFileName(exe).ToLowerInvariant(), saved = ReadSetting(key);
-                if (string.IsNullOrEmpty(saved)) return WriteSetting(key, got);
-                if (saved == got) return true;
-                Log(T("Le moteur a changé depuis son installation (empreinte différente) : droits administrateur refusés. Réinstalle-le depuis le lanceur.", "The engine changed since it was installed (different fingerprint): administrator rights refused. Reinstall it from the launcher."));
-                return false;
+                f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
+                string got; using (var sha = System.Security.Cryptography.SHA256.Create()) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
+                if (got == VodkaExeSha) return f;
+                Log(T("vodka.exe n'est pas celui du paquet (empreinte différente) : droits administrateur refusés. Réinstalle VODKA depuis le lanceur.", "vodka.exe is not the one from the package (different fingerprint): administrator rights refused. Reinstall VODKA from the launcher."));
             }
-            catch (Exception) { return false; }
+            catch (Exception ex) { Log("vodka.exe : " + ex.Message); }
+            if (f != null) f.Dispose();
+            return null;
         }
         void LarpNvHeapFix()
         {
-            if (!hasNvidia || ReadSetting("nv_heap_refused") == "1" || !EngineTrusted(LarpExe)) return;
+            if (!hasNvidia || ReadSetting("nv_heap_refused") == "1") return;
+            using (var guard = EngineGuard(LarpExe)) { if (guard != null) NvHeapFixRun(); }
+        }
+        void NvHeapFixRun()
+        {
             try
             {
                 // VODKA : « nvprofile » sans réglage de taille ; code 0 posé, 2 = droits d'administrateur demandés, 3 = rien à faire.

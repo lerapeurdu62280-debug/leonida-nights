@@ -32,5 +32,7 @@ $cs = Join-Path $PSScriptRoot '..\launcher\Outils.cs'
 $t = [IO.File]::ReadAllText($cs)
 $t = [regex]::Replace($t, 'VodkaTag = "[^"]*"', "VodkaTag = `"$Tag`"")
 $t = [regex]::Replace($t, 'VodkaPackSha = "[^"]*"', "VodkaPackSha = `"$sha`"")
+$exeSha = (Get-FileHash (Join-Path $bin 'vodka.exe') -Algorithm SHA256).Hash.ToLower()
+$t = [regex]::Replace($t, 'VodkaExeSha = "[^"]*"', "VodkaExeSha = `"$exeSha`"")
 [IO.File]::WriteAllText($cs, $t, (New-Object Text.UTF8Encoding $false))
 "Paquet $rel publié : $([math]::Round((Get-Item $zip).Length / 1MB)) Mo, SHA-256 $sha"
