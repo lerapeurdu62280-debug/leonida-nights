@@ -300,7 +300,7 @@ namespace VIctoryLauncher
             string[] tex = { "full", "1 level down", "2 levels down" }, mode = { "quality", "balanced", "performance", "ultra performance" };
             string curTex = LarpGet("texture_detail"), curMode = LarpGet("upscaler_mode"), up = LarpGet("upscaler");
             int ti = EssaiStep(tex, curTex), mi = EssaiStep(mode, curMode);
-            bool canMode = up != "default" && up != "off" && mi < 3, canTex = ti < 2;
+            bool canMode = up != "default" && up != "off" && mi < 2, canTex = ti < 2;
             var list = new List<string[][]> { new string[0][] };
             if (canTex) list.Add(new[] { new[] { "texture_detail", tex[ti + 1] } });
             if (canMode) list.Add(new[] { new[] { "upscaler_mode", mode[mi + 1] } });
@@ -645,6 +645,7 @@ namespace VIctoryLauncher
             if (ReadSetting("remote") == "1") RemoteStart();
             if (UseLarp && !LarpInstalled && ReadSetting("wizard_done") != "1")
                 BeginInvoke(new Action(() => { WriteSetting("wizard_done", "1"); LarpWizard(); }));
+            if (UseLarp && ReadSetting("menu_key") == null) BeginInvoke(new Action(MenuKeyAsk)); // premier lancement : le joueur choisit sa touche
         }
 
         void ExtrasMenu(ContextMenuStrip menu, Action<ToolStripItemCollection, string, Action, bool> add)

@@ -203,7 +203,7 @@ namespace VIctoryLauncher
         // Les sauvegardes, réglages, mods et journaux (dossier LARP\data, mods, logs) restent : VODKA les partage.
         void LarpRemoveOld()
         {
-            if (!UseVodka || busyNow || State() != GameState.None || LarpGameUp()) return;
+            if (!UseVodka || !hasNvidia || busyNow || State() != GameState.None || LarpGameUp()) return; // Radeon : VODKA a besoin des composants de LARP AMD, on les garde
             string home = LarpHome;
             if (!File.Exists(Path.Combine(home, "bin", "larp.exe")) || !LarpInstalled || LarpInstalledTag() != VodkaTag) return;
             try
@@ -262,7 +262,7 @@ namespace VIctoryLauncher
             {
                 if (run.Avg < 40) fg = "off";
                 if (run.MemAvg >= 95) tex = texs[Math.Min(2, Array.IndexOf(texs, tex) + 1)];
-                else if (run.Avg < 30) mode = modes[Math.Min(3, Array.IndexOf(modes, mode) + 1)];
+                else if (run.Avg < 30) mode = modes[Math.Min(2, Array.IndexOf(modes, mode) + 1)];
             }
             var plan = new List<string[]> {
                 new[] { "console", console }, new[] { "upscaler", dlss ? "dlss" : "fsr" }, new[] { "upscaler_mode", mode },
@@ -479,8 +479,39 @@ namespace VIctoryLauncher
             psi.EnvironmentVariables["LARP_DS_TRIGGERS"] = triggers;
             return psi;
         }
-        // Le mod Leonida Menu tourne caché (rien ne s'affiche dans le jeu : l'ancien menu faisait bugger certains joueurs) ;
-        // la page Garage lui envoie ses ordres. L'ancien module edupode est effacé.
+        // Le mod Leonida Menu ne crée sa fenêtre qu'au premier appui sur la touche choisie (MenuKeyAsk) ; la page Garage
+        // lui envoie aussi ses ordres. L'ancien module edupode est effacé.
+        // La touche qui ouvre le menu dans le jeu : choisie une fois par le joueur, écrite dans mods\leonida-menu.ini (clé openkey = index).
+        // Le même ordre que Settings.OPEN_VK du mod (D:\Logiciels_SOSINFOLUDO\Dev\LeonidaMenu\src\settings.rs).
+        internal static readonly string[] MenuKeys = { "Insert", "Suppr", "Origine", "F6", "F7", "F8", "F9", "F10", "Pause" };
+        int MenuKeyIndex() { int i; return int.TryParse(ReadSetting("menu_key"), out i) && i >= 0 && i < MenuKeys.Length ? i : 0; }
+        void WriteMenuKeyIni(string mods)
+        {
+            try
+            {
+                string path = Path.Combine(mods, "leonida-menu.ini");
+                var lines = File.Exists(path) ? File.ReadAllLines(path).Where(l => !l.StartsWith("openkey=")).ToList() : new List<string>();
+                lines.Add("openkey=" + MenuKeyIndex());
+                File.WriteAllLines(path, lines.ToArray());
+            } catch (Exception ex) { Log("Touche du menu : " + ex.Message); }
+        }
+        // Boîte de choix : au premier lancement, puis depuis Réglages. Fermer par la croix garde la touche affichée.
+        void MenuKeyAsk()
+        {
+            using (var f = new Form { Text = "Leonida Nights", FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, ClientSize = new Size(440, 190), BackColor = Color.FromArgb(10, 24, 28), ForeColor = Color.FromArgb(232, 246, 244), Font = new Font("Segoe UI", 9.5f) })
+            {
+                var lab = new Label { Left = 22, Top = 18, Width = 396, Height = 84, Text = T("Choisis la touche qui ouvre le menu du jeu : véhicules, soins, argent, police, météo, sans repasser par le lanceur.\n\nElle sera prise en compte à la prochaine partie. Tu pourras la changer ici ou dans le menu lui-même.", "Pick the key that opens the in-game menu: vehicles, healing, money, police, weather, without going back to the launcher.\n\nIt applies from your next game. You can change it here or in the menu itself.") };
+                var box = new ComboBox { Left = 22, Top = 112, Width = 190, DropDownStyle = ComboBoxStyle.DropDownList };
+                box.Items.AddRange(MenuKeys); box.SelectedIndex = MenuKeyIndex();
+                var ok = new Button { Text = "OK", Left = 318, Top = 140, Width = 100, Height = 30, DialogResult = DialogResult.OK };
+                f.Controls.AddRange(new Control[] { lab, box, ok }); f.AcceptButton = ok;
+                f.ShowDialog(this);
+                WriteSetting("menu_key", box.SelectedIndex.ToString());
+            }
+            string dir = UseLarp ? LarpDir : null;
+            if (dir != null && Directory.Exists(Path.Combine(dir, "mods"))) WriteMenuKeyIni(Path.Combine(dir, "mods"));
+            Log(T("Touche du menu en jeu : ", "In-game menu key: ") + MenuKeys[MenuKeyIndex()]);
+        }
         void InstallMenuMod(string dir)
         {
             try {
@@ -495,6 +526,7 @@ namespace VIctoryLauncher
                     if (!File.Exists(target) || !File.ReadAllBytes(target).SequenceEqual(ms.ToArray())) File.WriteAllBytes(target, ms.ToArray());
                 }
                 File.WriteAllText(Path.Combine(mods, "leonida-status.txt"), ""); // pas d'état d'une session précédente
+                WriteMenuKeyIni(mods);
             } catch (Exception ex) { Log("Mod Leonida Menu : " + ex.Message); } // a locked file must never stop the game
         }
         // NVIDIA : le tas de shaders du pilote reste à 512 Mio par défaut, cause connue des pertes de carte 0x887A0005 (doc LARP,

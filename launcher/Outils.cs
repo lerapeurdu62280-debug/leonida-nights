@@ -369,13 +369,13 @@ namespace VIctoryLauncher
                 why = T("La mémoire de la carte est pleine : on allège les textures.", "The card's memory is full: lighter textures.");
                 if (ti < 2) ch.Add(new[] { "texture_detail", tex[ti + 1] });
                 // Budget : on laisse l'automatique de LARP (forcé bas, il fait perdre la carte : #38, #40) ; on baisse les textures.
-                if (ch.Count == 0 && mi < 3) { ch.Add(new[] { "upscaler_mode", mode[mi + 1] }); why += T(" Déjà au minimum : on baisse la définition interne.", " Already at the minimum: lowering the internal resolution."); }
+                if (ch.Count == 0 && mi < 2) { ch.Add(new[] { "upscaler_mode", mode[mi + 1] }); why += T(" Déjà à Performance (plus bas = image en blocs) : on baisse la définition interne.", " Already at the minimum: lowering the internal resolution."); }
             }
             else if (avg < 30)
             {
                 why = T("Moins de 30 FPS sans saturation de la mémoire : le calcul de la carte limite, on baisse la définition interne.", "Under 30 FPS without memory saturation: the card's compute is the limit, lowering the internal resolution.");
                 if (up == "default" || up == "off") { ch.Add(new[] { "upscaler", "fsr" }); ch.Add(new[] { "upscaler_mode", "balanced" }); }
-                else if (mi < 3) ch.Add(new[] { "upscaler_mode", mode[mi + 1] });
+                else if (mi < 2) ch.Add(new[] { "upscaler_mode", mode[mi + 1] });
                 if (LarpGet("frame_generation") != "off") { ch.Add(new[] { "frame_generation", "off" }); why += T(" La génération d'images est coupée : sous 30 vraies images/s elle ajoute du retard et du flou.", " Frame generation off: under 30 real FPS it adds lag and blur."); }
             }
             else if (avg >= 55 && mem < 85)

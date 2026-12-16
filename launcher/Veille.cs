@@ -1235,7 +1235,7 @@ namespace VIctoryLauncher
                 int ti = EssaiStep(tex, LarpGet("texture_detail")), mi = EssaiStep(mode, LarpGet("upscaler_mode"));
                 names.Add(T("Réglages actuels", "Current settings")); res.Add(null);
                 if (ti < 2) { names.Add(VeiChange(new[] { "texture_detail", tex[ti + 1] })); res.Add(null); }
-                if (mi < 3 && LarpGet("upscaler") != "default" && LarpGet("upscaler") != "off") { names.Add(VeiChange(new[] { "upscaler_mode", mode[mi + 1] })); res.Add(null); }
+                if (mi < 2 && LarpGet("upscaler") != "default" && LarpGet("upscaler") != "off") { names.Add(VeiChange(new[] { "upscaler_mode", mode[mi + 1] })); res.Add(null); }
             }
             double bestScore = -1; int best = -1;
             for (int i = 0; i < res.Count; i++) if (res[i] != null) { double sc = 0.5 * res[i][0] + 0.5 * res[i][1]; if (sc > bestScore) { bestScore = sc; best = i; } }
@@ -1554,6 +1554,7 @@ namespace VIctoryLauncher
                 l.Add(PathOpt(T("Dossier du jeu", "Game folder"), T("Là où se trouve game_scarlett_master.exe", "Where game_scarlett_master.exe is"), () => gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : T("à choisir", "choose it"), T("Changer", "Change"), () => { using (var dlg = new FolderBrowserDialog { Description = T("Choisis le dossier qui contient game_scarlett_master.exe", "Choose the folder that holds game_scarlett_master.exe") }) if (dlg.ShowDialog(this) == DialogResult.OK) { gameBox.Text = dlg.SelectedPath; SaveSettings(); Refresh2(); } }));
                 l.Add(Switch(T("Lancer le jeu à l'ouverture du lanceur", "Start the game when the launcher opens"), T("Compte à rebours de 6 secondes, une touche l'annule", "6-second countdown, any key cancels it"), () => ReadSetting("larp_autoplay") == "1", on => { WriteSetting("larp_autoplay", on ? "1" : "0"); SaveSettings(); }));
                 l.Add(Switch(T("Jauges dans le jeu", "In-game gauges"), T("FPS, mémoire carte et processeur en surimpression", "FPS, card memory and CPU as an overlay"), OverlayOn, on => { if (on != OverlayOn()) OverlayToggle(); }));
+                l.Add(Button(T("Touche du menu en jeu", "In-game menu key"), T("Ouvre le garage (véhicules, argent, soins) dans le jeu : ", "Opens the garage (vehicles, money, healing) in the game: ") + MenuKeys[MenuKeyIndex()], T("Choisir", "Choose"), MenuKeyAsk));
                 l.Add(Button(T("Garage (F7)", "Garage (F7)"), T("Faire apparaître un véhicule, se soigner, la police, la météo", "Spawn a vehicle, heal, the police, the weather"), T("Ouvrir", "Open"), MoneyMenu));
                 l.Add(Button(T("Assistant de premier lancement", "First-start assistant"), T("Propose les réglages de cette machine étape par étape", "Offers this machine's settings step by step"), T("Lancer", "Start"), LarpWizard));
                 l.Add(Button(T("Réglages auto pour ce PC", "Auto settings for this PC"), T("Les meilleurs réglages selon la carte, la mémoire et la RAM", "The best settings for the card, memory and RAM"), T("Régler", "Set"), LarpAutoConfigure, true));
