@@ -22,6 +22,8 @@ class TestExtras {
   var key = t.GetMethod("GpuKey", flags);
   Check((string)key.Invoke(null, new object[] { "AMD Radeon RX 6600" }) == "RX6600" && (string)key.Invoke(null, new object[] { "NVIDIA GeForce RTX 3050" }) == "RTX3050" && (string)key.Invoke(null, new object[] { "RTX 3050" }) == "RTX3050", "the same card is recognised under different names");
   Check(string.Join(",", (string[])t.GetField("MenuKeys", flags).GetValue(null)) == "Insert,Suppr,Origine,F9,F10,Pause", "menu keys keep the order of the mod (settings.rs OPEN_VK)");
+  var amd = t.GetMethod("LarpFindRelease", flags).Invoke(null, new object[] { null, true, "recent" });
+  Check((string)Field(amd, "Tag") == "amd-4.7.4" && ((string)Field(amd, "Url")).StartsWith("https://git.gtahub.st/") && ((string)t.GetField("LarpAmdSha", flags).GetValue(null)).Length == 64, "LARP AMD is the pinned larp-amd build, with its SHA-256");
   string root = Path.Combine(Path.GetTempPath(), "ln-test-" + Guid.NewGuid().ToString("N")), from = Path.Combine(root, "a"), to = Path.Combine(root, "b");
   Directory.CreateDirectory(Path.Combine(from, "sub")); File.WriteAllText(Path.Combine(from, "sub", "x.sav"), "1"); File.SetLastWriteTimeUtc(Path.Combine(from, "sub", "x.sav"), new DateTime(2020, 1, 1));
   t.GetMethod("MoveDirectory", flags).Invoke(null, new object[] { from, to });

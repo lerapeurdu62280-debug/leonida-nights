@@ -415,7 +415,7 @@ namespace VIctoryLauncher
             try
             {
                 var f = Path.Combine(LarpDir, "BUILD.txt");
-                if (File.Exists(f)) { var m = System.Text.RegularExpressions.Regex.Match(File.ReadLines(f).First(), @"v(\d+(\.\d+)+)"); if (m.Success) return m.Groups[1].Value; }
+                if (File.Exists(f)) { var m = System.Text.RegularExpressions.Regex.Match(File.ReadLines(f).First(), @"(?:v|amd-)(\d+(\.\d+)+)"); if (m.Success) return m.Groups[1].Value; }
             }
             catch (Exception) { }
             return "";

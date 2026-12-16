@@ -37,8 +37,18 @@ namespace VIctoryLauncher
             return m.Success && Version.TryParse(m.Value, out v) ? v : new Version(0, 0);
         }
 
+        // LARP AMD : le build « larp-amd » d'iceboerg00 (CNF), une version figée avec son SHA-256, prise sur le miroir git.gtahub.st
+        // (GitHub bloque ses dépôts, HTTP 451, et celui de LarpCity aussi). Nouvelle version = nouvelles constantes + nouveau lanceur.
+        public const string LarpAmdTag = "amd-4.7.4", LarpAmdSha = "1772b62d63a89a7c2e8fe85d65cc4e100f298ec2b8088d387006bc4c9e9ed1f8";
+        static LarpRelease LarpAmdRelease()
+        {
+            return new LarpRelease { Tag = LarpAmdTag, Asset = "larp-amd-4.7.4.zip", Body = "",
+                Url = "https://git.gtahub.st/github/iceboerg00--larp-amd/releases/download/" + LarpAmdTag + "/larp-amd-4.7.4.zip" };
+        }
+
         static LarpRelease LarpFindRelease(WebClient web, bool amdOnly, string channel)
         {
+            if (amdOnly) return LarpAmdRelease();
             var releases = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
                 .DeserializeObject(web.DownloadString("https://api.github.com/repos/larpcity/larp/releases?per_page=30")) as object[];
             LarpRelease best = null;
@@ -88,7 +98,7 @@ namespace VIctoryLauncher
             try
             {
                 var f = Path.Combine(LarpDir, "BUILD.txt");
-                if (File.Exists(f)) { var m = Regex.Match(File.ReadLines(f).First(), @"v\d+(\.\d+)+[\w.\-]*"); if (m.Success) return m.Value; }
+                if (File.Exists(f)) { var m = Regex.Match(File.ReadLines(f).First(), @"(v|amd-)\d+(\.\d+)+[\w.\-]*"); if (m.Success) return m.Value; }
             }
             catch (Exception) { }
             return "";

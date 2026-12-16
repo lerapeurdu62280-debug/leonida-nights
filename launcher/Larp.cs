@@ -343,6 +343,12 @@ namespace VIctoryLauncher
                             using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(zip)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
                             if (got != (rdna ? VodkaRdnaSha : VodkaPackSha)) throw new InvalidOperationException(T("Le paquet VODKA téléchargé n'est pas celui attendu (SHA-256 différent) : réessaie.", "The downloaded VODKA pack is not the expected one (SHA-256 differs): try again."));
                         }
+                        else if (amdOnly)
+                        {
+                            string got;
+                            using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(zip)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
+                            if (got != LarpAmdSha) throw new InvalidOperationException(T("Le paquet LARP AMD téléchargé n'est pas celui attendu (SHA-256 différent) : réessaie.", "The downloaded LARP AMD package is not the expected one (different SHA-256): try again."));
+                        }
                         else if (shaUrl != null)
                         {
                             string sums = web.DownloadString(shaUrl), want = null;
@@ -558,9 +564,10 @@ namespace VIctoryLauncher
         void LarpNvHeapFix()
         {
             if (!hasNvidia || ReadSetting("nv_heap_refused") == "1") return;
-            using (var guard = EngineGuard(LarpExe)) { if (guard != null) NvHeapFixRun(); }
+            string exe = LarpExe; // lu une seule fois : le même chemin pour le contrôle et pour l'élévation
+            using (var guard = EngineGuard(exe)) { if (guard != null) NvHeapFixRun(exe); }
         }
-        void NvHeapFixRun()
+        void NvHeapFixRun(string exe)
         {
             try
             {
@@ -569,25 +576,15 @@ namespace VIctoryLauncher
                 {
                     if (ReadSetting("vodka_nvprofile") == "1") return;
                     int rc;
-                    using (var p = Process.Start(new ProcessStartInfo(LarpExe, "nvprofile") { UseShellExecute = false, CreateNoWindow = true })) { p.WaitForExit(15000); rc = p.HasExited ? p.ExitCode : 1; }
+                    using (var p = Process.Start(new ProcessStartInfo(exe, "nvprofile") { UseShellExecute = false, CreateNoWindow = true })) { p.WaitForExit(15000); rc = p.HasExited ? p.ExitCode : 1; }
                     if (rc == 2)
                     {
                         Log(T("Carte NVIDIA : réglage du tas de shaders du pilote pour VODKA (évite les pertes de carte). Windows demande l'autorisation une fois.", "NVIDIA card: setting the driver's shader heap for VODKA (avoids device losses). Windows asks for permission once."));
-                        using (var p = Process.Start(new ProcessStartInfo(LarpExe, "nvprofile") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden })) { p.WaitForExit(30000); rc = p.HasExited ? p.ExitCode : 1; }
+                        using (var p = Process.Start(new ProcessStartInfo(exe, "nvprofile") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden })) { p.WaitForExit(30000); rc = p.HasExited ? p.ExitCode : 1; }
                     }
                     if (rc == 0 || rc == 3) WriteSetting("vodka_nvprofile", "1");
                     return;
                 }
-                int want = vramGb >= 11.5 ? 2048 : 1024;
-                var q = new ProcessStartInfo(LarpExe, "nv-profile") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-                string said;
-                using (var p = Process.Start(q)) { said = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd(); p.WaitForExit(15000); }
-                var m = System.Text.RegularExpressions.Regex.Match(said, @"(\d{3,5}) ?MiB");
-                if (m.Success && int.Parse(m.Groups[1].Value) >= want) return;
-                Log(string.Format(T("Carte NVIDIA : réglage du tas de shaders du pilote à {0} Mio (évite les pertes de carte). Windows demande l'autorisation une fois.", "NVIDIA card: setting the driver's shader heap to {0} MiB (avoids device losses). Windows asks for permission once."), want));
-                var fix = new ProcessStartInfo(LarpExe, "nv-profile --mb " + want) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
-                using (var p = Process.Start(fix)) p.WaitForExit(30000);
-                Log(T("Tas de shaders NVIDIA réglé.", "NVIDIA shader heap set."));
             }
             catch (System.ComponentModel.Win32Exception) { WriteSetting("nv_heap_refused", "1"); Log(T("Tas de shaders NVIDIA non réglé (autorisation refusée) : risque de pertes de carte.", "NVIDIA shader heap not set (permission refused): risk of device losses.")); }
             catch (Exception ex) { Log("nv-profile : " + ex.Message); }
