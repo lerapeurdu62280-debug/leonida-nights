@@ -24,6 +24,10 @@ class TestExtras {
   Check(string.Join(",", (string[])t.GetField("MenuKeys", flags).GetValue(null)) == "Insert,Suppr,Origine,F9,F10,Pause", "menu keys keep the order of the mod (settings.rs OPEN_VK)");
   var amd = t.GetMethod("LarpFindRelease", flags).Invoke(null, new object[] { null, true, "recent" });
   Check((string)Field(amd, "Tag") == "amd-4.7.4" && ((string)Field(amd, "Url")).StartsWith("https://git.gtahub.st/") && ((string)t.GetField("LarpAmdSha", flags).GetValue(null)).Length == 64, "LARP AMD is the pinned larp-amd build, with its SHA-256");
+  t.GetMethod("SetLanguage", flags).Invoke(null, new object[] { "de" });
+  string tr = (string)t.GetMethod("T", flags).Invoke(null, new object[] { "x", "In-game menu key" });
+  t.GetMethod("SetLanguage", flags).Invoke(null, new object[] { "fr" });
+  Check(tr != "In-game menu key" && tr != "x", "T() takes the new interface texts from the language file (de)");
   string root = Path.Combine(Path.GetTempPath(), "ln-test-" + Guid.NewGuid().ToString("N")), from = Path.Combine(root, "a"), to = Path.Combine(root, "b");
   Directory.CreateDirectory(Path.Combine(from, "sub")); File.WriteAllText(Path.Combine(from, "sub", "x.sav"), "1"); File.SetLastWriteTimeUtc(Path.Combine(from, "sub", "x.sav"), new DateTime(2020, 1, 1));
   t.GetMethod("MoveDirectory", flags).Invoke(null, new object[] { from, to });

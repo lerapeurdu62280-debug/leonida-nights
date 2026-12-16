@@ -719,7 +719,7 @@ namespace VIctoryLauncher
         {
             var fm = Vei.F(8.4f, mono: true);
             int rx = w - 30;
-            var links = new[] { new[] { T("Quitter", "Quit"), "q" }, new[] { T("Aide", "Help"), "a" }, new[] { T("Nouveautés", "What's new"), "n" }, new[] { (Fr ? "Français" : "English") + " ▾", "l" } };
+            var links = new[] { new[] { T("Quitter", "Quit"), "q" }, new[] { T("Aide", "Help"), "a" }, new[] { T("Nouveautés", "What's new"), "n" }, new[] { LangName() + " ▾", "l" } };
             foreach (var l in links)
             {
                 int lw = Vei.W(g, l[0], fm); rx -= lw;
@@ -747,9 +747,9 @@ namespace VIctoryLauncher
         void VeiLangMenu(Point at)
         {
             var menu = new ContextMenuStrip();
-            foreach (var l in new[] { new[] { "fr", "Français" }, new[] { "en", "English" } })
+            foreach (var l in Languages())
             {
-                var code = l[0]; var item = new ToolStripMenuItem(l[1]) { Checked = code == Lang };
+                var code = l.Key; var item = new ToolStripMenuItem(l.Value) { Checked = code == Lang };
                 item.Click += (s, e) => { if (code == Lang) return; SetLanguage(code); SaveSettings(); RestartLauncher(); };
                 menu.Items.Add(item);
             }
@@ -1590,7 +1590,7 @@ namespace VIctoryLauncher
             }
             else if (sub == 4)
             {
-                l.Add(new VOpt { Kind = "seg", Title = T("Langue du lanceur", "Launcher language"), Desc = "", Labels = new[] { "Français", "English" }, Cur = () => Lang == "fr" ? 0 : 1, Pick = i => { string code = i == 0 ? "fr" : "en"; if (code == Lang) return; SetLanguage(code); SaveSettings(); RestartLauncher(); } });
+                l.Add(new VOpt { Kind = "seg", Title = T("Langue du lanceur", "Launcher language"), Desc = "", Labels = Languages().Select(x => x.Value).ToArray(), Cur = () => Math.Max(0, Languages().FindIndex(x => x.Key == Lang)), Pick = i => { string code = Languages()[i].Key; if (code == Lang) return; SetLanguage(code); SaveSettings(); RestartLauncher(); } });
                 l.Add(Switch(T("Mises à jour automatiques du lanceur", "Automatic launcher updates"), T("Signées, vérifiées avant installation", "Signed, checked before install"), () => ReadSetting("autoupdate") != "0", on => { WriteSetting("autoupdate", on ? "1" : "0"); SaveSettings(); }));
                 l.Add(Button(T("Chercher une mise à jour maintenant", "Check for an update now"), T("Version actuelle : ", "Current version: ") + Updater.Version, T("Chercher", "Check"), () => new System.Threading.Thread(() => CheckForUpdate(true)) { IsBackground = true }.Start()));
                 if (File.Exists(PrevExe)) l.Add(Button(string.Format(T("Revenir à la version {0} du lanceur", "Go back to launcher version {0}"), ReadSetting("prev_version") ?? "?"), T("La précédente est gardée", "The previous one is kept"), T("Revenir", "Go back"), RollbackLauncher));

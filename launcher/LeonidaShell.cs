@@ -294,8 +294,9 @@ namespace VIctoryLauncher
         bool DlssFrameGenOk { get { return anyRtx && !olderRtx; } }
         string MandyFg { get { var v = ReadSetting("mandy_fg"); return v == "fsr" || (v == "dlss" && DlssFrameGenOk) ? v : "off"; } }
         string[] MandyFgs { get { return DlssFrameGenOk ? new[] { "off", "fsr", "dlss" } : new[] { "off", "fsr" }; } }
-        // Les textes de Leonida Nights : français, ou anglais pour toutes les autres langues du lanceur.
-        static string T(string fr, string en) { return Fr ? fr : en; }
+        // Les textes de Leonida Nights : français, sinon le fichier de la langue (lang\*.json, clé = texte anglais), sinon anglais.
+        static string LangName() { var l = Languages().FirstOrDefault(x => x.Key == Lang); return l.Value ?? "English"; }
+        static string T(string fr, string en) { return Fr ? fr : LangText != null ? FromFile(en) : en; } // les langues à fichier (de, es, it, ru) cherchent le texte anglais, comme L()
         static string NextOf(string[] list, string cur, int dir) { return list[(Array.IndexOf(list, cur) + dir + list.Length * 2) % list.Length]; }
         bool DlssFilesThere { get { return File.Exists(Path.Combine(MandyDir, @"d3d12\nvidia-sdk\DLSS\lib\Windows_x86_64\rel\nvngx_dlss.dll")); } }
         bool MandySeriesS { get { return ReadSetting("mandy_console") != "x"; } }
@@ -622,10 +623,10 @@ namespace VIctoryLauncher
             {
                 var menu = new ContextMenuStrip();
                 // Un seul thème (Leonida) : ce menu ne choisit que la langue.
-                foreach (var l in new[] { new[] { "fr", "Français" }, new[] { "en", "English" } })
+                foreach (var l in Languages())
                 {
-                    var code = l[0];
-                    var item = new ToolStripMenuItem(l[1]) { Checked = code == Lang };
+                    var code = l.Key;
+                    var item = new ToolStripMenuItem(l.Value) { Checked = code == Lang };
                     item.Click += (s, e) => { if (code == Lang) return; SetLanguage(code); SaveSettings(); RestartLauncher(); };
                     menu.Items.Add(item);
                 }
@@ -789,7 +790,7 @@ namespace VIctoryLauncher
                 LeonidaArt.Txt(g, left, small, leoHot == 103 ? Color.White : LeonidaArt.Doux, 40, fy);
                 var pend = pending;
                 string ver = "v" + Updater.Version + (pend != null ? T(" · mise à jour v", " · update v") + pend.Version + (State() != GameState.None || busyNow ? T(" prête", " ready") : ReadSetting("autoupdate") == "0" ? T(" prête (pastille en haut)", " ready (badge at the top)") : T(" en cours…", "…")) : "");
-                string lang = (Fr ? "Français" : "English") + " ▾", quit = T("Quitter · Échap", "Quit · Esc");
+                string lang = LangName() + " ▾", quit = T("Quitter · Échap", "Quit · Esc");
                 int x = w - 40;
                 int qw = LeonidaArt.TxtW(g, quit, small); x -= qw;
                 leoQuitRect = new Rectangle(x - 6, fy - 6, qw + 12, 26);
