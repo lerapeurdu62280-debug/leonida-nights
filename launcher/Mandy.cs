@@ -48,6 +48,14 @@ namespace VIctoryLauncher
         // Entrée quand mandy manque : installe tout (Rust, outils Microsoft, mandy, DLSS ou FSR 3) dans une
         // fenêtre qui explique chaque étape (installer-mandy.ps1, dans l'exe), puis enchaîne sur « Tout préparer ».
         bool installingMandy;
+        // Un texte (traduit, donc venu d'un fichier de langue) glissé dans une chaîne PowerShell entre apostrophes : on double les apostrophes
+        // (droites et typographiques, que PowerShell prend aussi pour des délimiteurs) et on retire guillemets doubles et sauts de ligne.
+        internal static string PsText(string s)
+        {
+            return (s ?? "").Replace("\r", " ").Replace("\n", " ").Replace("\"", "").Replace("\u201C", "").Replace("\u201D", "")
+                .Replace("'", "''").Replace("\u2018", "''").Replace("\u2019", "''").Replace("\u201A", "''").Replace("\u201B", "''");
+        }
+
         void InstallMandy()
         {
             if (installingMandy) { Log(T("L'installation de mandy est déjà en cours (sa fenêtre est ouverte).", "mandy's installation is already running (its window is open).")); return; }
@@ -125,9 +133,9 @@ namespace VIctoryLauncher
                     File.WriteAllText(script, File.ReadAllText(script, Encoding.UTF8), new UTF8Encoding(true)); // PowerShell 5.1 : BOM pour les accents
                 }
                 // La fenêtre reste ouverte sur une erreur, pour qu'on la lise ; sinon elle se ferme seule.
-                var command = "$Host.UI.RawUI.WindowTitle = '" + T("Leonida Nights - mise à jour de mandy avec nos correctifs", "Leonida Nights - updating mandy with our fixes")
+                var command = "$Host.UI.RawUI.WindowTitle = '" + PsText(T("Leonida Nights - mise à jour de mandy avec nos correctifs", "Leonida Nights - updating mandy with our fixes"))
                     + "'; try { & '" + script.Replace("'", "''") + "' } catch { Write-Host $_ -ForegroundColor Red; $global:LASTEXITCODE = 1 }; $c = $LASTEXITCODE; if ($c -ne 0) { Read-Host '"
-                    + T("Appuie sur Entrée pour fermer cette fenêtre", "Press Enter to close this window") + "' | Out-Null }; exit $c";
+                    + PsText(T("Appuie sur Entrée pour fermer cette fenêtre", "Press Enter to close this window")) + "' | Out-Null }; exit $c";
                 var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + command + "\"") { UseShellExecute = false, CreateNoWindow = false, WorkingDirectory = MandyDir };
                 WithCargo(psi);
                 var p = Process.Start(psi);
@@ -288,8 +296,8 @@ namespace VIctoryLauncher
             // Tout préparer : une fenêtre temporaire montre la compilation et les shaders (sans elle, on croyait que rien ne se passait) ;
             // elle se ferme seule 5 secondes après la fin. Jouer : sans fenêtre, la sortie va dans le log.
             if (prepareOnly)
-                command = "$Host.UI.RawUI.WindowTitle = '" + T("Leonida Nights - préparation des shaders de mandy (ne ferme pas cette fenêtre)", "Leonida Nights - preparing mandy's shaders (do not close this window)")
-                    + "'; " + command + "; $c = $LASTEXITCODE; Write-Host ''; Write-Host '" + T("Terminé. Cette fenêtre se ferme dans 5 secondes.", "Done. This window closes in 5 seconds.") + "'; Start-Sleep 5; exit $c";
+                command = "$Host.UI.RawUI.WindowTitle = '" + PsText(T("Leonida Nights - préparation des shaders de mandy (ne ferme pas cette fenêtre)", "Leonida Nights - preparing mandy's shaders (do not close this window)"))
+                    + "'; " + command + "; $c = $LASTEXITCODE; Write-Host ''; Write-Host '" + PsText(T("Terminé. Cette fenêtre se ferme dans 5 secondes.", "Done. This window closes in 5 seconds.")) + "'; Start-Sleep 5; exit $c";
             var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + command + "\"")
             {
                 UseShellExecute = false, RedirectStandardOutput = !prepareOnly, RedirectStandardError = !prepareOnly, CreateNoWindow = !prepareOnly, WorkingDirectory = MandyDir,
