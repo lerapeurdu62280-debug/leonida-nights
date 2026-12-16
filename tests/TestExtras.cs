@@ -20,7 +20,7 @@ class TestExtras {
   Check(t.GetMethod("ParseReport", flags).Invoke(null, new object[] { "pas un rapport" }) == null, "text that is not a report is ignored");
   var key = t.GetMethod("GpuKey", flags);
   Check((string)key.Invoke(null, new object[] { "AMD Radeon RX 6600" }) == "RX6600" && (string)key.Invoke(null, new object[] { "NVIDIA GeForce RTX 3050" }) == "RTX3050" && (string)key.Invoke(null, new object[] { "RTX 3050" }) == "RTX3050", "the same card is recognised under different names");
-  Check(string.Join(",", (string[])t.GetField("MenuKeys", flags).GetValue(null)) == "Insert,Suppr,Origine,F6,F7,F8,F9,F10,Pause", "menu keys keep the order of the mod (settings.rs OPEN_VK)");
+  Check(string.Join(",", (string[])t.GetField("MenuKeys", flags).GetValue(null)) == "Insert,Suppr,Origine,F9,F10,Pause", "menu keys keep the order of the mod (settings.rs OPEN_VK)");
  }
  static Type Reflection(string exe) { return Assembly.LoadFrom(exe).GetType("VIctoryLauncher.LauncherForm"); }
 }

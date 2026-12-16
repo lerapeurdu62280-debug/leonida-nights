@@ -369,7 +369,7 @@ namespace VIctoryLauncher
                 why = T("La mémoire de la carte est pleine : on allège les textures.", "The card's memory is full: lighter textures.");
                 if (ti < 2) ch.Add(new[] { "texture_detail", tex[ti + 1] });
                 // Budget : on laisse l'automatique de LARP (forcé bas, il fait perdre la carte : #38, #40) ; on baisse les textures.
-                if (ch.Count == 0 && mi < 2) { ch.Add(new[] { "upscaler_mode", mode[mi + 1] }); why += T(" Déjà à Performance (plus bas = image en blocs) : on baisse la définition interne.", " Already at the minimum: lowering the internal resolution."); }
+                if (ch.Count == 0 && mi < 2) { ch.Add(new[] { "upscaler_mode", mode[mi + 1] }); why += T(" Textures déjà au minimum : on baisse la définition interne (jamais sous Performance).", " Textures already at the minimum: lowering the internal resolution (never below Performance)."); }
             }
             else if (avg < 30)
             {

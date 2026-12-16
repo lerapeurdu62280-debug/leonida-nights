@@ -483,14 +483,18 @@ namespace VIctoryLauncher
         // lui envoie aussi ses ordres. L'ancien module edupode est effacé.
         // La touche qui ouvre le menu dans le jeu : choisie une fois par le joueur, écrite dans mods\leonida-menu.ini (clé openkey = index).
         // Le même ordre que Settings.OPEN_VK du mod (D:\Logiciels_SOSINFOLUDO\Dev\LeonidaMenu\src\settings.rs).
-        internal static readonly string[] MenuKeys = { "Insert", "Suppr", "Origine", "F6", "F7", "F8", "F9", "F10", "Pause" };
-        int MenuKeyIndex() { int i; return int.TryParse(ReadSetting("menu_key"), out i) && i >= 0 && i < MenuKeys.Length ? i : 0; }
-        void WriteMenuKeyIni(string mods)
+        internal static readonly string[] MenuKeys = { "Insert", "Suppr", "Origine", "F9", "F10", "Pause" };
+        int MenuKeyIndex() { int i; return int.TryParse(ReadSetting("menu_key2"), out i) && i >= 0 && i < MenuKeys.Length ? i : 0; }
+        // force : le joueur vient de choisir dans le lanceur. Sinon la touche déjà dans le fichier gagne (changée dans le menu en jeu).
+        // menu_key2 absent : l'ancienne liste (1.0.85) avait d'autres index, on repart de la valeur par défaut.
+        void WriteMenuKeyIni(string mods, bool force)
         {
             try
             {
                 string path = Path.Combine(mods, "leonida-menu.ini");
-                var lines = File.Exists(path) ? File.ReadAllLines(path).Where(l => !l.StartsWith("openkey=")).ToList() : new List<string>();
+                var all = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+                if (!force && ReadSetting("menu_key2") != null && all.Any(l => l.StartsWith("openkey="))) return;
+                var lines = all.Where(l => !l.StartsWith("openkey=")).ToList();
                 lines.Add("openkey=" + MenuKeyIndex());
                 File.WriteAllLines(path, lines.ToArray());
             } catch (Exception ex) { Log("Touche du menu : " + ex.Message); }
@@ -505,11 +509,12 @@ namespace VIctoryLauncher
                 box.Items.AddRange(MenuKeys); box.SelectedIndex = MenuKeyIndex();
                 var ok = new Button { Text = "OK", Left = 318, Top = 140, Width = 100, Height = 30, DialogResult = DialogResult.OK };
                 f.Controls.AddRange(new Control[] { lab, box, ok }); f.AcceptButton = ok;
+                f.TopMost = true; f.Shown += (s, e) => f.Activate();
                 f.ShowDialog(this);
-                WriteSetting("menu_key", box.SelectedIndex.ToString());
+                WriteSetting("menu_key2", box.SelectedIndex.ToString());
             }
             string dir = UseLarp ? LarpDir : null;
-            if (dir != null && Directory.Exists(Path.Combine(dir, "mods"))) WriteMenuKeyIni(Path.Combine(dir, "mods"));
+            if (dir != null && Directory.Exists(Path.Combine(dir, "mods"))) WriteMenuKeyIni(Path.Combine(dir, "mods"), true);
             Log(T("Touche du menu en jeu : ", "In-game menu key: ") + MenuKeys[MenuKeyIndex()]);
         }
         void InstallMenuMod(string dir)
@@ -526,7 +531,7 @@ namespace VIctoryLauncher
                     if (!File.Exists(target) || !File.ReadAllBytes(target).SequenceEqual(ms.ToArray())) File.WriteAllBytes(target, ms.ToArray());
                 }
                 File.WriteAllText(Path.Combine(mods, "leonida-status.txt"), ""); // pas d'état d'une session précédente
-                WriteMenuKeyIni(mods);
+                WriteMenuKeyIni(mods, false);
             } catch (Exception ex) { Log("Mod Leonida Menu : " + ex.Message); } // a locked file must never stop the game
         }
         // NVIDIA : le tas de shaders du pilote reste à 512 Mio par défaut, cause connue des pertes de carte 0x887A0005 (doc LARP,

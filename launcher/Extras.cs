@@ -643,9 +643,10 @@ namespace VIctoryLauncher
         void ExtrasStartup()
         {
             if (ReadSetting("remote") == "1") RemoteStart();
-            if (UseLarp && !LarpInstalled && ReadSetting("wizard_done") != "1")
-                BeginInvoke(new Action(() => { WriteSetting("wizard_done", "1"); LarpWizard(); }));
-            if (UseLarp && ReadSetting("menu_key") == null) BeginInvoke(new Action(MenuKeyAsk)); // premier lancement : le joueur choisit sa touche
+            // Premier lancement : l'assistant d'abord, puis le choix de la touche (une seule boîte à la fois).
+            bool wizard = UseLarp && !LarpInstalled && ReadSetting("wizard_done") != "1", key = UseLarp && ReadSetting("menu_key2") == null;
+            if (wizard || key)
+                BeginInvoke(new Action(() => { if (wizard) { WriteSetting("wizard_done", "1"); LarpWizard(); } if (key) MenuKeyAsk(); }));
         }
 
         void ExtrasMenu(ContextMenuStrip menu, Action<ToolStripItemCollection, string, Action, bool> add)
