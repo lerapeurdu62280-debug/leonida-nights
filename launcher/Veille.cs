@@ -283,6 +283,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.102", "HDR : l'installation marche de nouveau (le paquet ReShade était lu au mauvais endroit : « nombre d'entrées attendu dans End Of Central Directory »)." },
             new[] { "1.0.101", "Sécurité : le code de la télécommande n'apparaît plus dans les rapports (un nouveau code est créé, bouton « Régénérer » dans Réglages) ; LARP est vérifié par empreinte pour toutes les cartes ; mise à jour du lanceur en deux renommages. Un chemin avec guillemets dans launcher.ini ne bloque plus le démarrage. Alimentation : correctif en un clic. Rapports : version du moteur et du jeu. Portugais et traductions complétées." },
             new[] { "1.0.100", "Le diagnostic de démarrage est rangé hors du dossier des journaux : il n'est jamais joint à un rapport. Lanceur en administrateur : il n'est ni écrit ni ouvert (seul le chemin est indiqué)." },
             new[] { "1.0.99", "Manette : le lanceur se pilote à la manette (LB/RB changent de page, haut/bas font défiler, A joue, B revient) et affiche les touches Xbox ou PlayStation sous le menu.", "Préparation des shaders : un anneau de progression et un bouton Annuler sur l'accueil.", "Si le jeu s'arrête au démarrage, un fichier de diagnostic explique pourquoi (Réglages > Moteur > Dernier diagnostic de démarrage)." },
@@ -318,6 +319,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.102", "HDR: installation works again (the ReShade package was read at the wrong place: 'expected entry count in End Of Central Directory')." },
             new[] { "1.0.101", "Security: the remote code no longer appears in reports (a new code is created, 'Regenerate' button in Settings); LARP is checked by hash for every card; launcher update done in two renames. A quoted path in launcher.ini no longer blocks start-up. Power: one-click fix. Reports: engine and game version. Portuguese and missing translations completed." },
             new[] { "1.0.100", "The start-up diagnostic is kept outside the logs folder: it is never attached to a report. Launcher running as administrator: it is neither written nor opened (only the path is shown)." },
             new[] { "1.0.99", "Gamepad: the launcher can be driven with a controller (LB/RB change page, up/down scroll, A plays, B goes back) and shows the Xbox or PlayStation buttons under the menu.", "Shader preparation: a progress ring and a Cancel button on the home page.", "If the game stops at start, a diagnostic file says why (Settings > Engine > Last start-up diagnostic)." },

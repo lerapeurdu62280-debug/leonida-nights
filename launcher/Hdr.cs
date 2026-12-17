@@ -82,8 +82,15 @@ namespace VIctoryLauncher
                     }
                     string dll = Path.Combine(tmp, "dxgi.dll"), addon = Path.Combine(tmp, "larp-hdr.addon64"), ini = Path.Combine(tmp, "ReShade.ini");
                     // L'installateur de ReShade est un exe suivi d'un zip : on lit le zip, on ne lance jamais l'exe.
+                    // Le début du zip se calcule depuis sa fin (EOCD : taille et position du répertoire central) : un « PK\3\4 » trouvé au hasard dans l'exe tombait à côté (1.0.101 : « nombre d'entrées »).
                     byte[] all = File.ReadAllBytes(setup); int at = -1;
-                    for (int i = 0; i + 3 < all.Length; i++) if (all[i] == 0x50 && all[i + 1] == 0x4B && all[i + 2] == 3 && all[i + 3] == 4) { at = i; break; }
+                    for (int e = all.Length - 22; e >= Math.Max(0, all.Length - 65600); e--)
+                        if (all[e] == 0x50 && all[e + 1] == 0x4B && all[e + 2] == 5 && all[e + 3] == 6)
+                        {
+                            long start = (long)e - BitConverter.ToUInt32(all, e + 12) - BitConverter.ToUInt32(all, e + 16);
+                            if (start >= 0 && start + 3 < all.Length && all[start] == 0x50 && all[start + 1] == 0x4B && all[start + 2] == 3 && all[start + 3] == 4) at = (int)start;
+                            break;
+                        }
                     if (at < 0) throw new InvalidOperationException(T("ReShade : paquet illisible.", "ReShade: unreadable package."));
                     using (var z = new ZipArchive(new MemoryStream(all, at, all.Length - at, false), ZipArchiveMode.Read)) HdrExtract(z, "ReShade64.dll", dll, ReShadeDllSha);
                     using (var z = ZipFile.OpenRead(zip)) { HdrExtract(z, "larp-hdr.addon64", addon, HdrAddonSha); HdrExtract(z, "ReShade.ini", ini, HdrIniSha); }
