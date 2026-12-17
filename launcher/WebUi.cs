@@ -28,7 +28,37 @@ namespace VIctoryLauncher
 
         bool WebUiWanted { get { return ReadSetting("ui") == "web" || Environment.GetCommandLineArgs().Contains("--web"); } }
 
-        static string WebUiDir { get { return Path.Combine(Program.DataHome, "webui"); } }
+        // Lanceur en administrateur : tout se pose dans un dossier que seuls les administrateurs peuvent modifier (ProgramData), jamais dans le profil de l'utilisateur.
+        static string WebUiDir
+        {
+            get
+            {
+                return IsAdmin() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Leonida Nights", "webui")
+                                 : Path.Combine(Program.DataHome, "webui");
+            }
+        }
+
+        // Dossier réservé aux administrateurs : créé et verrouillé ici, ou refusé s'il existe déjà avec un autre propriétaire.
+        static bool WebUiLockDir(string dir)
+        {
+            var admins = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null);
+            var system = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid, null);
+            var users = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinUsersSid, null);
+            Directory.CreateDirectory(dir);
+            var info = new DirectoryInfo(dir);
+            if ((info.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+            var sec = info.GetAccessControl();
+            var owner = sec.GetOwner(typeof(System.Security.Principal.SecurityIdentifier));
+            if (!owner.Equals(admins) && !owner.Equals(system)) return false;
+            sec.SetAccessRuleProtection(true, false);
+            foreach (System.Security.AccessControl.FileSystemAccessRule r in sec.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier))) sec.RemoveAccessRuleAll(r);
+            var inherit = System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit;
+            sec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(admins, System.Security.AccessControl.FileSystemRights.FullControl, inherit, System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
+            sec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(system, System.Security.AccessControl.FileSystemRights.FullControl, inherit, System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
+            sec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(users, System.Security.AccessControl.FileSystemRights.ReadAndExecute, inherit, System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
+            info.SetAccessControl(sec);
+            return true;
+        }
 
         static bool SameBytes(string file, byte[] want)
         {
@@ -44,10 +74,19 @@ namespace VIctoryLauncher
         /// Pose les DLL et la page (une fois par version), puis charge la DLL de WebView2. Faux si quelque chose manque.
         static bool WebUiPrepare(out string uiFolder)
         {
-            uiFolder = Path.Combine(WebUiDir, Updater.Version);
+            uiFolder = null;
             try
             {
                 var asm = Assembly.GetExecutingAssembly();
+                // Le dossier de la page porte la version et l'empreinte de la page : une page changée n'est jamais servie depuis un dossier périmé.
+                string tag = Updater.Version;
+                using (var zs = asm.GetManifestResourceStream("ui.zip"))
+                {
+                    if (zs == null) { uiFolder = null; return false; }
+                    using (var sha = System.Security.Cryptography.SHA256.Create()) tag += "-" + BitConverter.ToString(sha.ComputeHash(zs)).Replace("-", "").Substring(0, 8).ToLowerInvariant();
+                }
+                uiFolder = Path.Combine(WebUiDir, tag);
+                if (IsAdmin() && !WebUiLockDir(Path.GetDirectoryName(WebUiDir)) ) return false;
                 string bin = Path.Combine(WebUiDir, "bin-" + Updater.Version);
                 Directory.CreateDirectory(bin);
                 // Ni lien ni jonction : un dossier détourné ne doit pas faire écrire ou effacer ailleurs.
@@ -93,7 +132,7 @@ namespace VIctoryLauncher
                     foreach (var d in Directory.GetDirectories(WebUiDir))
                     {
                         string leaf = Path.GetFileName(d);
-                        bool old = (System.Text.RegularExpressions.Regex.IsMatch(leaf, @"^\d+\.\d+\.\d+$") || System.Text.RegularExpressions.Regex.IsMatch(leaf, @"^bin-\d+\.\d+\.\d+$")) && !leaf.EndsWith(Updater.Version);
+                        bool old = (System.Text.RegularExpressions.Regex.IsMatch(leaf, @"^\d+\.\d+\.\d+-[0-9a-f]{8}$") || System.Text.RegularExpressions.Regex.IsMatch(leaf, @"^bin-\d+\.\d+\.\d+$")) && leaf != tag && leaf != "bin-" + Updater.Version;
                         if (old && (File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0) try { Directory.Delete(d, true); } catch (Exception) { }
                     }
                 }
@@ -108,8 +147,6 @@ namespace VIctoryLauncher
             try
             {
                 if (!WebUiWanted) return;
-                // Lanceur en administrateur : il écrirait et chargerait des fichiers d'un dossier que l'utilisateur peut modifier. L'ancienne interface reste.
-                if (IsAdmin()) return;
                 string folder;
                 if (!WebUiPrepare(out folder)) return;
                 WebUiCreate(folder);
@@ -123,15 +160,25 @@ namespace VIctoryLauncher
             var view = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(7, 22, 43), Visible = false };
             webView = view;
             Controls.Add(view); view.BringToFront();
-            string profile = Path.Combine(WebUiDir, "profil");
+            // Le profil du navigateur (cache, rien d'exécutable) reste dans les données de l'utilisateur : les processus du navigateur n'ont pas accès au dossier réservé aux administrateurs.
+            string profile = Path.Combine(Program.DataHome, "webui-profil");
             var envTask = Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, profile, null);
             envTask.ContinueWith(t =>
             {
-                if (t.IsFaulted || t.IsCanceled) return;
-                try { BeginInvoke(new Action(() => view.EnsureCoreWebView2Async(t.Result).ContinueWith(u => { if (!u.IsFaulted && !u.IsCanceled) BeginInvoke(new Action(() => WebUiReady(view, folder))); }))); }
-                catch (Exception) { }
+                if (t.IsFaulted || t.IsCanceled) { WebUiLog("environnement : " + (t.Exception != null ? t.Exception.GetBaseException().Message : "annulé")); return; }
+                try
+                {
+                    BeginInvoke(new Action(() => view.EnsureCoreWebView2Async(t.Result).ContinueWith(u =>
+                    {
+                        if (u.IsFaulted || u.IsCanceled) { WebUiLog("initialisation : " + (u.Exception != null ? u.Exception.GetBaseException().Message : "annulé")); return; }
+                        BeginInvoke(new Action(() => WebUiReady(view, folder)));
+                    })));
+                }
+                catch (Exception ex) { WebUiLog("démarrage : " + ex.Message); }
             });
         }
+
+        static void WebUiLog(string line) { try { File.AppendAllText(Program.ErrorFile, DateTime.Now + "  webui " + line + Environment.NewLine); } catch (Exception) { } }
 
         void WebUiReady(Microsoft.Web.WebView2.WinForms.WebView2 view, string folder)
         {
@@ -148,13 +195,41 @@ namespace VIctoryLauncher
                 core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + WebHost + "/")) e.Cancel = true; };
                 core.NewWindowRequested += (s, e) => { e.Handled = true; };
                 core.WebMessageReceived += (s, e) => { try { WebUiMessage(e.WebMessageAsJson); } catch (Exception ex) { Log("UI : " + ex.Message); } };
-                core.NavigationCompleted += (s, e) => { if (e.IsSuccess) { view.Visible = true; WebUiPush(); } };
+                core.NavigationCompleted += (s, e) => { if (e.IsSuccess) { view.Visible = true; WebUiPush(); WebUiShot(view); } };
                 core.Navigate("https://" + WebHost + "/index.html");
                 webTick = new System.Windows.Forms.Timer { Interval = 1000 };
                 webTick.Tick += (s, e) => WebUiPush();
                 webTick.Start();
             }
             catch (Exception ex) { try { File.AppendAllText(Program.ErrorFile, DateTime.Now + "  webui ready: " + ex + Environment.NewLine); } catch (Exception) { } view.Visible = false; }
+        }
+
+        // `--web-shot fichier.png [page]` : la page se photographie elle-même (aucune capture de l'écran), puis le lanceur se ferme. Sert aux vérifications.
+        void WebUiShot(Microsoft.Web.WebView2.WinForms.WebView2 view)
+        {
+            var args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, "--web-shot");
+            if (at < 0 || at + 1 >= args.Length) return;
+            string file = args[at + 1], pg = at + 2 < args.Length && !args[at + 2].StartsWith("--") ? args[at + 2] : "";
+            var t = new System.Windows.Forms.Timer { Interval = 3500 };
+            t.Tick += (s, e) =>
+            {
+                t.Stop();
+                if (pg.Length > 0) view.CoreWebView2.ExecuteScriptAsync("leonidaGo('" + pg.Replace("'", "") + "')");
+                var wait = new System.Windows.Forms.Timer { Interval = 1500 };
+                wait.Tick += (s2, e2) =>
+                {
+                    wait.Stop();
+                    var ms = new MemoryStream();
+                    view.CoreWebView2.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, ms).ContinueWith(r =>
+                    {
+                        try { File.WriteAllBytes(file, ms.ToArray()); } catch (Exception) { }
+                        BeginInvoke(new Action(() => Application.Exit()));
+                    });
+                };
+                wait.Start();
+            };
+            t.Start();
         }
 
         // ---------------------------------------------------------------- état vers la page

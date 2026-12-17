@@ -291,7 +291,7 @@ namespace VIctoryLauncher
             DetectSystem();
             Show(PagePlay);
             Refresh2();
-            WebUiStart(); // la nouvelle interface (WebView2), seulement si ui=web ; sans WebView2, l'ancienne reste
+            Shown += (s, e) => WebUiStart(); // la nouvelle interface (WebView2), seulement si ui=web ; sans WebView2, l'ancienne reste
             // A first run (nothing built or no game yet): the Setup page, checked.
             if ((EngineExe == null && !UseLarp) || !File.Exists(GameExe)) Show(PageSetup); // LARP absent : la page Jouer propose de l'installer
             // `--page N` opens on that page (0 Play, 1 Performance, 2 Shaders, 3 Controls, 4 Setup,

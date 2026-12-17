@@ -62,6 +62,7 @@
     }
     if (document.body.dataset.mode === 'drawer') drawBody();
   }
+  window.leonidaGo = function (p) { if (p === 'compagnon') setMode('companion'); else go(p); };
   window.leonidaState = function (o) { for (var k in o) state[k] = o[k]; if (o.mode) setMode(o.mode); sky(); render(); };
   if (wv) wv.addEventListener('message', function (e) { window.leonidaState(typeof e.data === 'string' ? JSON.parse(e.data) : e.data); });
 
