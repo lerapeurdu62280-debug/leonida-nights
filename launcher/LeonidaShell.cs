@@ -654,7 +654,7 @@ namespace VIctoryLauncher
         string LeoWarning()
         {
             if (UseLarp && !LarpInstalled)
-                return T("LARP n'est pas installé. Appuie sur Entrée : Leonida Nights le télécharge (moteur LarpCity officiel, environ 130 Mo), l'installe, puis te propose de préparer les shaders.", "LARP is not installed. Press Enter: Leonida Nights downloads it (the official LarpCity engine, about 130 MB), installs it, then offers to prepare the shaders.");
+                return T("LARP n'est pas installé. Appuie sur Entrée : Leonida Nights le télécharge (moteur LARP AMD, environ 130 Mo), l'installe, puis te propose de préparer les shaders.", "LARP is not installed. Press Enter: Leonida Nights downloads it (the LARP AMD engine, about 130 MB), installs it, then offers to prepare the shaders.");
             if (UseMandy && EngineExe == null)
                 return T("mandy n'est pas encore installé. Appuie sur Entrée : Leonida Nights installe tout (Rust, outils Microsoft, mandy, DLSS ou FSR 3), compile et prépare les shaders. De 30 min à 1 h la 1re fois.",
                          "mandy is not installed yet. Press Enter: Leonida Nights installs everything (Rust, Microsoft build tools, mandy, DLSS or FSR 3), builds it and prepares the shaders. 30 min to 1 h the first time.");

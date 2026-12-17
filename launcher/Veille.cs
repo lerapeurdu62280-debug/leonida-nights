@@ -283,6 +283,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.92", "Cartes Radeon : deux boutons sous Jouer, LARP AMD ou VODKA (essai) ; le choix règle tout seul le jeu pour ton PC (calibrage automatique). VODKA reste en essai : retour à LARP AMD en un clic, mêmes sauvegardes.", "Si le jeu s'arrête, le journal du lanceur dit en une phrase ce que le code d'erreur veut dire (pilote, carte réinitialisée, fichier manquant…).", "LarpCity n'est plus utilisé : LARP AMD est la seule source du moteur, figée et vérifiée. Les rapports vont sur la page GitHub du lanceur." },
             new[] { "1.0.83", "Moteur VODKA 0.7.5 : RTX installé et mis à jour tout seul, Radeon toujours en essai dans Réglages > Moteur (LARP AMD reste le moteur de départ, retour en un clic, mêmes sauvegardes). Corrige entre autres les particules, la pluie et le ray tracing côté VODKA." },
             new[] { "1.0.82", "Nouvelle interface « planche de bord » : accueil à la maquette (FPS, jauges, Garage, Argent), mode expert dans Réglages pour masquer les options techniques sans perdre leurs valeurs, accueil qui remplit la fenêtre." },
             new[] { "1.0.81", "Cartes Radeon : VODKA 0.7.0 (support Radeon expérimental) à essayer dans Réglages > Moteur, environ +20 à +40 % de FPS mesurés sur RX 6600. LARP AMD reste le moteur de départ, retour en un clic, mêmes sauvegardes." },
@@ -308,6 +309,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.92", "Radeon cards: two buttons under Play, LARP AMD or VODKA (trial); picking one sets the game up for your PC by itself (automatic calibration). VODKA stays a trial: one click back to LARP AMD, same saves.", "If the game stops, the launcher log now says in one sentence what the error code means (driver, card reset, missing file...).", "LarpCity is no longer used: LARP AMD is the only engine source, pinned and verified. Reports go to the launcher's GitHub page." },
             new[] { "1.0.83", "VODKA engine 0.7.5: RTX installed and updated automatically, Radeon still a trial in Settings > Engine (LARP AMD stays the default engine, one click back, same saves). Fixes particles, rain and ray tracing on the VODKA side, among others." },
             new[] { "1.0.82", "New dashboard interface: home page matching the mockup (FPS, gauges, Garage, Money), Expert mode in Settings to hide technical options without losing their values, home page filling the window." },
             new[] { "1.0.81", "Radeon cards: VODKA 0.7.0 (experimental Radeon support) to try in Settings > Engine, about +20 to +40 % FPS measured on an RX 6600. LARP AMD stays the starting engine, one click back, same saves." },
@@ -775,7 +777,7 @@ namespace VIctoryLauncher
             using (var b = new SolidBrush(Vei.Pink)) g.FillPolygon(b, new[] { new Point(a.X, a.Y + 4), new Point(a.X + 8, a.Y + 4), new Point(a.X - 2, a.Y + 44), new Point(a.X - 10, a.Y + 44) });
             Vei.Txt(g, title, Vei.F(31f, title: true), Vei.Foam, a.X + 14, a.Y - 4);
             int rightWidth = Math.Min(360, Math.Max(280, a.Width / 3));
-            int gap = 16, bottom = 54;
+            int gap = 16, bottom = VodkaRdnaPossible ? 104 : 54; // Radeon : une rangée de plus sous Jouer (LARP AMD / VODKA)
             int sessionWidth = a.Width - rightWidth - gap;
             int sessionHeight = Math.Min(a.Height - 56 - bottom, Math.Max(310, Math.Min(520, (int)(sessionWidth * 0.66f))));
             var session = new Rectangle(a.X, a.Y + 56, sessionWidth, sessionHeight);
@@ -815,6 +817,24 @@ namespace VIctoryLauncher
                 else g.FillPolygon(b, new[] { new Point(groupX, play.Y + 19), new Point(groupX, play.Y + 35), new Point(groupX + 14, play.Y + 27) });
             }
             Vei.Txt(g, playText, playFont, playColor, groupX + 26, play.Y + 13);
+            if (VodkaRdnaPossible) PaintEngineChoice(g, new Rectangle(play.X, play.Bottom + 8, play.Width, 30), playing);
+        }
+
+        // Radeon : deux boutons sous Jouer pour choisir le moteur, LARP AMD ou VODKA (essai) ; le choix lance le calibrage automatique.
+        void PaintEngineChoice(Graphics g, Rectangle row, bool playing)
+        {
+            Vei.Fill(g, row, 6, Color.FromArgb(150, Vei.Card));
+            Vei.Outline(g, row, 6, Color.FromArgb(70, Vei.Ion));
+            string[] names = { "LARP AMD", T("VODKA (essai)", "VODKA (trial)") };
+            int half = row.Width / 2;
+            for (int i = 0; i < 2; i++)
+            {
+                var cell = new Rectangle(row.X + i * half, row.Y, i == 0 ? half : row.Width - half, row.Height);
+                bool selected = (i == 1) == UseVodka;
+                if (selected) Vei.Fill(g, Rectangle.Inflate(cell, -3, -3), 4, Color.FromArgb(215, Vei.Pink));
+                Vei.In(g, names[i], Vei.F(9.5f, true), selected ? Vei.Foam : Vei.Dim, cell, true);
+                if (!playing && !selected) { bool toVodka = i == 1; Hit(cell, b => EngineSwitchHome(toVodka)); }
+            }
         }
 
         void PaintReactor(Graphics g, int cx, int cy, int R)
@@ -1321,7 +1341,7 @@ namespace VIctoryLauncher
             string[][] steps = { new[] { T("1. Le zip", "1. The zip"), T("Journaux et réglages, posés sur le Bureau.", "Logs and settings, put on the Desktop.") }, new[] { T("2. Vous relisez", "2. You read it"), T("Il peut contenir votre nom Windows.", "It may contain your Windows name.") }, new[] { T("3. Vous publiez", "3. You publish"), T("Page GitHub préremplie.", "Pre-filled GitHub page.") } };
             for (int i = 0; i < 3; i++) Para(g, steps[i][0], steps[i][1], new Rectangle(c2.X + 22 + i * (sw + 12), c2.Y + 48, sw, 64));
             Pill(g, new Rectangle(c2.X + 22, c2.Bottom - 56, 190, 38), T("Préparer le rapport", "Prepare the report"), false, LarpDevReport);
-            Vei.Txt(g, "github.com/larpcity/larp", Vei.F(8.8f, mono: true), Vei.Dim, c2.X + 226, c2.Bottom - 46);
+            Vei.Txt(g, "Leonida Nights · GitHub", Vei.F(8.8f, mono: true), Vei.Dim, c2.X + 226, c2.Bottom - 46);
             // Colonne droite : ce qui est envoyé, avec les interrupteurs.
             var c3 = new Rectangle(a.X + colW + gap, y, colW, a.Bottom - y); Vei.CardBox(g, c3, 22);
             Vei.Txt(g, T("Ce qui est envoyé", "What is sent"), Vei.F(12f, true), Vei.Foam, c3.X + 22, c3.Y + 18);
@@ -1564,7 +1584,6 @@ namespace VIctoryLauncher
                 if (!hasNvidia) l.Add(Switch("Pocket-iOS", T("Un iPhone virtuel iOS 27 dans le téléphone 3D du jeu (par FaZeBuns) : le jeu démarre avec son moteur et l'iPhone, sans Garage", "A virtual iOS 27 iPhone in the game's 3D phone (by FaZeBuns): the game starts with its engine and the iPhone, without the Garage"), () => PocketOn, on => { if (on && !PocketInstalled) PocketInstall(); else { WriteSetting("pocket_ios", on ? "1" : "0"); SaveSettings(); } }));
                 if (VodkaRdnaPossible && UseLarp) l.Add(Switch(T("VODKA (essai Radeon)", "VODKA (Radeon trial)"), T("Support Radeon expérimental, +20 à +40 % de FPS sur RX 6600. Shaders à refaire (25 min), retour en un clic", "Experimental Radeon support, +20 to +40 % FPS on an RX 6600. Shaders rebuilt (25 min), one click back"), () => UseVodka, on => VodkaUse(on)));
                 l.Add(Button(T("Version de ", "Version of ") + LarpName, (LarpInstalledTag().Length > 0 ? T("Installée : ", "Installed: ") + LarpInstalledTag() : T("Pas installé", "Not installed")) + (larpNewTag != null ? T(" · disponible : ", " · available: ") + larpNewTag : ""), larpNewTag != null || !LarpInstalled ? T("Mettre à jour", "Update") : T("Réinstaller", "Reinstall"), LarpInstall, larpNewTag != null || !LarpInstalled));
-                l.Add(new VOpt { Kind = "seg", Title = T("Canal de mise à jour", "Update channel"), Desc = T("Les candidates sont des préversions à tester", "Release candidates are previews to test"), Labels = new[] { T("La plus récente", "Newest"), T("Stable seulement", "Stable only") }, Cur = () => LarpChannel == "stable" ? 1 : 0, Pick = i => { WriteSetting("larp_channel", i == 1 ? "stable" : "recent"); larpNewAt = DateTime.MinValue; larpNewTag = null; SaveSettings(); } });
                 l.Add(Button(T("Revenir à la version précédente", "Go back to the previous version"), LarpKeptTag().Length > 0 ? string.Format(T("La {0} est gardée de côté à chaque mise à jour", "{0} is kept aside at each update"), LarpKeptTag()) : T("Une copie est gardée à chaque mise à jour", "A copy is kept at each update"), T("Revenir", "Go back"), LarpRestorePrevious));
                 l.Add(Button(T("Vérifier l'installation", "Check the install"), T("Fichiers du moteur, dossier du jeu, cache des shaders", "Engine files, game folder, shader cache"), T("Vérifier", "Check"), LarpVerify));
                 l.Add(Button(T("Vérifier les DLL nécessaires", "Check the required DLLs"), T("Visual C++, Agility, DLSS sur GeForce", "Visual C++, Agility, DLSS on GeForce"), T("Vérifier", "Check"), LarpDllCheck));

@@ -150,6 +150,48 @@ namespace VIctoryLauncher
             LarpSet("stream_budget", "default");
             Log(T("Budget de streaming remis en automatique : forcé à 3000 Mo, il faisait perdre la carte au jeu.", "Streaming budget back to automatic: forced to 3000 MB, it made the game lose the card."));
         }
+        // Boutons LARP AMD / VODKA de l'accueil (Radeon) : change de moteur, puis règle tout seul d'après le matériel (calibrage automatique).
+        void EngineSwitchHome(bool vodka)
+        {
+            if (!VodkaRdnaPossible || vodka == UseVodka) return;
+            if (busyNow || State() != GameState.None) { Log(T("Ferme le jeu avant de changer de moteur.", "Close the game before changing engine.")); return; }
+            if (vodka && !File.Exists(Path.Combine(LarpHome, "bin", "larp.exe")))
+            {
+                MessageBox.Show(this, T("VODKA reprend des composants de LARP AMD : installe d'abord LARP AMD (touche Entrée sur l'accueil), puis reviens choisir VODKA.", "VODKA takes components from LARP AMD: install LARP AMD first (Enter on the home page), then come back and pick VODKA."), "Leonida Nights");
+                return;
+            }
+            VodkaUse(vodka);
+            if (UseVodka != vodka) return; // refusé : le jeu tourne ou le moteur travaille
+            if (vodka && !LarpInstalled && !busyNow) { WriteSetting("larp_build", "larp"); SaveSettings(); Log(T("VODKA non installé : retour à LARP AMD.", "VODKA not installed: back to LARP AMD.")); Refresh2(); if (leoPlay != null) leoPlay.Invalidate(); return; }
+            LarpAutoApply();
+        }
+        // Applique sans question les réglages recommandés pour ce PC au moteur choisi (même plan que le configurateur matériel).
+        void LarpAutoApply()
+        {
+            try
+            {
+                Directory.CreateDirectory(LarpDir);
+                string summary; var plan = LarpAutoPlan(out summary);
+                foreach (var p in plan) { try { LarpSet(p[0], p[1]); } catch (Exception ex) { Log("LARP " + p[0] + " : " + ex.Message); } }
+                Log(T("Calibrage automatique pour ", "Automatic calibration for ") + LarpName + " : " + summary.Replace("\n", " · "));
+            }
+            catch (Exception ex) { Log("LARP : " + ex.Message); }
+            Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
+        }
+        // Explique en une phrase les codes de sortie courants du jeu (null si le code est inconnu ou 0).
+        string CrashHint(int code)
+        {
+            switch (code)
+            {
+                case -1073741819: return T("Plantage mémoire : ferme les surimpressions (Afterburner, ReShade, enregistreurs) et relance.", "Memory access crash: close overlays (Afterburner, ReShade, recorders) and retry.");
+                case -1073740791: return T("Le pilote graphique a arrêté le jeu : mets le pilote à jour.", "The graphics driver stopped the game: update the driver.");
+                case -2147483645: return T("Arrêt au démarrage ou sur un contrôle interne : essaie la console Series X dans les réglages.", "Stopped at start or on an internal check: try the Series X console in the settings.");
+                case -2005270523: return T("La carte graphique a été réinitialisée (device removed) : mets le pilote à jour et retire tout surcadençage.", "The graphics card was reset (device removed): update the driver and remove any overclock.");
+                case -2005270522: return T("La carte graphique s'est bloquée : mets le pilote à jour, retire tout surcadençage, baisse les réglages.", "The graphics card hung: update the driver, remove any overclock, lower the settings.");
+                case -1073741515: return T("Un fichier nécessaire au jeu manque : vérifie l'installation du moteur.", "A file the game needs is missing: check the engine install.");
+                default: return null;
+            }
+        }
         // Passe de LARP à VODKA (ou l'inverse) ; installe VODKA s'il manque.
         void VodkaUse(bool on, bool silent = false)
         {
@@ -295,8 +337,7 @@ namespace VIctoryLauncher
         }
 
         // ---------------------------------------------------------------- installation de LARP depuis GitHub
-        // Télécharge la dernière version officielle (github.com/larpcity/larp) qui convient à la carte : le build « amd »
-        // sur Radeon seule, le build standard (version stable) sinon. Vérifie le SHA-256 s'il est publié, extrait, puis propose
+        // Installe LARP AMD (build larp-amd d'iceboerg00, version figée, miroir git.gtahub.st). Vérifie le SHA-256 figé, extrait, puis propose
         // de préparer les shaders (le jeu les construit au premier démarrage : 30 à 60 minutes, une seule fois).
         bool LarpInstalled { get { return File.Exists(LarpExe); } }
 
@@ -313,7 +354,7 @@ namespace VIctoryLauncher
                 ? T("Installer ou mettre à jour VODKA (version de LARP plus rapide pour les cartes NVIDIA RTX, par skuza) dans :\n", "Install or update VODKA (a faster LARP for NVIDIA RTX cards, by skuza) into:\n") + LarpDir + "\n\n" + T("Le paquet contient aussi ses composants officiels (DirectX 12, DLSS, Streamline, FSR, SDL3), vérifiés par le lanceur. Il se mettra à jour tout seul. Tes sauvegardes et réglages sont les mêmes que ceux de LARP. Continuer ?", "The pack also holds its official parts (DirectX 12, DLSS, Streamline, FSR, SDL3), checked by the launcher. It updates itself. Your saves and settings are the same as LARP's. Continue?")
                 : update
                 ? T("LARP est déjà installé. Télécharger la dernière version et la mettre à la place ?\n\nTes sauvegardes, réglages, mods et le cache des shaders sont gardés (le cache est reconstruit si le traducteur a changé).", "LARP is already installed. Download the latest version and install it over?\n\nYour saves, settings, mods and the shader cache are kept (the cache is rebuilt if the translator changed).")
-                : T("Télécharger et installer LARP (moteur LarpCity officiel, environ 130 Mo) dans :\n", "Download and install LARP (the official LarpCity engine, about 130 MB) into:\n") + LarpDir + "\n\n" + T("Continuer ?", "Continue?")) + LarpNewsText(),
+                : T("Télécharger et installer LARP (moteur LARP AMD, environ 130 Mo) dans :\n", "Download and install LARP (the LARP AMD engine, about 130 MB) into:\n") + LarpDir + "\n\n" + T("Continuer ?", "Continue?")) + LarpNewsText(),
                 "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             bool amdOnly = hasRadeon && !hasNvidia;
             string target = LarpDir;
@@ -615,7 +656,7 @@ namespace VIctoryLauncher
                 DataReceivedEventHandler write = (s, e) => { if (e.Data != null) lock (gate) writer.WriteLine(e.Data); };
                 process.OutputDataReceived += write; process.ErrorDataReceived += write;
                 process.Start(); gameProc = process; process.BeginOutputReadLine(); process.BeginErrorReadLine(); Busy(false);
-                try { process.WaitForExit(); code = process.ExitCode; Log("LARP : code " + code + " · " + log); }
+                try { process.WaitForExit(); code = process.ExitCode; Log("LARP : code " + code + " · " + log); string why = CrashHint(code); if (why != null) Log(why); }
                 finally { if (gameProc == process) gameProc = null; }
             }
             } finally { TelemetryStop(); if (pocket) PocketAfter(); }

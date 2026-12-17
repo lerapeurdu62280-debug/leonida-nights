@@ -87,7 +87,7 @@ class TestVeille
                     type.GetMethod("PaintPlayState", Instance).Invoke(form, new object[] { g, new Rectangle(218, 126, 902, 507), true });
                 bool stopVisible = false;
                 foreach (var hit in hits)
-                    if (((Rectangle)hit.GetType().GetField("R").GetValue(hit)).Contains(500, 600)) stopVisible = true;
+                    if (((Rectangle)hit.GetType().GetField("R").GetValue(hit)).Contains(500, 600) || ((Rectangle)hit.GetType().GetField("R").GetValue(hit)).Contains(500, 570)) stopVisible = true;
                 if (!stopVisible) throw new Exception("Stop action is missing from the running-game layout");
                 foreach (var size in new[] { new Size(1200, 900), new Size(1144, 681) })
                 {

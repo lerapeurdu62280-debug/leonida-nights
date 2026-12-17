@@ -997,7 +997,7 @@ namespace VIctoryLauncher
                 "edupode",
                 VamdLabel + " · eikkapine (Radeon RDNA2/3/4)",
                 "mandy · notre version (ProjectLeonida/mandy, nos correctifs)",
-                "LarpCity · AMD",
+                "LARP AMD",
             });
             engineBox.SelectedIndex = UseLarp ? 3 : UseMandy ? 2 : UseVamd ? 1 : 0;
             engineBox.SelectedIndexChanged += (s, e) => {
@@ -1023,7 +1023,7 @@ namespace VIctoryLauncher
             hwLarp.Click += (s, e) => { engineBox.SelectedIndex = 3; LarpOptions(); }; page.Controls.Add(hwLarp);
             y += 46;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 52), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
-                Text = T("LARP est le moteur officiel de LarpCity (github.com/larpcity/larp). Leonida Nights l'installe et le met à jour (bouton Installer ; la version se choisit dans Outils). Tes sauvegardes, tes réglages et le cache des shaders ne sont jamais touchés.", "LARP is LarpCity's official engine (github.com/larpcity/larp). Leonida Nights installs and updates it (Install button; pick the version in Tools). Your saves, settings and shader cache are never touched.") });
+                Text = T("LARP AMD est le moteur pour les cartes Radeon (build larp-amd d'iceboerg00, version figée et vérifiée). Leonida Nights l'installe et le met à jour (bouton Installer). Tes sauvegardes, tes réglages et le cache des shaders ne sont jamais touchés.", "LARP AMD is the engine for Radeon cards (iceboerg00's larp-amd build, pinned and verified). Leonida Nights installs and updates it (Install button). Your saves, settings and shader cache are never touched.") });
             y += 60;
 
             y = SavesSection(page, X, y, W);

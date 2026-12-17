@@ -46,35 +46,8 @@ namespace VIctoryLauncher
                 Url = "https://git.gtahub.st/github/iceboerg00--larp-amd/releases/download/" + LarpAmdTag + "/larp-amd-4.7.4.zip" };
         }
 
-        static LarpRelease LarpFindRelease(WebClient web, bool amdOnly, string channel)
-        {
-            if (amdOnly) return LarpAmdRelease();
-            var releases = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }
-                .DeserializeObject(web.DownloadString("https://api.github.com/repos/larpcity/larp/releases?per_page=30")) as object[];
-            LarpRelease best = null;
-            foreach (Dictionary<string, object> r in releases ?? new object[0])
-            {
-                if (r.ContainsKey("draft") && r["draft"] is bool && (bool)r["draft"]) continue;
-                bool pre = r.ContainsKey("prerelease") && r["prerelease"] is bool && (bool)r["prerelease"];
-                if (pre && !amdOnly && channel == "stable") continue;
-                string asset = null, assetUrl = null, sums = null;
-                foreach (Dictionary<string, object> a in (object[])r["assets"])
-                {
-                    string n = (string)a["name"];
-                    if (n == "sha256.txt") sums = (string)a["browser_download_url"];
-                    if (!n.EndsWith("FULL.zip") || n.IndexOf("windows", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    bool isAmd = n.IndexOf("amd", StringComparison.OrdinalIgnoreCase) >= 0;
-                    if (isAmd != amdOnly) continue;
-                    asset = n; assetUrl = (string)a["browser_download_url"];
-                }
-                if (asset == null) continue;
-                var cand = new LarpRelease { Tag = (string)r["tag_name"], Asset = asset, Url = assetUrl, SumsUrl = sums, Pre = pre, Body = r.ContainsKey("body") ? r["body"] as string : "" };
-                // La plus haute version ; à version égale, une stable passe devant une candidate, la plus récemment publiée devant l'autre.
-                int c = best == null ? 1 : TagVersion(cand.Tag).CompareTo(TagVersion(best.Tag));
-                if (best == null || c > 0 || (c == 0 && best.Pre && !cand.Pre)) best = cand;
-            }
-            return best;
-        }
+        // LarpCity est bloqué (DMCA, HTTP 451) et remplacé par LARP AMD : une seule source, figée et vérifiée par SHA-256.
+        static LarpRelease LarpFindRelease(WebClient web, bool amdOnly, string channel) { return LarpAmdRelease(); }
 
         // VODKA vient en un seul paquet que nous publions (VODKA de skuza + ses composants officiels, scripts\vodka-pack.ps1) :
         // rien à lancer chez le joueur, et l'empreinte est figée ici, dans le lanceur signé. Nouvelle version = nouveau paquet + lanceur.
@@ -676,10 +649,6 @@ namespace VIctoryLauncher
                 add(menu.Items, T("Trouver quels effets ralentissent (jeu lancé, immobile)", "Find which effects slow the game (game running, standing still)"), AbTestStart, false);
                 add(menu.Items, T("Vérifier l'installation de LARP", "Check the LARP install"), LarpVerify, false);
                 add(menu.Items, T("Vérifier / installer les DLL nécessaires", "Check / install the required DLLs"), LarpDllCheck, false);
-                var chan = new ToolStripMenuItem(T("Version de LARP à installer", "LARP version to install"));
-                add(chan.DropDownItems, T("La plus récente (candidates comprises)", "Newest (release candidates included)"), () => { WriteSetting("larp_channel", "recent"); larpNewAt = DateTime.MinValue; larpNewTag = null; }, LarpChannel == "recent");
-                add(chan.DropDownItems, T("Stable seulement", "Stable only"), () => { WriteSetting("larp_channel", "stable"); larpNewAt = DateTime.MinValue; larpNewTag = null; }, LarpChannel == "stable");
-                menu.Items.Add(chan);
                 menu.Items.Add(new ToolStripSeparator());
             }
             if (UseLarp) ExtrasMenu(menu, add);
@@ -767,7 +736,7 @@ namespace VIctoryLauncher
             if (larpPerfLabel == null) return;
             string last = LarpLastSession();
             larpPerfLabel.Text = (last ?? T("Pas encore de mesure : lance le jeu, ou fais le test de 2 minutes.", "No measure yet: start the game, or run the 2-minute test.")) + "\r\n"
-                + "LARP " + (LarpInstalledTag().Length > 0 ? LarpInstalledTag() : "—") + T(" · version à installer : ", " · version to install: ") + (LarpChannel == "stable" ? T("stable seulement", "stable only") : T("la plus récente", "newest"));
+                + "LARP " + (LarpInstalledTag().Length > 0 ? LarpInstalledTag() : "—");
         }
 
         // Le résumé de la dernière partie, lu dans son journal : images par seconde, mémoire de la carte, dessins par image.

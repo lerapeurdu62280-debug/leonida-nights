@@ -464,8 +464,8 @@ namespace VIctoryLauncher
         void LarpDevReport()
         {
             if (!LarpInstalled) { Log(T("Installe LARP d'abord.", "Install LARP first.")); return; }
-            if (MessageBox.Show(this, T("Préparer un rapport pour les développeurs de LARP (github.com/larpcity/larp) ?\n\n1. LARP fabrique un zip de ses journaux et réglages, posé sur ton Bureau : relis-le avant de le partager (il peut contenir ton nom d'utilisateur Windows).\n2. Ton navigateur ouvre une page de rapport déjà remplie (carte, mémoire, version, FPS). Rien n'est envoyé : c'est toi qui publies, et tu joins le zip.\n\nContinuer ?",
-                "Prepare a report for the LARP developers (github.com/larpcity/larp)?\n\n1. LARP builds a zip of its logs and settings, put on your Desktop: read it before sharing (it may contain your Windows user name).\n2. Your browser opens a report page already filled in (card, memory, version, FPS). Nothing is sent: you publish it, and attach the zip.\n\nContinue?"),
+            if (MessageBox.Show(this, T("Préparer un rapport pour Leonida Nights (github.com/lerapeurdu62280-debug/leonida-nights) ?\n\n1. LARP fabrique un zip de ses journaux et réglages, posé sur ton Bureau : relis-le avant de le partager (il peut contenir ton nom d'utilisateur Windows).\n2. Ton navigateur ouvre une page de rapport déjà remplie (carte, mémoire, version, FPS). Rien n'est envoyé : c'est toi qui publies, et tu joins le zip.\n\nContinuer ?",
+                "Prepare a report for Leonida Nights (github.com/lerapeurdu62280-debug/leonida-nights)?\n\n1. LARP builds a zip of its logs and settings, put on your Desktop: read it before sharing (it may contain your Windows user name).\n2. Your browser opens a report page already filled in (card, memory, version, FPS). Nothing is sent: you publish it, and attach the zip.\n\nContinue?"),
                 T("Rapport pour LARP", "Report for LARP"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             var run = LarpNewestPlayLog() == null ? new LarpRun() : ParseRun(ReadShared(LarpNewestPlayLog()));
             string tag = LarpInstalledTag(), desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
@@ -489,7 +489,7 @@ namespace VIctoryLauncher
                 {
                     if (error != null) { MessageBox.Show(this, error, "Leonida Nights"); return; }
                     string body = string.Format(CultureInfo.InvariantCulture, "LARP {0} (via Leonida Nights {1})\nCarte : {2} ({3:0} Go) · RAM {4:0} Go\nDernière partie : {5:0.0} FPS en moyenne, creux {6:0.0}, mémoire de la carte {7:0} %\nRéglages : {8}\n\n(Décris ici le problème. Le zip des journaux est à joindre.)", tag, Updater.Version, gpuName, vramGb, ramGb, run.Avg, run.Low, run.MemAvg, LarpSettingsSignature());
-                    Process.Start(new ProcessStartInfo("https://github.com/larpcity/larp/issues/new?title=" + Uri.EscapeDataString("[" + GpuKey(gpuName) + "] ") + "&body=" + Uri.EscapeDataString(body)) { UseShellExecute = true });
+                    Process.Start(new ProcessStartInfo("https://github.com/lerapeurdu62280-debug/leonida-nights/issues/new?title=" + Uri.EscapeDataString("[" + GpuKey(gpuName) + "] ") + "&body=" + Uri.EscapeDataString(body)) { UseShellExecute = true });
                     Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + zip + "\"") { UseShellExecute = true });
                     Log(T("Rapport LARP : zip sur le Bureau, page GitHub ouverte (rien n'est envoyé).", "LARP report: zip on the Desktop, GitHub page open (nothing is sent)."));
                 });
