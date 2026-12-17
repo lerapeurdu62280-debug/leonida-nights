@@ -44,6 +44,12 @@ class TestLarp {
   Directory.CreateDirectory(Path.Combine(rr,"D3D12"));Directory.CreateDirectory(Path.Combine(rr,"fsr"));File.WriteAllText(Path.Combine(rr,"D3D12","D3D12Core.dll"),"x");File.WriteAllText(Path.Combine(rr,"fsr","f.dll"),"x");File.WriteAllText(Path.Combine(rr,"SDL3.dll"),"x");
   var place=type.GetMethod("VodkaRdnaPlace",flags);bool noRt=false;try{place.Invoke(null,new object[]{Path.Combine(folder,"rdna-zip"),rt,Path.Combine(folder,"nope"),"v0.7.0"});}catch(TargetInvocationException ex){noRt=ex.InnerException is InvalidOperationException;}
   Check(noRt,"VODKA Radeon refuses to install without LARP AMD's runtimes");
+  var hs=type.GetMethod("HdrBinSafe",flags);string hb=Path.Combine(folder,"hdr-bin");Directory.CreateDirectory(hb);
+  Check((bool)hs.Invoke(null,new object[]{hb}),"HDR: a bin folder without dxgi.dll or add-on is safe");
+  File.WriteAllText(Path.Combine(hb,"dxgi.dll"),"x");
+  Check(!(bool)hs.Invoke(null,new object[]{hb}),"HDR: an unknown dxgi.dll blocks the administrator rights");
+  File.Delete(Path.Combine(hb,"dxgi.dll"));File.WriteAllText(Path.Combine(hb,"evil.addon64"),"x");
+  Check(!(bool)hs.Invoke(null,new object[]{hb}),"HDR: an unknown add-on blocks the administrator rights");
   place.Invoke(null,new object[]{Path.Combine(folder,"rdna-zip"),rt,rr,"v0.7.0"});
   Check(File.Exists(Path.Combine(rt,"bin","vodka.exe")) && File.Exists(Path.Combine(rt,"bin","shader-replace","a.dxil")) && File.Exists(Path.Combine(rt,"bin","D3D12","D3D12Core.dll")) && File.Exists(Path.Combine(rt,"bin","fsr","f.dll")) && File.Exists(Path.Combine(rt,"bin","SDL3.dll")) && !File.Exists(Path.Combine(rt,"bin","vodka-launcher.exe")) && File.ReadAllText(Path.Combine(rt,"BUILD.txt")).StartsWith("v0.7.0"),"VODKA Radeon install: exe, replacements and AMD runtimes, not the zip's launcher");
   values[3]="2500 --bad";bool refused=false;try{type.GetMethod("LarpStartInfo",flags).Invoke(null,values);}catch(TargetInvocationException ex){refused=ex.InnerException is ArgumentException;}

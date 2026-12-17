@@ -595,7 +595,8 @@ namespace VIctoryLauncher
             {
                 f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
                 string got; using (var sha = System.Security.Cryptography.SHA256.Create()) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
-                if (got == VodkaExeSha) return f;
+                if (got == VodkaExeSha && HdrBinSafe(Path.GetDirectoryName(exe))) return f;
+                if (got == VodkaExeSha) { Log(T("Un fichier inconnu (dxgi.dll ou add-on) est dans le dossier du moteur : droits administrateur refusés. Retire le HDR ou réinstalle VODKA.", "An unknown file (dxgi.dll or add-on) is in the engine folder: administrator rights refused. Remove HDR or reinstall VODKA.")); f.Dispose(); return null; }
                 Log(T("vodka.exe n'est pas celui du paquet (empreinte différente) : droits administrateur refusés. Réinstalle VODKA depuis le lanceur.", "vodka.exe is not the one from the package (different fingerprint): administrator rights refused. Reinstall VODKA from the launcher."));
             }
             catch (Exception ex) { Log("vodka.exe : " + ex.Message); }
