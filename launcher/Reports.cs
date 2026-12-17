@@ -169,6 +169,7 @@ namespace VIctoryLauncher
             sb.AppendLine("Missing: " + (missing.Count == 0 ? "nothing" : string.Join(", ", missing.ToArray())));
             sb.AppendLine("Shaders cached: " + shaderFiles + (exeProblem != null ? "   Game file: " + exeProblem : "") + (dumpWarning != null ? "   Incomplete game: " + dumpWarning : ""));
             sb.AppendLine(ExeLine());
+            sb.AppendLine("Engine: " + EngineName + " " + LarpInstalledTag() + "   Game: " + GameVersionLine());
             if (ticked.Count > 0) sb.AppendLine("Ticked: " + string.Join("; ", ticked.ToArray()));
             if (said.Length > 0) sb.AppendLine("In their words: " + said);
             summary = Scrub(sb.ToString());
@@ -473,6 +474,9 @@ namespace VIctoryLauncher
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             // Les clés d'abord : masquer un nom avant pourrait couper une clé qui le contient et la laisser passer.
             var t = System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})", "<key>");
+            // Le code de la télécommande donne la main sur le jeu du joueur : jamais dans un rapport public.
+            t = System.Text.RegularExpressions.Regex.Replace(t, @"(?im)^(\s*remote_token\s*=).*$", "$1<masqué>");
+            t = System.Text.RegularExpressions.Regex.Replace(t, @"([?&]k=)[0-9a-fA-F]{16,}", "$1<masqué>");
             t = t.Replace(home, "%USERPROFILE%");
             // Other spellings of the profile path (C:/Users/<name>, a short name); a bare word is left
             // alone (the name may be part of other words).

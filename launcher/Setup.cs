@@ -834,10 +834,8 @@ namespace VIctoryLauncher
         // The edupode branch's source from GitHub's zip (no git needed) into %LOCALAPPDATA%\VIctory\source.
         bool EnsureSource()
         {
-            if (SourceDir != null) return true;
-            var to = Path.Combine(Path.GetDirectoryName(dataRoot), "source", "cold-project-vi");
-            Log(L("The launcher is not inside the source folder: downloading the source (main branch)...", "O launcher nao esta dentro da pasta do codigo: a descarregar o codigo (ramo main)..."));
-            return DownloadZipInto("https://github.com/felicienradio/cold-project-vi/archive/refs/heads/main.zip", to, L("the source", "o codigo"));
+            // Plus de zip tiers sans empreinte : sans dossier de sources local, rien n'est téléchargé.
+            return SourceDir != null;
         }
 
         // A GitHub source zip (one folder inside) unpacked as `to`.

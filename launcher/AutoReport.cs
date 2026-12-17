@@ -73,7 +73,7 @@ namespace VIctoryLauncher
                     // Leonida Nights : l'analyse du journal entier, les mesures de la partie et la machine au lancement passent en premier (Telemetry.cs).
                     if (withLogs) { var bundle = ReportBundle(); for (int b = 0; b < bundle.Count; b++) logs.Insert(b, LogPart(bundle[b].Key, bundle[b].Value)); }
                     var payload = new Dictionary<string, object> {
-                        { "kind", kind }, { "said", said }, { "version", Updater.Version }, { "engine", EngineName },
+                        { "kind", kind }, { "said", said }, { "version", Updater.Version }, { "engine", EngineName + " " + LarpInstalledTag() + " · " + GameVersionLine() },
                         { "gpu", h.Gpu }, { "cpu", h.Cpu }, { "summary", HardwareSummary(h) }, { "logs", logs } };
                     var json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Serialize(payload);
                     // Le relais refuse au-delà de 60 000 octets : les journaux sont raccourcis jusqu'à tenir.

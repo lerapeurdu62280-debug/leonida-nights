@@ -28,7 +28,17 @@ namespace VIctoryLauncher
         // started; tools (replay, warm, shader translation) are victory.exe too, with no window.
         // Stuck: a window that has not answered for 5 seconds (a crash, an error dialog), or the
         // game this launcher started still there 15 seconds after its window closed.
+        // Lu 20 fois par seconde (animations, manette, boutons) : la liste des processus n'est relue qu'une fois par 700 ms.
+        GameState stateCache; long stateAt = -1;
         GameState State()
+        {
+            long now = Environment.TickCount;
+            if (stateAt >= 0 && now - stateAt < 700 && now >= stateAt) return stateCache;
+            stateCache = StateRead(); stateAt = now;
+            return stateCache;
+        }
+
+        GameState StateRead()
         {
             var state = GameState.None;
             // Leonida Nights : avec mandy, tout leonida.exe compte (le jeu, ou sa préparation des shaders sans fenêtre),

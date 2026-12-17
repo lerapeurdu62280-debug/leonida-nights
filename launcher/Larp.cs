@@ -411,7 +411,7 @@ namespace VIctoryLauncher
                         say(nm + T(" : recherche de la dernière version…", ": looking for the latest version…"));
                         var found = rdna ? VodkaRdnaRelease() : vodka ? VodkaFindRelease(web) : LarpFindRelease(web, amdOnly, LarpChannel);
                         if (found == null) throw new InvalidOperationException(T("Aucune version trouvée pour cette carte : ", "No version found for this card: ") + nm);
-                        string url = found.Url, name = found.Asset, shaUrl = found.SumsUrl;
+                        string url = found.Url, name = found.Asset;
                         Directory.CreateDirectory(tmp);
                         string zip = Path.Combine(tmp, name);
                         int last = -1;
@@ -424,22 +424,12 @@ namespace VIctoryLauncher
                             using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(zip)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
                             if (got != (rdna ? VodkaRdnaSha : VodkaPackSha)) throw new InvalidOperationException(T("Le paquet VODKA téléchargé n'est pas celui attendu (SHA-256 différent) : réessaie.", "The downloaded VODKA pack is not the expected one (SHA-256 differs): try again."));
                         }
-                        else if (amdOnly)
+                        else
                         {
+                            // Le seul paquet proposé est figé (LarpAmdRelease) : son empreinte compte pour toutes les cartes, pas seulement les Radeon.
                             string got;
                             using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(zip)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
-                            if (got != LarpAmdSha) throw new InvalidOperationException(T("Le paquet LARP AMD téléchargé n'est pas celui attendu (SHA-256 différent) : réessaie.", "The downloaded LARP AMD package is not the expected one (different SHA-256): try again."));
-                        }
-                        else if (shaUrl != null)
-                        {
-                            string sums = web.DownloadString(shaUrl), want = null;
-                            foreach (var line in sums.Split('\n')) if (line.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0) { want = line.Trim().Split(' ')[0].ToLowerInvariant(); break; }
-                            if (want != null)
-                            {
-                                string got;
-                                using (var sha = System.Security.Cryptography.SHA256.Create()) using (var f = File.OpenRead(zip)) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
-                                if (got != want) throw new InvalidOperationException(T("Le fichier téléchargé est corrompu (SHA-256 différent) : réessaie.", "The downloaded file is corrupt (SHA-256 differs): try again."));
-                            }
+                            if (got != LarpAmdSha) throw new InvalidOperationException(T("Le paquet LARP téléchargé n'est pas celui attendu (SHA-256 différent) : réessaie.", "The downloaded LARP package is not the expected one (different SHA-256): try again."));
                         }
                         say(nm + T(" : extraction…", ": extracting…"));
                         string ex = Path.Combine(tmp, "x");

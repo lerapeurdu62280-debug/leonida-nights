@@ -57,16 +57,27 @@ export default {
     });
     if (!gh.ok) return json({ error: 'github ' + gh.status }, 502);
     const issue = await gh.json();
+    // Verrouillé dès la création : personne ne peut y glisser un commentaire (un robot y collait une commande `iex (irm …)`).
+    try {
+      await fetch(`https://api.github.com/repos/${REPO}/issues/${issue.number}/lock`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'leonida-nights-relay', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lock_reason: 'resolved' }),
+      });
+    } catch { /* le ticket existe : le verrou est un plus */ }
     return json({ n: issue.number, issue: issue.html_url });
   },
 };
 
+// shortcut: compteurs KV non atomiques (deux rapports simultanés peuvent compter 1) ; passer à un Durable Object si les limites sont contournées.
 // Texte brut, borné, sans mention @ (personne n'est notifié), sans image distante ni balise de fin de bloc.
 function clean(v, max) {
   return String(v ?? '')
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
     .replace(/@/g, '@​')
     .replace(/```/g, "'''")
+    .replace(/(remote_token\s*=\s*)\S+/gi, '$1<masqué>')
+    .replace(/([?&]k=)[0-9a-f]{16,}/gi, '$1<masqué>')
     .replace(/!\[/g, '[')
     .slice(0, max);
 }

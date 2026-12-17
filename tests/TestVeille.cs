@@ -211,17 +211,9 @@ class TestVeille
                 File.WriteAllText(settings, "engine=" + engine + "\r\n");
                 using (var form = (Form)Activator.CreateInstance(type))
                 {
-                    if ((string)type.GetProperty("EngineChoice", Instance).GetValue(form, null) != engine)
-                        throw new Exception("Wrong engine selected: " + engine);
-                    var nav = (IList)type.GetField("nav", Instance).GetValue(form);
-                    int page = (int)type.GetField("shownPage", Instance).GetValue(form);
-                    if (nav.Count != 16) throw new Exception("Legacy navigation is missing: " + engine);
-                    for (int i = 0; i < nav.Count; i++)
-                    {
-                        bool active = (bool)nav[i].GetType().GetProperty("Active").GetValue(nav[i], null);
-                        if (active != (i % 8 == page || (page == 8 && i % 8 == 0)))
-                            throw new Exception("Incorrect navigation selection: " + engine);
-                    }
+                    // 1.0.101 : un engine= hérité (mandy, vamd, edupode) n'a plus aucun effet, seul LARP existe.
+                    if ((string)type.GetProperty("EngineChoice", Instance).GetValue(form, null) != "larp")
+                        throw new Exception("Legacy engine still selectable: " + engine);
                     form.ClientSize = new Size(1200, 900);
                     form.CreateControl();
                     var top = (Control)type.GetField("leoTop", Instance).GetValue(form);
@@ -237,7 +229,7 @@ class TestVeille
                 }
             }
             Console.WriteLine("PASS all pages render at two sizes and navigation reaches every category");
-            Console.WriteLine("PASS alternative engines render and retain the correct navigation selection");
+            Console.WriteLine("PASS legacy engine= values are ignored and the pages still render");
         }
         finally
         {

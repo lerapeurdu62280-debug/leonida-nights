@@ -57,7 +57,7 @@ namespace VIctoryLauncher
                         found[Path.GetFileNameWithoutExtension(f)] = f;
             }
             catch (Exception) { }
-            found.Remove("en"); found.Remove("pt"); found.Remove("fr");
+            found.Remove("en"); found.Remove("fr"); // pt.json ne porte que les textes de T() : L() garde son argument portugais
             return found;
         }
 
@@ -97,11 +97,11 @@ namespace VIctoryLauncher
             Pt = code == "pt";
             Fr = code == "fr";
             LangText = null;
-            if (!Pt && !Fr && code != "en")
+            if (!Fr && code != "en")
             {
                 var d = ReadLanguage(code);
-                if (d == null) code = "en";
-                else LangText = d.Where(kv => !kv.Key.StartsWith("_") && kv.Value is string)
+                if (d == null && !Pt) code = "en";
+                else if (d != null) LangText = d.Where(kv => !kv.Key.StartsWith("_") && kv.Value is string)
                     .ToDictionary(kv => kv.Key, kv => (string)kv.Value);
             }
             Lang = code;

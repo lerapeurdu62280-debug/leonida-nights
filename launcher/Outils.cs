@@ -66,6 +66,13 @@ namespace VIctoryLauncher
                 Url = "https://github.com/lerapeurdu62280-debug/leonida-nights/releases/download/vodka-" + VodkaTag + "/vodka-pack.zip" };
         }
 
+        // Version du jeu pour les rapports : taille et date du programme du jeu, jamais son chemin.
+        string GameVersionLine()
+        {
+            try { var f = new FileInfo(GameExe); return f.Exists ? (f.Length >> 20) + " MB, " + f.LastWriteTime.ToString("yyyy-MM-dd") : "absent"; }
+            catch (Exception) { return "?"; }
+        }
+
         string LarpInstalledTag()
         {
             try

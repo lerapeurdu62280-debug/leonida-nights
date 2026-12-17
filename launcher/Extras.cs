@@ -531,7 +531,16 @@ namespace VIctoryLauncher
         {
             string t = ReadSetting("remote_token");
             // 128 bits tirés d'un générateur cryptographique ; les anciens codes de 48 bits (graine de 32 bits) sont remplacés.
-            if (string.IsNullOrEmpty(t) || t.Length < 32) { var b = new byte[16]; using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(b); t = BitConverter.ToString(b).Replace("-", "").ToLowerInvariant(); WriteSetting("remote_token", t); SaveSettings(); }
+            // Version 2 : les codes d'avant sont partis dans des rapports publics (1.0.100 et avant) : tous sont remplacés une fois.
+            if (string.IsNullOrEmpty(t) || t.Length < 32 || ReadSetting("remote_token_v") != "2") t = RemoteRegenerate();
+            return t;
+        }
+
+        string RemoteRegenerate()
+        {
+            var b = new byte[16]; using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(b);
+            string t = BitConverter.ToString(b).Replace("-", "").ToLowerInvariant();
+            WriteSetting("remote_token", t); WriteSetting("remote_token_v", "2"); SaveSettings();
             return t;
         }
 

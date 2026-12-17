@@ -23,7 +23,7 @@ namespace VIctoryLauncher
     {
         // This launcher's version; a release with a higher one is an update.
         // felicienradio's 0.3.1 with edupode's fixes: above 0.3.1, on edupode's release channel and key.
-        public const string Version = "1.0.100";
+        public const string Version = "1.0.101";
         // Where releases come from: felicienradio's repository (every launcher from 0.3.3 on) and edupode's
         // (from 0.3.28: felicienradio's releases stopped at HTTP 403 from 0.3.26 on, and 0.3.28 was published
         // from edupode's). The higher signed version of the two is the update.
@@ -266,9 +266,15 @@ namespace VIctoryLauncher
                         // A running program may be renamed but not overwritten: the new one takes its name.
                         if (File.Exists(oldMe)) File.Delete(oldMe);
                         try { File.Copy(me, Path.ChangeExtension(me, ".prev.exe"), true); WriteSetting("prev_version", Updater.Version); } catch (Exception) { }
+                        // Copie complète à côté d'abord, puis deux renommages : jamais un exe à moitié écrit sous son nom.
+                        string stagedMe = me + ".new";
+                        if (File.Exists(stagedMe)) File.Delete(stagedMe);
+                        File.Copy(Path.Combine(pendingDir, Updater.ExeName), stagedMe, true);
+                        long wantSize = m.Files.First(f => f.Name == Updater.ExeName).Size;
+                        if (new FileInfo(stagedMe).Length != wantSize) { File.Delete(stagedMe); throw new IOException(Updater.ExeName + ": " + L("copied short", "copia incompleta", "copie incomplète")); }
                         File.Move(me, oldMe);
                         meMoved = true;
-                        File.Copy(Path.Combine(pendingDir, Updater.ExeName), me, true);
+                        File.Move(stagedMe, me);
                     }
                 }
                 catch (Exception)
@@ -530,8 +536,7 @@ namespace VIctoryLauncher
             page.Controls.Add(FieldFor(updNotes, X, y, W, 220, true));
             y += 232;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 80), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
-                Text = L("Updates come only from the releases of github.com/felicienradio/cold-project-vi and github.com/edupode/cold-project-vi (the newer of the two). Each one is signed with the project's release key; a file is installed only when the signature and its SHA-256 match. Anyone can check a release's files against the source code (README: 'Checking a release').",
-                         "Os updates so vem das versoes de github.com/felicienradio/cold-project-vi e de github.com/edupode/cold-project-vi (a mais nova das duas). Cada um e assinado com a chave de releases do projeto; um ficheiro so e instalado se a assinatura e o SHA-256 baterem certo. Qualquer pessoa pode comparar os ficheiros de uma versao com o codigo (README: 'Verificar uma versao').") });
+                Text = L("Updates come only from the releases of github.com/lerapeurdu62280-debug/leonida-nights. Each one is signed with the project's release key; a file is installed only when the signature and its SHA-256 match.", "As atualizações vêm só das versões de github.com/lerapeurdu62280-debug/leonida-nights. Cada uma é assinada com a chave do projeto; um ficheiro só é instalado se a assinatura e o SHA-256 baterem certo.", "Les mises à jour viennent uniquement des versions de github.com/lerapeurdu62280-debug/leonida-nights. Chacune est signée avec la clé de publication du projet ; un fichier n'est installé que si la signature et son SHA-256 correspondent.") });
             return page;
         }
 

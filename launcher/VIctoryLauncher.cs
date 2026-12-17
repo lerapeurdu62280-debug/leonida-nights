@@ -24,6 +24,8 @@ namespace VIctoryLauncher
         [STAThread]
         static int Main(string[] args)
         {
+            // Le journal d'erreurs ne grossit pas sans fin : vieux de plus de 3 jours (déjà renvoyé dans des rapports), il repart à zéro.
+            try { if (File.Exists(ErrorFile) && (DateTime.Now - File.GetLastWriteTime(ErrorFile)).TotalDays > 3) File.Delete(ErrorFile); } catch (Exception) { }
             // What ends the launcher is written down (%TEMP%\vi-launcher-error.txt) for a bug report.
             AppDomain.CurrentDomain.UnhandledException += (s, e) => {
                 try { File.AppendAllText(ErrorFile, DateTime.Now + "  " + e.ExceptionObject + Environment.NewLine); } catch (Exception) { }
@@ -2927,7 +2929,7 @@ namespace VIctoryLauncher
                     var k = line.Substring(0, i); var v = Unmangle(line.Substring(i + 1));
                     switch (k)
                     {
-                        case "game": gameBox.Text = v; break;
+                        case "game": gameBox.Text = v.Trim().Trim('"'); break; // des guillemets (collés à la main) feraient planter Path.Combine au démarrage
                         case "exe": exeChoice = v.Length > 0 ? v : null; break;
                         case "mode": int m; if (int.TryParse(v, out m)) SelectMode(m); break;
                         case "panel": panelBox.Checked = v == "1"; break;

@@ -34,7 +34,8 @@ namespace VIctoryLauncher
         // stable), or amd (Belobug's AMD engine, the alternative for Radeon cards, chosen by the player).
         // The AMD engine is for Radeon cards only: picked on an NVIDIA card it crashed at start (an RTX 4080 SUPER, 27/11/2026).
         // Notre lanceur : edupode, victory-amd (vamd) ou mandy. Belobug (amd) est retiré : son dépôt a disparu de GitHub.
-        string EngineChoice { get { var e = ReadSetting("engine"); return e == "edupode" || e == "mandy" || e == "vamd" ? e : "larp"; } }
+        // Un seul moteur : un engine= resté dans launcher.ini (héritage de Julia) n'a plus aucun effet.
+        string EngineChoice { get { return "larp"; } }
 
         string EngineName { get { return UseLarp ? LarpName : UseMandy ? "mandy · notre version" : UseVamd ? VamdLabel + " · eikkapine" : "edupode"; } }
 
