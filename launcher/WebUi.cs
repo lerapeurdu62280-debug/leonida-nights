@@ -267,8 +267,105 @@ namespace VIctoryLauncher
             else if (act == "stop") StopGameCleanly();
             else if (act == "power") { try { RunWait("powercfg", "/overlaysetactive ded574b5-45a0-4f42-8737-46345c09c238", false); } catch (Exception) { } Refresh2(); WebUiPush(); }
             else if (act == "chip") WebUiChip(m.ContainsKey("chip") ? m["chip"] as string : "", m.ContainsKey("dir") && Convert.ToInt32(m["dir"]) < 0 ? -1 : 1);
-            else if (act == "legacy") WebUiLegacy(m.ContainsKey("page") ? m["page"] as string : "");
+            else if (act == "legacy") WebUiLegacy(WebUiStr(m, "page") ?? "", WebUiStr(m, "tab") ?? "");
             else if (act == "index") WebUiIndex();
+            else if (act == "settings") WebUiSettings(null);
+            else if (act == "set") WebUiSet(WebUiStr(m, "key"), WebUiStr(m, "value"));
+            else if (act == "garage") WebUiGarage(m.ContainsKey("n") && m["n"] != null ? Convert.ToInt32(m["n"]) : -1);
+            else if (act == "hw") WebUiHardware();
+            else if (act == "oldui") WebUiOldUi();
+        }
+
+        static string WebUiStr(Dictionary<string, object> m, string key) { object v; return m.TryGetValue(key, out v) ? v as string : null; }
+
+        void WebUiPost(Dictionary<string, object> o)
+        {
+            var view = webView as Microsoft.Web.WebView2.WinForms.WebView2;
+            if (view == null || view.CoreWebView2 == null || IsDisposed) return;
+            try { view.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(o)); } catch (Exception) { }
+        }
+
+        // Réglages > Image, Jeu, Moteur : les mêmes réglages LARP que l'ancienne boîte, listés avec leurs valeurs permises.
+        void WebUiSettings(string toast)
+        {
+            var list = new List<Dictionary<string, object>>();
+            if (UseLarp && LarpInstalled)
+                foreach (var f in LarpFields)
+                {
+                    string v; try { v = LarpGet(f[0]); } catch (Exception) { v = f[2]; }
+                    list.Add(new Dictionary<string, object> { { "k", f[0] }, { "label", f[1] }, { "opts", f.Skip(3).ToArray() }, { "v", v } });
+                }
+            var o = new Dictionary<string, object>();
+            o["settings"] = list; o["toast"] = toast ?? "";
+            WebUiPost(o);
+        }
+
+        void WebUiSet(string key, string value)
+        {
+            if (key == null || value == null) return;
+            if (!UseLarp || !LarpInstalled) { WebUiSettings(T("Installe d'abord le moteur.", "Install the engine first.")); return; }
+            if (State() != GameState.None) { WebUiSettings(T("Réglages bloqués pendant la partie.", "Settings are locked during the game.")); return; }
+            var field = LarpFields.FirstOrDefault(f => f[0] == key);
+            if (field == null || !field.Skip(3).Contains(value)) return;
+            string toast = "";
+            try { LarpSet(key, value); } catch (Exception ex) { toast = ex.Message; }
+            try { Refresh2(); } catch (Exception) { }
+            WebUiSettings(toast);
+            WebUiPush();
+        }
+
+        // Garage > Véhicules : la liste fermée de RemoteOrders (la même que sur téléphone) et l'état du mod, avec un ordre en option (n >= 0).
+        void WebUiGarage(int n)
+        {
+            var st = GarageStatus();
+            bool ready = st != null && st.Length > 0 && st[0].Trim() == "pret=1";
+            var o = new Dictionary<string, object>();
+            if (n >= 0 && n < RemoteOrders.Length)
+            {
+                string toast;
+                if (!ready) toast = st == null ? T("Lance le jeu depuis le lanceur et charge une partie.", "Start the game from the launcher and load a save.") : T("Le mod n'est pas encore prêt : charge ta partie.", "The mod is not ready yet: load your save.");
+                else { GarageSend(RemoteOrders[n][1]); toast = RemoteOrders[n][0] + T(" : demandé, retourne en jeu.", ": asked, go back in game."); }
+                o["toast"] = toast;
+            }
+            var orders = new List<Dictionary<string, object>>();
+            for (int i = 0; i < RemoteOrders.Length; i++) orders.Add(new Dictionary<string, object> { { "n", i }, { "t", RemoteOrders[i][0] }, { "car", i >= 5 } });
+            var g = new Dictionary<string, object>();
+            g["state"] = st == null ? "closed" : ready ? "ready" : "wait"; g["orders"] = orders;
+            o["garage"] = g;
+            WebUiPost(o);
+        }
+
+        // Machine > Fiche : le matériel déjà lu par l'ancienne interface, ou lu ici une fois (hors du fil de l'interface).
+        void WebUiHardware()
+        {
+            var h = veiHw ?? hw;
+            if (h != null) { WebUiPostHw(h); return; }
+            new System.Threading.Thread(() =>
+            {
+                HardwareInfo hi = null;
+                try { hi = ReadHardware(); } catch (Exception) { }
+                if (hi != null) { try { BeginInvoke(new Action(() => WebUiPostHw(hi))); } catch (Exception) { } }
+            }) { IsBackground = true }.Start();
+        }
+
+        void WebUiPostHw(HardwareInfo h)
+        {
+            var d = new Dictionary<string, object>();
+            d["gpu"] = h.Gpu; d["driver"] = h.Driver; d["vramMb"] = h.VramMb; d["cpu"] = h.Cpu; d["cores"] = h.Cores; d["threads"] = h.Threads;
+            d["ramGb"] = h.RamGb; d["board"] = (h.BoardMaker + " " + h.Board).Trim(); d["os"] = h.Os; d["disk"] = h.Disk; d["laptop"] = h.Laptop;
+            d["rebar"] = h.RebarHeap == 1 ? "oui" : h.RebarHeap == 0 ? "non" : h.RebarBios ? "activé dans le BIOS" : "inconnu";
+            var o = new Dictionary<string, object>(); o["hw"] = d; WebUiPost(o);
+        }
+
+        // Réglages > Lanceur : retour à l'ancienne interface (aussi au prochain démarrage).
+        void WebUiOldUi()
+        {
+            WriteSetting("ui", "classic");
+            var view = webView as Microsoft.Web.WebView2.WinForms.WebView2;
+            if (webTick != null) webTick.Stop();
+            if (webCompanion) WebUiCompanion(false);
+            if (view != null) view.Visible = false;
+            if (webBack != null) webBack.Visible = false;
         }
 
         // Une puce se change à gauche/droite : le réglage suivant dans la liste du jeu.
@@ -293,10 +390,11 @@ namespace VIctoryLauncher
         }
 
         // Les pages pas encore portées : l'ancienne interface s'ouvre, avec un bouton pour revenir à la nouvelle.
-        void WebUiLegacy(string page)
+        void WebUiLegacy(string page, string tab)
         {
             var view = webView as Microsoft.Web.WebView2.WinForms.WebView2;
             if (view == null) return;
+            if (page == "garage" && tab == "argent" && vei == null) return; // le garage de Veille n'existe pas sans Veille : rien à ouvrir
             view.Visible = false;
             if (webBack == null)
             {
@@ -306,7 +404,8 @@ namespace VIctoryLauncher
                 Controls.Add(webBack);
             }
             webBack.Visible = true; webBack.BringToFront();
-            Show(page == "reglages" ? PageSetup : page == "partage" ? PageUpdates : PagePlay);
+            if (page == "garage" && tab == "argent") { MoneyMenu(); return; }
+            Show(page == "reglages" ? PageSetup : page == "partage" ? PageUpdates : page == "machine" ? (tab == "tester" ? PagePerf : PageHardware) : PagePlay);
         }
     }
 }

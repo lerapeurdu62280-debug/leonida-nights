@@ -143,3 +143,22 @@ body[data-mode="companion"] #companion { display: flex; position: absolute; inse
 #stop-btn:hover { border-color: var(--tangerine); box-shadow: 0 0 16px rgba(255,122,47,.45); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01s !important; } }
+
+/* Tiroir : réglages, garage, fiche */
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; max-width: 1480px; margin: 0 auto; text-align: left; }
+.opt > span { display: block; font-size: 22px; color: var(--sand); opacity: .8; margin-bottom: 6px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { height: 40px; padding: 0 20px; border-radius: 20px; font-size: 22px; background: rgba(18,58,120,.45); border: 1px solid rgba(111,168,255,.3); color: var(--sand); }
+.seg button[aria-pressed="true"] { border-color: var(--tangerine); color: var(--sand); font-weight: 600; box-shadow: 0 0 16px rgba(255,122,47,.4); }
+.seg button:disabled, .ord:disabled { opacity: .45; }
+.muted, .toast { margin-top: 10px; font-size: 22px; color: var(--sand); opacity: .8; }
+.toast { color: var(--citron); opacity: 1; }
+.state { font-size: 24px; margin-bottom: 10px; }
+.state.ready { color: var(--citron); } .state.wait { color: var(--tangerine); } .state.closed { color: var(--sand); opacity: .7; }
+.orders { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; max-width: 1480px; margin: 0 auto; }
+.ord { height: 52px; border-radius: 26px; font-size: 22px; color: var(--sand); background: rgba(18,58,120,.5); border: 1px solid rgba(111,168,255,.3); }
+.ord.car { color: var(--ink); background: var(--tangerine); border-color: transparent; font-weight: 600; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 48px; max-width: 1400px; margin: 0 auto; text-align: left; font-size: 24px; color: var(--sand); }
+.facts b { display: inline-block; min-width: 190px; color: var(--azure); font-weight: 600; }
+.lines .row { display: flex; gap: 20px; margin-top: 10px; }
+.cta.ghost { background: transparent; color: var(--sand); border: 1.5px solid var(--sand); box-shadow: none; }
