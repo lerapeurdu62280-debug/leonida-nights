@@ -30,6 +30,17 @@ namespace VIctoryLauncher
 
         static string WebUiDir { get { return Path.Combine(Program.DataHome, "webui"); } }
 
+        static bool SameBytes(string file, byte[] want)
+        {
+            try
+            {
+                if (!File.Exists(file)) return false;
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                    return Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(file))) == Convert.ToBase64String(sha.ComputeHash(want));
+            }
+            catch (Exception) { return false; }
+        }
+
         /// Pose les DLL et la page (une fois par version), puis charge la DLL de WebView2. Faux si quelque chose manque.
         static bool WebUiPrepare(out string uiFolder)
         {
@@ -38,23 +49,29 @@ namespace VIctoryLauncher
             {
                 var asm = Assembly.GetExecutingAssembly();
                 string bin = Path.Combine(WebUiDir, "bin-" + Updater.Version);
-                if (!File.Exists(Path.Combine(bin, "WebView2Loader.dll")))
+                Directory.CreateDirectory(bin);
+                // Ni lien ni jonction : un dossier détourné ne doit pas faire écrire ou effacer ailleurs.
+                foreach (var d in new[] { Program.DataHome, WebUiDir, bin, uiFolder })
+                    if (Directory.Exists(d) && (File.GetAttributes(d) & FileAttributes.ReparsePoint) != 0) return false;
+                // Chaque fichier posé est comparé à celui du programme (SHA-256) et réécrit s'il diffère ; les DLL gérées se chargent depuis les octets du programme.
+                var managed = new Dictionary<string, byte[]>();
+                foreach (var name in new[] { "Core.dll", "WinForms.dll", "WebView2Loader.dll" })
                 {
-                    Directory.CreateDirectory(bin);
-                    foreach (var name in new[] { "Core.dll", "WinForms.dll", "WebView2Loader.dll" })
-                        using (var s = asm.GetManifestResourceStream("wv2." + name))
-                        {
-                            if (s == null) return false;
-                            string target = Path.Combine(bin, name == "WebView2Loader.dll" ? name : "Microsoft.Web.WebView2." + name);
-                            using (var o = File.Create(target)) s.CopyTo(o);
-                        }
+                    byte[] want;
+                    using (var s = asm.GetManifestResourceStream("wv2." + name))
+                    {
+                        if (s == null) return false;
+                        using (var ms = new MemoryStream()) { s.CopyTo(ms); want = ms.ToArray(); }
+                    }
+                    string target = Path.Combine(bin, name == "WebView2Loader.dll" ? name : "Microsoft.Web.WebView2." + name);
+                    if (!SameBytes(target, want)) File.WriteAllBytes(target, want);
+                    if (name != "WebView2Loader.dll") managed["Microsoft.Web.WebView2." + name.Replace(".dll", "")] = want;
                 }
                 if (LoadLibraryW(Path.Combine(bin, "WebView2Loader.dll")) == IntPtr.Zero) return false;
                 AppDomain.CurrentDomain.AssemblyResolve += (sender, e) =>
                 {
-                    string n = new AssemblyName(e.Name).Name + ".dll";
-                    string f = Path.Combine(bin, n);
-                    return n.StartsWith("Microsoft.Web.WebView2.") && File.Exists(f) ? Assembly.LoadFrom(f) : null;
+                    byte[] data;
+                    return managed.TryGetValue(new AssemblyName(e.Name).Name, out data) ? Assembly.Load(data) : null;
                 };
                 if (!File.Exists(Path.Combine(uiFolder, "index.html")))
                 {
@@ -73,7 +90,12 @@ namespace VIctoryLauncher
                             }
                     }
                     // Les anciennes versions de la page ne servent plus.
-                    foreach (var d in Directory.GetDirectories(WebUiDir)) if (!d.EndsWith(Updater.Version) && Path.GetFileName(d) != "profil") try { Directory.Delete(d, true); } catch (Exception) { }
+                    foreach (var d in Directory.GetDirectories(WebUiDir))
+                    {
+                        string leaf = Path.GetFileName(d);
+                        bool old = (System.Text.RegularExpressions.Regex.IsMatch(leaf, @"^\d+\.\d+\.\d+$") || System.Text.RegularExpressions.Regex.IsMatch(leaf, @"^bin-\d+\.\d+\.\d+$")) && !leaf.EndsWith(Updater.Version);
+                        if (old && (File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0) try { Directory.Delete(d, true); } catch (Exception) { }
+                    }
                 }
                 return true;
             }
@@ -86,6 +108,8 @@ namespace VIctoryLauncher
             try
             {
                 if (!WebUiWanted) return;
+                // Lanceur en administrateur : il écrirait et chargerait des fichiers d'un dossier que l'utilisateur peut modifier. L'ancienne interface reste.
+                if (IsAdmin()) return;
                 string folder;
                 if (!WebUiPrepare(out folder)) return;
                 WebUiCreate(folder);
