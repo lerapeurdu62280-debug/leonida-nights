@@ -586,7 +586,7 @@ namespace VIctoryLauncher
         // vérifie avant chaque partie et on le corrige une fois (2048 Mio dès 12 Go de mémoire carte, 1024 sinon).
         // Avant d'élever (UAC) vodka.exe : son SHA-256 doit être celui figé dans ce lanceur signé (VodkaExeSha, comme le paquet).
         // Le fichier reste ouvert en lecture seule (partage « lecture ») jusqu'à la fin de l'élévation : plus de remplacement entre le contrôle et le lancement.
-        // Sans empreinte connue (LARP, mandy) : pas d'élévation. Limite connue : les autres DLL de bin\ ne sont pas contrôlées une à une ; dxgi.dll et les add-ons (HDR) bloquent l'élévation.
+        // Sans empreinte connue (LARP, mandy) : pas d'élévation. L'étape élevée ne part jamais de bin\ : voir NvProfileElevated (copie vérifiée, seule dans un dossier neuf).
         FileStream EngineGuard(string exe)
         {
             if (!UseVodka) { Log(T("Pas d'empreinte connue pour ce moteur : droits administrateur non demandés (VODKA les règle).", "No known fingerprint for this engine: administrator rights not requested (VODKA sets them).")); return null; }
@@ -595,8 +595,7 @@ namespace VIctoryLauncher
             {
                 f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
                 string got; using (var sha = System.Security.Cryptography.SHA256.Create()) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
-                if (got == VodkaExeSha && HdrBinSafe(Path.GetDirectoryName(exe))) return f;
-                if (got == VodkaExeSha) { Log(T("HDR (dxgi.dll, add-on) présent dans le dossier du moteur : droits administrateur non demandés. Retire le HDR pour refaire ce réglage.", "HDR (dxgi.dll, add-on) is in the engine folder: administrator rights not requested. Remove HDR to redo this setting.")); f.Dispose(); return null; }
+                if (got == VodkaExeSha) return f;
                 Log(T("vodka.exe n'est pas celui du paquet (empreinte différente) : droits administrateur refusés. Réinstalle VODKA depuis le lanceur.", "vodka.exe is not the one from the package (different fingerprint): administrator rights refused. Reinstall VODKA from the launcher."));
             }
             catch (Exception ex) { Log("vodka.exe : " + ex.Message); }
@@ -607,9 +606,31 @@ namespace VIctoryLauncher
         {
             if (!hasNvidia || ReadSetting("nv_heap_refused") == "1") return;
             string exe = LarpExe; // lu une seule fois : le même chemin pour le contrôle et pour l'élévation
-            using (var guard = EngineGuard(exe)) { if (guard != null) NvHeapFixRun(exe); }
+            using (var guard = EngineGuard(exe)) { if (guard != null) NvHeapFixRun(exe, guard); }
         }
-        void NvHeapFixRun(string exe)
+        // L'étape élevée (« vodka.exe nvprofile ») ne part jamais du dossier bin\, que l'utilisateur peut modifier : une copie de vodka.exe, relue
+        // et vérifiée (SHA-256 figé), est posée seule dans un dossier neuf au nom imprévisible et tenue ouverte (ni écriture ni suppression) pendant la
+        // demande de droits. Aucune DLL à côté d'elle, donc ni dxgi.dll (HDR) ni DLL plantée ne peuvent se charger avec les droits administrateur.
+        int NvProfileElevated(FileStream original)
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "leonida-nv-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(dir);
+                string copy = Path.Combine(dir, "vodka.exe");
+                original.Position = 0;
+                using (var o = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None)) original.CopyTo(o);
+                using (var hold = new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    string got; using (var sha = System.Security.Cryptography.SHA256.Create()) got = BitConverter.ToString(sha.ComputeHash(hold)).Replace("-", "").ToLowerInvariant();
+                    if (got != VodkaExeSha) { Log(T("Copie de vodka.exe invalide : droits administrateur refusés.", "Invalid vodka.exe copy: administrator rights refused.")); return 1; }
+                    using (var p = Process.Start(new ProcessStartInfo(copy, "nvprofile") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = dir }))
+                    { p.WaitForExit(30000); return p.HasExited ? p.ExitCode : 1; }
+                }
+            }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+        void NvHeapFixRun(string exe, FileStream guard)
         {
             try
             {
@@ -622,7 +643,7 @@ namespace VIctoryLauncher
                     if (rc == 2)
                     {
                         Log(T("Carte NVIDIA : réglage du tas de shaders du pilote pour VODKA (évite les pertes de carte). Windows demande l'autorisation une fois.", "NVIDIA card: setting the driver's shader heap for VODKA (avoids device losses). Windows asks for permission once."));
-                        using (var p = Process.Start(new ProcessStartInfo(exe, "nvprofile") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden })) { p.WaitForExit(30000); rc = p.HasExited ? p.ExitCode : 1; }
+                        rc = NvProfileElevated(guard);
                     }
                     if (rc == 0 || rc == 3) WriteSetting("vodka_nvprofile", "1");
                     return;
@@ -637,6 +658,7 @@ namespace VIctoryLauncher
             if (!pocket && !File.Exists(LarpExe)) throw new FileNotFoundException("LARP introuvable : " + LarpExe);
             if (LarpGet("frame_generation") != "off" && (LarpGet("upscaler") == "default" || LarpGet("upscaler") == "off"))
                 LarpSet("frame_generation", "2x");
+            if (IsAdmin() && !HdrBinSafe(Path.Combine(pocket ? PocketDir : LarpDir, "bin"))) throw new InvalidOperationException(T("le lanceur tourne en administrateur et le HDR est installé : ReShade se chargerait avec ces droits. Relance le lanceur sans droits administrateur, ou retire le HDR (Réglages > Moteur).", "the launcher runs as administrator and HDR is installed: ReShade would load with those rights. Restart the launcher without administrator rights, or remove HDR (Settings > Engine)."));
             string dir = pocket ? PocketDir : LarpDir; // Pocket-iOS : son propre larp.exe, avec notre mod Garage dans Pocket-iOS\mods
             LarpNvHeapFix();
             InstallMenuMod(dir);
