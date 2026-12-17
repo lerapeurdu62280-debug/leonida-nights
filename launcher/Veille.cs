@@ -283,6 +283,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.98", "Cartes Radeon : VODKA est validé et n'est plus présenté comme un essai ; le bouton VODKA sous Jouer et l'interrupteur de Réglages > Moteur s'appellent simplement VODKA." },
             new[] { "1.0.97", "Sécurité : si le lanceur est lancé en administrateur (par exemple pour le ventilateur NVIDIA), le moteur démarre avec les droits normaux du bureau, jamais avec les droits administrateur ; le jeu et le HDR marchent donc dans ce cas aussi." },
             new[] { "1.0.96", "Sécurité : si le lanceur est en administrateur avec le HDR installé, aucun programme du moteur ne démarre (jeu, rapport, réglage NVIDIA), pas seulement le jeu." },
             new[] { "1.0.95", "Sécurité : le réglage NVIDIA qui demande les droits administrateur part maintenant d'une copie vérifiée de vodka.exe, seule dans un dossier neuf : plus aucune DLL du dossier du moteur (HDR compris) ne peut s'y charger. Le HDR et ce réglage fonctionnent de nouveau ensemble.", "Si le lanceur est lancé en administrateur avec le HDR installé, le jeu ne démarre pas (ReShade se chargerait avec ces droits) : relance le lanceur normalement ou retire le HDR." },
@@ -314,6 +315,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.98", "Radeon cards: VODKA is validated and no longer shown as a trial; the VODKA button under Play and the Settings > Engine switch are simply called VODKA." },
             new[] { "1.0.97", "Security: if the launcher runs as administrator (for example for the NVIDIA fan), the engine starts with the desktop's normal rights, never administrator rights; the game and HDR work in that case too." },
             new[] { "1.0.96", "Security: if the launcher runs as administrator with HDR installed, no engine program starts (game, report, NVIDIA setting), not only the game." },
             new[] { "1.0.95", "Security: the NVIDIA setting that asks for administrator rights now starts from a verified copy of vodka.exe alone in a new folder: no DLL from the engine folder (HDR included) can load into it. HDR and this setting work together again.", "If the launcher runs as administrator with HDR installed, the game does not start (ReShade would load with those rights): restart the launcher normally or remove HDR." },
@@ -830,12 +832,12 @@ namespace VIctoryLauncher
             if (VodkaRdnaPossible) PaintEngineChoice(g, new Rectangle(play.X, play.Bottom + 8, play.Width, 30), playing);
         }
 
-        // Radeon : deux boutons sous Jouer pour choisir le moteur, LARP AMD ou VODKA (essai) ; le choix lance le calibrage automatique.
+        // Radeon : deux boutons sous Jouer pour choisir le moteur, LARP AMD ou VODKA ; le choix lance le calibrage automatique.
         void PaintEngineChoice(Graphics g, Rectangle row, bool playing)
         {
             Vei.Fill(g, row, 6, Color.FromArgb(150, Vei.Card));
             Vei.Outline(g, row, 6, Color.FromArgb(70, Vei.Ion));
-            string[] names = { "LARP AMD", T("VODKA (essai)", "VODKA (trial)") };
+            string[] names = { "LARP AMD", "VODKA" };
             int half = row.Width / 2;
             for (int i = 0; i < 2; i++)
             {
@@ -1592,7 +1594,7 @@ namespace VIctoryLauncher
             else if (sub == 2)
             {
                 if (!hasNvidia) l.Add(Switch("Pocket-iOS", T("Un iPhone virtuel iOS 27 dans le téléphone 3D du jeu (par FaZeBuns) : le jeu démarre avec son moteur et l'iPhone, sans Garage", "A virtual iOS 27 iPhone in the game's 3D phone (by FaZeBuns): the game starts with its engine and the iPhone, without the Garage"), () => PocketOn, on => { if (on && !PocketInstalled) PocketInstall(); else { WriteSetting("pocket_ios", on ? "1" : "0"); SaveSettings(); } }));
-                if (VodkaRdnaPossible && UseLarp) l.Add(Switch(T("VODKA (essai Radeon)", "VODKA (Radeon trial)"), T("Support Radeon expérimental, +20 à +40 % de FPS sur RX 6600. Shaders à refaire (25 min), retour en un clic", "Experimental Radeon support, +20 to +40 % FPS on an RX 6600. Shaders rebuilt (25 min), one click back"), () => UseVodka, on => VodkaUse(on)));
+                if (VodkaRdnaPossible && UseLarp) l.Add(Switch("VODKA", T("Validé sur Radeon par Leonida Nights (support encore expérimental côté VODKA), +20 à +40 % de FPS sur RX 6600. Shaders à refaire (25 min), retour en un clic", "Validated on Radeon by Leonida Nights (support still experimental on the VODKA side), +20 to +40 % FPS on an RX 6600. Shaders rebuilt (25 min), one click back"), () => UseVodka, on => VodkaUse(on)));
                 l.Add(Switch(T("HDR (ReShade + hdr-larp)", "HDR (ReShade + hdr-larp)"), T("Écran HDR requis : tout est téléchargé et vérifié, retrait en un clic (expérimental)", "HDR display required: all downloaded and verified, one click to remove (experimental)"), () => HdrInstalled, on => { if (on) HdrInstall(); else HdrRemove(); }));
                 l.Add(Button(T("Version de ", "Version of ") + LarpName, (LarpInstalledTag().Length > 0 ? T("Installée : ", "Installed: ") + LarpInstalledTag() : T("Pas installé", "Not installed")) + (larpNewTag != null ? T(" · disponible : ", " · available: ") + larpNewTag : ""), larpNewTag != null || !LarpInstalled ? T("Mettre à jour", "Update") : T("Réinstaller", "Reinstall"), LarpInstall, larpNewTag != null || !LarpInstalled));
                 l.Add(Button(T("Revenir à la version précédente", "Go back to the previous version"), LarpKeptTag().Length > 0 ? string.Format(T("La {0} est gardée de côté à chaque mise à jour", "{0} is kept aside at each update"), LarpKeptTag()) : T("Une copie est gardée à chaque mise à jour", "A copy is kept at each update"), T("Revenir", "Go back"), LarpRestorePrevious));
