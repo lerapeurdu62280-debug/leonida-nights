@@ -602,6 +602,8 @@ namespace VIctoryLauncher
             if (f != null) f.Dispose();
             return null;
         }
+        // Lanceur en administrateur + HDR (dxgi.dll, add-on) dans le dossier du moteur : aucun processus du moteur ne doit démarrer, il hériterait des droits.
+        bool AdminHdrBlock(string engineDir) { return IsAdmin() && !HdrBinSafe(Path.Combine(engineDir, "bin")); }
         void LarpNvHeapFix()
         {
             if (!hasNvidia || ReadSetting("nv_heap_refused") == "1") return;
@@ -637,7 +639,7 @@ namespace VIctoryLauncher
                 // VODKA : « nvprofile » sans réglage de taille ; code 0 posé, 2 = droits d'administrateur demandés, 3 = rien à faire.
                 if (UseVodka)
                 {
-                    if (ReadSetting("vodka_nvprofile") == "1") return;
+                    if (ReadSetting("vodka_nvprofile") == "1" || AdminHdrBlock(LarpDir)) return; // lanceur admin + HDR : le jeu est refusé plus loin, rien ne démarre ici
                     int rc;
                     using (var p = Process.Start(new ProcessStartInfo(exe, "nvprofile") { UseShellExecute = false, CreateNoWindow = true })) { p.WaitForExit(15000); rc = p.HasExited ? p.ExitCode : 1; }
                     if (rc == 2)
@@ -658,7 +660,7 @@ namespace VIctoryLauncher
             if (!pocket && !File.Exists(LarpExe)) throw new FileNotFoundException("LARP introuvable : " + LarpExe);
             if (LarpGet("frame_generation") != "off" && (LarpGet("upscaler") == "default" || LarpGet("upscaler") == "off"))
                 LarpSet("frame_generation", "2x");
-            if (IsAdmin() && !HdrBinSafe(Path.Combine(pocket ? PocketDir : LarpDir, "bin"))) throw new InvalidOperationException(T("le lanceur tourne en administrateur et le HDR est installé : ReShade se chargerait avec ces droits. Relance le lanceur sans droits administrateur, ou retire le HDR (Réglages > Moteur).", "the launcher runs as administrator and HDR is installed: ReShade would load with those rights. Restart the launcher without administrator rights, or remove HDR (Settings > Engine)."));
+            if (AdminHdrBlock(pocket ? PocketDir : LarpDir)) throw new InvalidOperationException(T("le lanceur tourne en administrateur et le HDR est installé : ReShade se chargerait avec ces droits. Relance le lanceur sans droits administrateur, ou retire le HDR (Réglages > Moteur).", "the launcher runs as administrator and HDR is installed: ReShade would load with those rights. Restart the launcher without administrator rights, or remove HDR (Settings > Engine)."));
             string dir = pocket ? PocketDir : LarpDir; // Pocket-iOS : son propre larp.exe, avec notre mod Garage dans Pocket-iOS\mods
             LarpNvHeapFix();
             InstallMenuMod(dir);
