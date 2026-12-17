@@ -602,8 +602,6 @@ namespace VIctoryLauncher
             if (f != null) f.Dispose();
             return null;
         }
-        // Lanceur en administrateur + HDR (dxgi.dll, add-on) dans le dossier du moteur : aucun processus du moteur ne doit démarrer, il hériterait des droits.
-        bool AdminHdrBlock(string engineDir) { return IsAdmin() && !HdrBinSafe(Path.Combine(engineDir, "bin")); }
         void LarpNvHeapFix()
         {
             if (!hasNvidia || ReadSetting("nv_heap_refused") == "1") return;
@@ -639,7 +637,8 @@ namespace VIctoryLauncher
                 // VODKA : « nvprofile » sans réglage de taille ; code 0 posé, 2 = droits d'administrateur demandés, 3 = rien à faire.
                 if (UseVodka)
                 {
-                    if (ReadSetting("vodka_nvprofile") == "1" || AdminHdrBlock(LarpDir)) return; // lanceur admin + HDR : le jeu est refusé plus loin, rien ne démarre ici
+                    if (ReadSetting("vodka_nvprofile") == "1") return;
+                    if (IsAdmin()) { int ra = NvProfileElevated(guard); if (ra == 0 || ra == 3) WriteSetting("vodka_nvprofile", "1"); return; } // déjà administrateur : jamais bin\vodka.exe, seulement la copie isolée
                     int rc;
                     using (var p = Process.Start(new ProcessStartInfo(exe, "nvprofile") { UseShellExecute = false, CreateNoWindow = true })) { p.WaitForExit(15000); rc = p.HasExited ? p.ExitCode : 1; }
                     if (rc == 2)
@@ -654,13 +653,24 @@ namespace VIctoryLauncher
             catch (System.ComponentModel.Win32Exception) { WriteSetting("nv_heap_refused", "1"); Log(T("Tas de shaders NVIDIA non réglé (autorisation refusée) : risque de pertes de carte.", "NVIDIA shader heap not set (permission refused): risk of device losses.")); }
             catch (Exception ex) { Log("nv-profile : " + ex.Message); }
         }
+        // Lanceur en administrateur : le moteur démarre avec le jeton non élevé du bureau (Unelevated.cs) ; sa sortie va dans le journal via cmd.exe.
+        int PlayUnelevated(ProcessStartInfo psi, string log)
+        {
+            Log(T("Lanceur en administrateur : le moteur démarre sans ces droits (jeton du bureau).", "Launcher running as administrator: the engine starts without those rights (desktop token)."));
+            int pid = Unelevated.Start(Unelevated.CommandLine(psi, log), psi.WorkingDirectory, Unelevated.EnvBlock(psi.EnvironmentVariables));
+            using (var process = Process.GetProcessById(pid))
+            {
+                gameProc = process; Busy(false);
+                try { process.WaitForExit(); int code = process.ExitCode; Log("LARP : code " + code + " · " + log); string why = CrashHint(code); if (why != null) Log(why); return code; }
+                finally { if (gameProc == process) gameProc = null; }
+            }
+        }
         void PlayLarp(string gameDir, string unusedLog)
         {
             bool pocket = PocketReady;
             if (!pocket && !File.Exists(LarpExe)) throw new FileNotFoundException("LARP introuvable : " + LarpExe);
             if (LarpGet("frame_generation") != "off" && (LarpGet("upscaler") == "default" || LarpGet("upscaler") == "off"))
                 LarpSet("frame_generation", "2x");
-            if (AdminHdrBlock(pocket ? PocketDir : LarpDir)) throw new InvalidOperationException(T("le lanceur tourne en administrateur et le HDR est installé : ReShade se chargerait avec ces droits. Relance le lanceur sans droits administrateur, ou retire le HDR (Réglages > Moteur).", "the launcher runs as administrator and HDR is installed: ReShade would load with those rights. Restart the launcher without administrator rights, or remove HDR (Settings > Engine)."));
             string dir = pocket ? PocketDir : LarpDir; // Pocket-iOS : son propre larp.exe, avec notre mod Garage dans Pocket-iOS\mods
             LarpNvHeapFix();
             InstallMenuMod(dir);
@@ -674,6 +684,7 @@ namespace VIctoryLauncher
             TelemetryStart(Path.GetFileNameWithoutExtension(log)); // mesures toutes les 5 s + machine au lancement (Telemetry.cs)
             int code = 0;
             try {
+            if (IsAdmin()) code = PlayUnelevated(psi, log); else
             using (var writer = new StreamWriter(log, false, new UTF8Encoding(false)))
             using (var process = new Process { StartInfo = psi })
             {

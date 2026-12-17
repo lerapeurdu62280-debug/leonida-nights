@@ -44,12 +44,10 @@ class TestLarp {
   Directory.CreateDirectory(Path.Combine(rr,"D3D12"));Directory.CreateDirectory(Path.Combine(rr,"fsr"));File.WriteAllText(Path.Combine(rr,"D3D12","D3D12Core.dll"),"x");File.WriteAllText(Path.Combine(rr,"fsr","f.dll"),"x");File.WriteAllText(Path.Combine(rr,"SDL3.dll"),"x");
   var place=type.GetMethod("VodkaRdnaPlace",flags);bool noRt=false;try{place.Invoke(null,new object[]{Path.Combine(folder,"rdna-zip"),rt,Path.Combine(folder,"nope"),"v0.7.0"});}catch(TargetInvocationException ex){noRt=ex.InnerException is InvalidOperationException;}
   Check(noRt,"VODKA Radeon refuses to install without LARP AMD's runtimes");
-  var hs=type.GetMethod("HdrBinSafe",flags);string hb=Path.Combine(folder,"hdr-bin");if(Directory.Exists(hb))Directory.Delete(hb,true);Directory.CreateDirectory(hb);
-  Check((bool)hs.Invoke(null,new object[]{hb}),"HDR: a bin folder without dxgi.dll or add-on is safe");
-  File.WriteAllText(Path.Combine(hb,"dxgi.dll"),"x");
-  Check(!(bool)hs.Invoke(null,new object[]{hb}),"HDR: any dxgi.dll blocks the administrator rights");
-  File.Delete(Path.Combine(hb,"dxgi.dll"));File.WriteAllText(Path.Combine(hb,"evil.addon64"),"x");
-  Check(!(bool)hs.Invoke(null,new object[]{hb}),"HDR: any add-on blocks the administrator rights");
+  var un=assembly.GetType("VIctoryLauncher.Unelevated");var psiT=new ProcessStartInfo("C:\\g\\vodka.exe","run \"x\" --execute");psiT.EnvironmentVariables["ZED"]="1";psiT.EnvironmentVariables["ABE"]="2";
+  Check((string)un.GetMethod("CommandLine",flags).Invoke(null,new object[]{psiT,"C:\\l\\play.log"})=="cmd.exe /d /s /c \"\"C:\\g\\vodka.exe\" run \"x\" --execute >> \"C:\\l\\play.log\" 2>&1\"","unelevated start writes the game output to the log through cmd.exe");
+  string eb=(string)un.GetMethod("EnvBlock",flags).Invoke(null,new object[]{psiT.EnvironmentVariables});Check((eb.StartsWith("ABE=2\0") || eb.Contains("\0ABE=2\0")) && eb.Contains("\0ZED=1\0") && eb.IndexOf("ABE=2")<eb.IndexOf("ZED=1") && eb.EndsWith("\0\0"),"unelevated environment block is sorted and double-terminated");
+  bool pct=false;try{psiT.Arguments="%PATH%";un.GetMethod("CommandLine",flags).Invoke(null,new object[]{psiT,"x"});}catch(TargetInvocationException){pct=true;}Check(pct,"a % in the engine command is refused");
   place.Invoke(null,new object[]{Path.Combine(folder,"rdna-zip"),rt,rr,"v0.7.0"});
   Check(File.Exists(Path.Combine(rt,"bin","vodka.exe")) && File.Exists(Path.Combine(rt,"bin","shader-replace","a.dxil")) && File.Exists(Path.Combine(rt,"bin","D3D12","D3D12Core.dll")) && File.Exists(Path.Combine(rt,"bin","fsr","f.dll")) && File.Exists(Path.Combine(rt,"bin","SDL3.dll")) && !File.Exists(Path.Combine(rt,"bin","vodka-launcher.exe")) && File.ReadAllText(Path.Combine(rt,"BUILD.txt")).StartsWith("v0.7.0"),"VODKA Radeon install: exe, replacements and AMD runtimes, not the zip's launcher");
   values[3]="2500 --bad";bool refused=false;try{type.GetMethod("LarpStartInfo",flags).Invoke(null,values);}catch(TargetInvocationException ex){refused=ex.InnerException is ArgumentException;}

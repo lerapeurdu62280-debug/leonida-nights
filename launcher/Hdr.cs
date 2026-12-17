@@ -2,7 +2,7 @@
 // Le lanceur télécharge deux fichiers à l'empreinte figée ici (installateur ReShade, zip hdr-larp), n'exécute JAMAIS l'installateur :
 // il en sort ReShade64.dll (copié en bin\dxgi.dll) et larp-hdr.addon64, vérifiés un par un, et pose le ReShade.ini de départ.
 // Sécurité : un dxgi.dll à côté d'un exe élevé serait chargé avec les droits administrateur. L'étape élevée du lanceur part donc d'une copie
-// isolée de vodka.exe (NvProfileElevated, Larp.cs), et le jeu n'est pas lancé si le lanceur est en administrateur avec le HDR installé (HdrBinSafe).
+// isolée de vodka.exe (NvProfileElevated, Larp.cs), et le moteur démarre toujours sans droits administrateur (Unelevated.cs).
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -38,17 +38,6 @@ namespace VIctoryLauncher
                 try { return File.Exists(Path.Combine(HdrBin, "larp-hdr.addon64")) && File.Exists(Path.Combine(HdrBin, "dxgi.dll")); }
                 catch (Exception) { return false; }
             }
-        }
-
-        // Vrai seulement si bin\ n'a ni dxgi.dll ni add-on : rien de chargeable par ReShade ne doit se trouver près d'un exe élevé.
-        internal static bool HdrBinSafe(string bin)
-        {
-            try
-            {
-                if (!Directory.Exists(bin)) return true;
-                return !File.Exists(Path.Combine(bin, "dxgi.dll")) && Directory.GetFiles(bin, "*.addon*").Length == 0;
-            }
-            catch (Exception) { return false; }
         }
 
         static void HdrExtract(ZipArchive z, string name, string to, string want)
