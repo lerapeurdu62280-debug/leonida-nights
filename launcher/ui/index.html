@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leonida Nights</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-sky="bleue" data-mode="home">
+
+<!-- La scène : trois plaques de ciel qui se fondent selon l'heure du PC, parallaxe à la souris. -->
+<div id="scene" aria-hidden="true">
+  <div class="plate" data-p="bleue"></div>
+  <div class="plate" data-p="dore"></div>
+  <div class="plate" data-p="nuit"></div>
+  <div id="shade"></div>
+</div>
+
+<!-- Le cadre 1672 x 941 de la maquette, mis à l'échelle de la fenêtre. -->
+<main id="stage">
+
+  <p id="hint"><span>Appuie sur</span> <kbd>/</kbd> <span>pour chercher un réglage</span></p>
+
+  <header id="brand">
+    <h1>Leonida<br>Nights</h1>
+    <svg class="swoosh" viewBox="0 0 270 18" aria-hidden="true"><path d="M2 14 C 70 4, 170 2, 268 8" fill="none" stroke="var(--tangerine)" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <p>Direction Heure bleue</p>
+  </header>
+
+  <section id="play">
+    <button id="play-btn" class="play" type="button" data-act="play"><span id="play-label">Jouer</span></button>
+    <p id="play-note" hidden></p>
+    <ul id="chips">
+      <li><button type="button" class="chip" data-chip="engine"><span id="chip-engine">LARP</span></button></li>
+      <li><button type="button" class="chip" data-chip="upscaler"><span id="chip-upscaler">FSR 3 · Qualité</span></button></li>
+      <li><button type="button" class="chip" data-chip="fps"><span id="chip-fps">Limite 60 FPS</span></button></li>
+    </ul>
+  </section>
+
+  <aside id="live" aria-label="Dernière partie">
+    <div class="ring" id="ring-last"><svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="35"/><circle class="arc" id="ring-last-arc" cx="40" cy="40" r="35" pathLength="100"/></svg><b id="last-fps">58</b></div>
+    <span class="cap">dernière partie</span>
+    <i class="sep"></i>
+    <div class="gauge"><svg viewBox="0 0 80 44"><path class="track" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/><path class="arc" id="g-gpu-arc" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/></svg><b id="g-gpu">62 %</b><small>GPU</small></div>
+    <div class="gauge"><svg viewBox="0 0 80 44"><path class="track" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/><path class="arc" id="g-cpu-arc" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/></svg><b id="g-cpu">48 %</b><small>CPU</small></div>
+    <div class="gauge"><svg viewBox="0 0 80 44"><path class="track" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/><path class="arc" id="g-vram-arc" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/></svg><b id="g-vram">5,8 Go</b><small>VRAM</small></div>
+  </aside>
+
+  <!-- Le tiroir : monte du dock, la scène reste visible au-dessus. -->
+  <section id="drawer" aria-hidden="true" aria-labelledby="drawer-title">
+    <h2 id="drawer-title">Machine</h2>
+    <nav id="tabs" role="tablist" aria-label="Machine">
+      <button role="tab" aria-selected="true" data-tab="voir">Voir</button>
+      <button role="tab" aria-selected="false" data-tab="comprendre">Comprendre</button>
+      <button role="tab" aria-selected="false" data-tab="tester">Tester</button>
+      <button role="tab" aria-selected="false" data-tab="fiche">Fiche</button>
+    </nav>
+    <div id="drawer-body"></div>
+    <p id="legend"><kbd>LB</kbd><kbd>RB</kbd> changer <i>·</i> <kbd class="r">A</kbd> ouvrir <i>·</i> <kbd class="r">B</kbd> fermer <i>·</i> <kbd class="r">X</kbd> Jouer <i>·</i> <kbd class="r">Y</kbd> chercher</p>
+  </section>
+
+  <nav id="dock" aria-label="Navigation">
+    <button type="button" class="dk" data-page="jouer" aria-current="page">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="4.5"/><path d="M7.5 22 H19.5 M28.5 22 H40.5 M24 28.5 V41"/></svg><span>Jouer</span></button>
+    <button type="button" class="dk" data-page="garage">
+      <svg viewBox="0 0 48 48"><rect x="10" y="22" width="22" height="16" rx="5" transform="rotate(-38 21 30)"/><circle cx="14" cy="34" r="1.6" class="f"/><path d="M29 17 L36 10 M33 13 L37 17"/></svg><span>Garage</span></button>
+    <button type="button" class="dk" data-page="machine">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M9 25 H18 L21 16 L27 33 L30 25 H39"/></svg><span>Machine</span></button>
+    <button type="button" class="dk" data-page="partage">
+      <svg viewBox="0 0 48 48"><path d="M6 23 L42 7 L33 41 L22 29 Z M22 29 L42 7"/></svg><span>Partage</span></button>
+    <button type="button" class="dk" data-page="reglages">
+      <svg viewBox="0 0 48 48"><path d="M7 14 H41 M7 24 H41 M7 34 H41"/><circle cx="30" cy="14" r="3.4" class="b"/><circle cx="17" cy="24" r="3.4" class="b"/><circle cx="32" cy="34" r="3.4" class="b"/></svg><span>Réglages</span></button>
+  </nav>
+
+  <!-- Pendant une partie : le lanceur se replie en capsule 360 x 112. -->
+  <section id="companion" aria-label="Partie en cours">
+    <div class="ring" id="ring-game"><svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="35"/><circle class="arc" id="ring-game-arc" cx="40" cy="40" r="35" pathLength="100"/></svg><span class="u">FPS</span><b id="game-fps">61</b></div>
+    <i class="sep"></i>
+    <dl><dt>Carte</dt><dd id="game-temp">58 °C</dd></dl>
+    <i class="sep"></i>
+    <dl><dt>Shaders</dt><dd id="game-shaders">100 %</dd></dl>
+    <button type="button" id="stop-btn" data-act="stop">Arrêter</button>
+  </section>
+
+  <div id="palette" role="dialog" aria-label="Chercher un réglage" hidden>
+    <input id="palette-q" type="search" placeholder="Chercher un réglage" autocomplete="off">
+    <ul id="palette-r"></ul>
+  </div>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>

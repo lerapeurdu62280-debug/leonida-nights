@@ -16,3 +16,6 @@ graphify-out/
 
 # Le mod du Garage (compilé depuis le dépôt leonida-menu) est une ressource du build : il doit être versionné.
 !launcher/mod/leonida_menu.dll
+
+# SDK WebView2 (launcher\wv2) : embarqué dans le programme, voir WebUi.cs.
+!launcher/wv2/*.dll

@@ -1,0 +1,242 @@
+// Leonida Nights : la nouvelle interface (HTML dans WebView2), posée par-dessus l'ancienne.
+// Le cœur reste ici, en C# : état, installation, lancement. La page (launcher\ui) ne fait que montrer et envoyer des ordres.
+// Bêta : réglage ui=web dans launcher.ini, ou « Nouvelle interface » dans Réglages > Lanceur. Si WebView2 manque ou échoue,
+// l'ancienne interface reste, sans message d'erreur. Compilateur C# 5 : pas de ?., pas de $"".
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+namespace VIctoryLauncher
+{
+    partial class LauncherForm
+    {
+        // Les trois fichiers du SDK WebView2 sont dans le programme (resources wv2.*) : posés à côté des données, jamais ailleurs.
+        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibraryW(string path);
+
+        const string WebHost = "ln.app";
+        object webView;                 // Microsoft.Web.WebView2.WinForms.WebView2, typé object pour que l'ancienne interface n'ait jamais besoin de la DLL
+        Button webBack;
+        bool webCompanion; Rectangle webSavedBounds; FormBorderStyle webSavedBorder; bool webSavedTop;
+        System.Windows.Forms.Timer webTick;
+
+        bool WebUiWanted { get { return ReadSetting("ui") == "web" || Environment.GetCommandLineArgs().Contains("--web"); } }
+
+        static string WebUiDir { get { return Path.Combine(Program.DataHome, "webui"); } }
+
+        /// Pose les DLL et la page (une fois par version), puis charge la DLL de WebView2. Faux si quelque chose manque.
+        static bool WebUiPrepare(out string uiFolder)
+        {
+            uiFolder = Path.Combine(WebUiDir, Updater.Version);
+            try
+            {
+                var asm = Assembly.GetExecutingAssembly();
+                string bin = Path.Combine(WebUiDir, "bin-" + Updater.Version);
+                if (!File.Exists(Path.Combine(bin, "WebView2Loader.dll")))
+                {
+                    Directory.CreateDirectory(bin);
+                    foreach (var name in new[] { "Core.dll", "WinForms.dll", "WebView2Loader.dll" })
+                        using (var s = asm.GetManifestResourceStream("wv2." + name))
+                        {
+                            if (s == null) return false;
+                            string target = Path.Combine(bin, name == "WebView2Loader.dll" ? name : "Microsoft.Web.WebView2." + name);
+                            using (var o = File.Create(target)) s.CopyTo(o);
+                        }
+                }
+                if (LoadLibraryW(Path.Combine(bin, "WebView2Loader.dll")) == IntPtr.Zero) return false;
+                AppDomain.CurrentDomain.AssemblyResolve += (sender, e) =>
+                {
+                    string n = new AssemblyName(e.Name).Name + ".dll";
+                    string f = Path.Combine(bin, n);
+                    return n.StartsWith("Microsoft.Web.WebView2.") && File.Exists(f) ? Assembly.LoadFrom(f) : null;
+                };
+                if (!File.Exists(Path.Combine(uiFolder, "index.html")))
+                {
+                    if (Directory.Exists(uiFolder)) Directory.Delete(uiFolder, true);
+                    using (var s = asm.GetManifestResourceStream("ui.zip"))
+                    {
+                        if (s == null) return false;
+                        using (var z = new ZipArchive(s, ZipArchiveMode.Read))
+                            foreach (var e in z.Entries)
+                            {
+                                string rel = e.FullName.Replace('\\', '/');
+                                if (rel.EndsWith("/") || rel.Contains("..")) continue;
+                                string to = Path.Combine(uiFolder, rel.Replace('/', Path.DirectorySeparatorChar));
+                                Directory.CreateDirectory(Path.GetDirectoryName(to));
+                                using (var i = e.Open()) using (var o = File.Create(to)) i.CopyTo(o);
+                            }
+                    }
+                    // Les anciennes versions de la page ne servent plus.
+                    foreach (var d in Directory.GetDirectories(WebUiDir)) if (!d.EndsWith(Updater.Version) && Path.GetFileName(d) != "profil") try { Directory.Delete(d, true); } catch (Exception) { }
+                }
+                return true;
+            }
+            catch (Exception ex) { try { File.AppendAllText(Program.ErrorFile, DateTime.Now + "  webui: " + ex + Environment.NewLine); } catch (Exception) { } return false; }
+        }
+
+        /// Appelé à la fin du constructeur. Ne lève jamais : au pire, l'ancienne interface reste seule.
+        void WebUiStart()
+        {
+            try
+            {
+                if (!WebUiWanted) return;
+                string folder;
+                if (!WebUiPrepare(out folder)) return;
+                WebUiCreate(folder);
+            }
+            catch (Exception ex) { try { File.AppendAllText(Program.ErrorFile, DateTime.Now + "  webui start: " + ex + Environment.NewLine); } catch (Exception) { } }
+        }
+
+        // Séparé de WebUiStart : seule cette méthode touche aux types de WebView2 (chargés au premier appel, une fois la DLL posée).
+        void WebUiCreate(string folder)
+        {
+            var view = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(7, 22, 43), Visible = false };
+            webView = view;
+            Controls.Add(view); view.BringToFront();
+            string profile = Path.Combine(WebUiDir, "profil");
+            var envTask = Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, profile, null);
+            envTask.ContinueWith(t =>
+            {
+                if (t.IsFaulted || t.IsCanceled) return;
+                try { BeginInvoke(new Action(() => view.EnsureCoreWebView2Async(t.Result).ContinueWith(u => { if (!u.IsFaulted && !u.IsCanceled) BeginInvoke(new Action(() => WebUiReady(view, folder))); }))); }
+                catch (Exception) { }
+            });
+        }
+
+        void WebUiReady(Microsoft.Web.WebView2.WinForms.WebView2 view, string folder)
+        {
+            try
+            {
+                var core = view.CoreWebView2;
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.AreDefaultContextMenusEnabled = false;
+                core.Settings.IsZoomControlEnabled = false;
+                core.Settings.IsStatusBarEnabled = false;
+                core.Settings.IsBuiltInErrorPageEnabled = false;
+                core.SetVirtualHostNameToFolderMapping(WebHost, folder, Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Deny);
+                // Aucun contenu distant : tout ce qui n'est pas la page elle-même est refusé.
+                core.NavigationStarting += (s, e) => { if (!e.Uri.StartsWith("https://" + WebHost + "/")) e.Cancel = true; };
+                core.NewWindowRequested += (s, e) => { e.Handled = true; };
+                core.WebMessageReceived += (s, e) => { try { WebUiMessage(e.WebMessageAsJson); } catch (Exception ex) { Log("UI : " + ex.Message); } };
+                core.NavigationCompleted += (s, e) => { if (e.IsSuccess) { view.Visible = true; WebUiPush(); } };
+                core.Navigate("https://" + WebHost + "/index.html");
+                webTick = new System.Windows.Forms.Timer { Interval = 1000 };
+                webTick.Tick += (s, e) => WebUiPush();
+                webTick.Start();
+            }
+            catch (Exception ex) { try { File.AppendAllText(Program.ErrorFile, DateTime.Now + "  webui ready: " + ex + Environment.NewLine); } catch (Exception) { } view.Visible = false; }
+        }
+
+        // ---------------------------------------------------------------- état vers la page
+        string UpscalerText()
+        {
+            string u = LarpGet("upscaler"), m = LarpGet("upscaler_mode");
+            if (u == "default") return T("Réglage du jeu", "Game default");
+            if (u == "off") return "Off";
+            string mode = m == "quality" ? T("Qualité", "Quality") : m == "balanced" ? T("Équilibré", "Balanced") : m == "performance" ? "Performance" : m == "ultra performance" ? "Ultra" : "";
+            return (u == "fsr" ? "FSR 3" : "DLSS") + (mode.Length > 0 ? " · " + mode : "");
+        }
+
+        void WebUiPush()
+        {
+            var view = webView as Microsoft.Web.WebView2.WinForms.WebView2;
+            if (view == null || view.CoreWebView2 == null || IsDisposed) return;
+            try
+            {
+                bool up = State() != GameState.None;
+                var o = new Dictionary<string, object>();
+                o["ready"] = VeiReady; o["busy"] = busyNow;
+                o["engineInstalled"] = !UseLarp || LarpInstalled;
+                o["engine"] = LarpName + (UseLarp && LarpInstalled ? " " + LarpInstalledTag() : "");
+                if (UseLarp && LarpInstalled) { o["upscaler"] = UpscalerText(); string fl = LarpGet("frame_rate"); int n; o["fpsLimit"] = int.TryParse(fl, out n) ? (object)n : null; }
+                if (larpFps > 0) o["lastFps"] = larpFps;
+                if (veiGpu >= 0) o["gpu"] = veiGpu * (veiGpu <= 1 ? 100 : 1);
+                if (veiCpu >= 0) o["cpu"] = veiCpu * (veiCpu <= 1 ? 100 : 1);
+                if (veiVramMb > 0) o["vram"] = veiVramMb / 1024.0;
+                if (vramGb > 0) o["vramTotal"] = vramGb;
+                o["power"] = powerOk; o["game"] = up;
+                if (up) { o["gameFps"] = larpFps; if (larpMemPct > 0) o["shaders"] = 100; }
+                if (up != webCompanion) { WebUiCompanion(up); o["mode"] = up ? "companion" : "home"; }
+                view.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(o));
+            }
+            catch (Exception) { }
+        }
+
+        // Pendant la partie : le lanceur se replie en capsule de 360 x 112 au coin de l'écran ; la partie finie, tout revient.
+        void WebUiCompanion(bool on)
+        {
+            webCompanion = on;
+            if (on)
+            {
+                webSavedBounds = Bounds; webSavedBorder = FormBorderStyle; webSavedTop = TopMost;
+                FormBorderStyle = FormBorderStyle.None; MinimumSize = new Size(0, 0);
+                var wa = Screen.FromControl(this).WorkingArea;
+                Bounds = new Rectangle(wa.Right - 360 - 24, wa.Top + 24, 360, 112); TopMost = true;
+                using (var gp = new System.Drawing.Drawing2D.GraphicsPath())
+                {
+                    gp.AddArc(0, 0, 112, 112, 90, 180); gp.AddArc(248, 0, 112, 112, 270, 180); gp.CloseFigure();
+                    Region = new Region(gp);
+                }
+            }
+            else { Region = null; TopMost = webSavedTop; FormBorderStyle = webSavedBorder; Bounds = webSavedBounds; }
+        }
+
+        // ---------------------------------------------------------------- ordres de la page
+        void WebUiMessage(string json)
+        {
+            var m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json);
+            string act = m.ContainsKey("act") ? m["act"] as string : null;
+            if (act == "ready") WebUiPush();
+            else if (act == "play") LeoKey(Keys.Enter);
+            else if (act == "stop") StopGameCleanly();
+            else if (act == "power") { try { RunWait("powercfg", "/overlaysetactive ded574b5-45a0-4f42-8737-46345c09c238", false); } catch (Exception) { } Refresh2(); WebUiPush(); }
+            else if (act == "chip") WebUiChip(m.ContainsKey("chip") ? m["chip"] as string : "", m.ContainsKey("dir") && Convert.ToInt32(m["dir"]) < 0 ? -1 : 1);
+            else if (act == "legacy") WebUiLegacy(m.ContainsKey("page") ? m["page"] as string : "");
+            else if (act == "index") WebUiIndex();
+        }
+
+        // Une puce se change à gauche/droite : le réglage suivant dans la liste du jeu.
+        void WebUiChip(string chip, int dir)
+        {
+            if (!UseLarp || !LarpInstalled || State() != GameState.None) return;
+            string key = chip == "fps" ? "frame_rate" : chip == "upscaler" ? "upscaler_mode" : null;
+            if (key == null) { LarpInstall(); return; }
+            var values = LarpFields.First(f => f[0] == key).Skip(3).Where(v => v != "default").ToArray();
+            int i = Array.IndexOf(values, LarpGet(key));
+            LarpSet(key, values[(i + dir + values.Length * 2) % values.Length]);
+            WebUiPush();
+        }
+
+        void WebUiIndex()
+        {
+            var view = webView as Microsoft.Web.WebView2.WinForms.WebView2;
+            if (view == null || view.CoreWebView2 == null) return;
+            var items = new List<Dictionary<string, object>>();
+            foreach (var f in LarpFields.Take(200)) items.Add(new Dictionary<string, object> { { "t", f[0].Replace('_', ' ') }, { "g", "" }, { "k", f[0] } });
+            view.CoreWebView2.ExecuteScriptAsync("leonidaIndex(" + new JavaScriptSerializer().Serialize(items) + ")");
+        }
+
+        // Les pages pas encore portées : l'ancienne interface s'ouvre, avec un bouton pour revenir à la nouvelle.
+        void WebUiLegacy(string page)
+        {
+            var view = webView as Microsoft.Web.WebView2.WinForms.WebView2;
+            if (view == null) return;
+            view.Visible = false;
+            if (webBack == null)
+            {
+                webBack = new Button { Text = T("← Nouvelle interface", "← New interface"), AutoSize = true, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(18, 58, 120), ForeColor = Color.FromArgb(243, 227, 200), Font = new Font("Segoe UI", 10f), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+                webBack.Location = new Point(ClientSize.Width - 200, 8);
+                webBack.Click += (s, e) => { webBack.Visible = false; view.Visible = true; view.BringToFront(); WebUiPush(); };
+                Controls.Add(webBack);
+            }
+            webBack.Visible = true; webBack.BringToFront();
+            Show(page == "reglages" ? PageSetup : page == "partage" ? PageUpdates : PagePlay);
+        }
+    }
+}
