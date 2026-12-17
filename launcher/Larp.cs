@@ -178,6 +178,40 @@ namespace VIctoryLauncher
             catch (Exception ex) { Log("LARP : " + ex.Message); }
             Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
         }
+        // Le jeu s'arrête dans les 90 secondes avec un code d'erreur (et pas parce que le joueur l'a arrêté) : un fichier « last-launch.txt » dit
+        // pourquoi (le code, sa raison probable, la machine, les dernières lignes du journal), et le lanceur propose de l'ouvrir. Reste sur le PC.
+        string LarpLaunchFile { get { return Path.Combine(LarpLogs, "last-launch.txt"); } }
+        void LarpLaunchDiagnostic(int code, TimeSpan ran, string log)
+        {
+            if (code == 0 || ran.TotalSeconds > 90 || stoppingGame || (DateTime.Now - lastStopAt).TotalSeconds < 180) return;
+            try
+            {
+                string why = CrashHint(code) ?? T("Code inconnu : regarde les dernières lignes du journal plus bas.", "Unknown code: see the last log lines below.");
+                string tail = "";
+                try { var lines = ReadShared(log).Replace("\r", "").Split('\n'); tail = string.Join(Environment.NewLine, lines.Skip(Math.Max(0, lines.Length - 40)).ToArray()); } catch (Exception) { }
+                var sb = new StringBuilder();
+                sb.AppendLine("Leonida Nights " + Updater.Version + " · " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+                sb.AppendLine(T("Le jeu s'est arrêté au démarrage, après ", "The game stopped at start, after ") + ((int)ran.TotalSeconds) + " s.");
+                sb.AppendLine(T("Moteur : ", "Engine: ") + LarpName + " " + LarpInstalledTag());
+                sb.AppendLine(T("Code de sortie : ", "Exit code: ") + code + " (0x" + code.ToString("X8") + ")");
+                sb.AppendLine(T("Raison probable : ", "Likely reason: ") + why);
+                sb.AppendLine(T("Machine : ", "Machine: ") + gpuName + " · " + vramGb.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " " + T("Go", "GB") + " · RAM " + ramGb.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " " + T("Go", "GB") + " · " + T("pilote ", "driver ") + driverVersion);
+                sb.AppendLine();
+                sb.AppendLine(T("Dernières lignes du journal (nom d'utilisateur Windows masqué) :", "Last log lines (Windows user name hidden):"));
+                sb.AppendLine(tail.Replace(Environment.UserName, "<utilisateur>"));
+                Directory.CreateDirectory(LarpLogs);
+                File.WriteAllText(LarpLaunchFile, sb.ToString(), new UTF8Encoding(false));
+                Log(T("Le jeu s'est arrêté au démarrage (code ", "The game stopped at start (code ") + code + "). " + why + " · " + LarpLaunchFile);
+                string msg = T("Le jeu s'est arrêté au démarrage (code ", "The game stopped at start (code ") + code + ").\n\n" + why + "\n\n" + T("Un fichier de diagnostic est écrit sur ton PC (rien n'est envoyé). L'ouvrir ?", "A diagnostic file is written on your PC (nothing is sent). Open it?");
+                Post(() => { if (MessageBox.Show(this, msg, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) Process.Start(new ProcessStartInfo(LarpLaunchFile) { UseShellExecute = true }); });
+            }
+            catch (Exception ex) { Log("Diagnostic : " + ex.Message); }
+        }
+        void LarpLaunchFileOpen()
+        {
+            if (File.Exists(LarpLaunchFile)) Process.Start(new ProcessStartInfo(LarpLaunchFile) { UseShellExecute = true });
+            else Log(T("Aucun diagnostic de démarrage : le jeu ne s'est pas arrêté au lancement.", "No start-up diagnostic: the game has not stopped at launch."));
+        }
         // Explique en une phrase les codes de sortie courants du jeu (null si le code est inconnu ou 0).
         string CrashHint(int code)
         {
@@ -682,7 +716,7 @@ namespace VIctoryLauncher
             if (pocket) PocketBefore(psi, gameDir);
             Log("LARP : " + dir + " · " + log);
             TelemetryStart(Path.GetFileNameWithoutExtension(log)); // mesures toutes les 5 s + machine au lancement (Telemetry.cs)
-            int code = 0;
+            int code = 0; var startedAt = DateTime.Now;
             try {
             if (IsAdmin()) code = PlayUnelevated(psi, log); else
             using (var writer = new StreamWriter(log, false, new UTF8Encoding(false)))
@@ -696,6 +730,7 @@ namespace VIctoryLauncher
                 finally { if (gameProc == process) gameProc = null; }
             }
             } finally { TelemetryStop(); if (pocket) PocketAfter(); }
+            LarpLaunchDiagnostic(code, DateTime.Now - startedAt, log);
             TelemetryFinish(log); // analyse du journal entier, écrite dans logs\mesures
             Post(LarpFgLowOnce);
             // Envoi automatique après chaque partie (si le joueur l'a accepté) : un plantage part comme tel, sinon la partie

@@ -195,6 +195,46 @@ namespace VIctoryLauncher
             if (!LarpGameUp()) Play();
         }
 
+        // Préparation des pipelines : l'anneau se remplit quand plus rien ne se fabrique (2 minutes de calme, 3 minutes au moins depuis le départ) ;
+        // tant que le jeu fabrique, un arc tourne. « Annuler » arrête la préparation et ferme le jeu proprement.
+        Rectangle veiPrepRect;
+        float PipelinePrepFraction(out bool busy, out string detail)
+        {
+            busy = larpPipeMaking > 0 || pipeQuietSince == DateTime.MaxValue;
+            double elapsed = (DateTime.Now - pipePrepAt).TotalSeconds, quiet = pipeQuietSince == DateTime.MaxValue ? 0 : (DateTime.Now - pipeQuietSince).TotalSeconds;
+            float f = (float)Math.Max(0.0, Math.Min(1.0, Math.Min(quiet / 120.0, elapsed / 180.0)));
+            var ci = CultureInfo.CurrentCulture;
+            string time = ((int)elapsed / 60).ToString("0") + ":" + ((int)elapsed % 60).ToString("00");
+            string cache = (PipelineCacheBytes() / 1048576.0).ToString("0", ci) + T(" Mo de cache", " MB of cache");
+            detail = (busy ? (larpPipeMaking > 0 ? larpPipeMaking + T(" en fabrication", " being made") : T("en cours", "running")) : ((int)(f * 100)).ToString("0", ci) + " %") + " · " + time + " · " + cache;
+            return f;
+        }
+        void PaintPrepStrip(Graphics g, Rectangle r)
+        {
+            veiPrepRect = r;
+            bool busy; string detail; float f = PipelinePrepFraction(out busy, out detail);
+            Vei.Fill(g, r, 6, Color.FromArgb(150, Vei.Card)); Vei.Outline(g, r, 6, Color.FromArgb(70, Vei.Ion));
+            var ring = new Rectangle(r.X + 9, r.Y + 5, 20, 20);
+            using (var pen = new Pen(Color.FromArgb(60, Vei.Ion), 3f)) g.DrawEllipse(pen, ring);
+            using (var pen = new Pen(busy ? Vei.Ion : Vei.Coral, 3f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+                g.DrawArc(pen, ring, busy ? (Environment.TickCount / 4) % 360 : -90, busy ? 100 : Math.Max(6f, 360f * f));
+            var cancel = new Rectangle(r.Right - 94, r.Y + 3, 88, 24);
+            Vei.Fill(g, cancel, 5, Color.FromArgb(70, Vei.Pink)); Vei.Outline(g, cancel, 5, Color.FromArgb(150, Vei.Pink));
+            Vei.In(g, T("Annuler", "Cancel"), Vei.F(8.8f, true), Vei.Foam, cancel, true);
+            Hit(cancel, b => PipelinePrepCancel());
+            Vei.Txt(g, T("Shaders : ", "Shaders: ") + detail, Vei.F(8.2f, mono: true), Vei.Foam, r.X + 38, r.Y + 8);
+        }
+        void PipelinePrepCancel()
+        {
+            if (!pipePrep) return;
+            pipePrep = false; veiPrepRect = Rectangle.Empty;
+            Log(T("Préparation des shaders annulée : le cache déjà construit est gardé, tu peux la relancer plus tard.", "Shader preparation cancelled: the cache already built is kept, you can start it again later."));
+            if (LarpGameUp()) { stopNoAsk = true; StopGameCleanly(); stopNoAsk = false; }
+            if (vei != null) vei.Invalidate();
+        }
+        // --prep-demo (capture seulement) : une préparation à 33 %.
+        void PipelinePrepDemo() { pipePrep = true; pipePrepAt = DateTime.Now.AddSeconds(-200); pipeQuietSince = DateTime.Now.AddSeconds(-40); }
+
         void PipelineWatch()
         {
             if (!pipePrep) return;

@@ -283,6 +283,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.99", "Manette : le lanceur se pilote à la manette (LB/RB changent de page, haut/bas font défiler, A joue, B revient) et affiche les touches Xbox ou PlayStation sous le menu.", "Préparation des shaders : un anneau de progression et un bouton Annuler sur l'accueil.", "Si le jeu s'arrête au démarrage, un fichier de diagnostic explique pourquoi (Réglages > Moteur > Dernier diagnostic de démarrage)." },
             new[] { "1.0.98", "Cartes Radeon : VODKA est validé et n'est plus présenté comme un essai ; le bouton VODKA sous Jouer et l'interrupteur de Réglages > Moteur s'appellent simplement VODKA." },
             new[] { "1.0.97", "Sécurité : si le lanceur est lancé en administrateur (par exemple pour le ventilateur NVIDIA), le moteur démarre avec les droits normaux du bureau, jamais avec les droits administrateur ; le jeu et le HDR marchent donc dans ce cas aussi." },
             new[] { "1.0.96", "Sécurité : si le lanceur est en administrateur avec le HDR installé, aucun programme du moteur ne démarre (jeu, rapport, réglage NVIDIA), pas seulement le jeu." },
@@ -315,6 +316,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.99", "Gamepad: the launcher can be driven with a controller (LB/RB change page, up/down scroll, A plays, B goes back) and shows the Xbox or PlayStation buttons under the menu.", "Shader preparation: a progress ring and a Cancel button on the home page.", "If the game stops at start, a diagnostic file says why (Settings > Engine > Last start-up diagnostic)." },
             new[] { "1.0.98", "Radeon cards: VODKA is validated and no longer shown as a trial; the VODKA button under Play and the Settings > Engine switch are simply called VODKA." },
             new[] { "1.0.97", "Security: if the launcher runs as administrator (for example for the NVIDIA fan), the engine starts with the desktop's normal rights, never administrator rights; the game and HDR work in that case too." },
             new[] { "1.0.96", "Security: if the launcher runs as administrator with HDR installed, no engine program starts (game, report, NVIDIA setting), not only the game." },
@@ -374,7 +376,10 @@ namespace VIctoryLauncher
             // Le réacteur de Jouer tourne et respire : seul son carré est redessiné, et jamais pendant une partie.
             var spin = new Timer { Interval = 50 };
             spin.Tick += (s, e) => { if (vei.Visible && veiPage == 0 && !veiCore.IsEmpty && WindowState != FormWindowState.Minimized && State() == GameState.None) vei.Invalidate(veiCore); };
+            spin.Tick += (s, e) => { if (pipePrep && vei.Visible && veiPage == 0 && !veiPrepRect.IsEmpty && WindowState != FormWindowState.Minimized) vei.Invalidate(veiPrepRect); };
             spin.Start();
+            StartPad();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--prep-demo") >= 0) PipelinePrepDemo();
             // --veille-shot <dossier> : enregistre chaque page en PNG puis ferme (pour vérifier l'interface sans cliquer).
             var argv = Environment.GetCommandLineArgs(); int at = Array.IndexOf(argv, "--veille-shot");
             if (at > 0 && at + 1 < argv.Length)
@@ -619,6 +624,7 @@ namespace VIctoryLauncher
                 int page = i;
                 Hit(r, b => VeiGo(page));
             }
+            if (padConnected && height - rail.Bottom - 40 >= 64) PaintPadHints(g, rail.X + 6, rail.Bottom + 10);
         }
 
         // La ligne d'état du haut : le nom, l'état du système en segments, le matériel et l'heure.
@@ -789,7 +795,7 @@ namespace VIctoryLauncher
             using (var b = new SolidBrush(Vei.Pink)) g.FillPolygon(b, new[] { new Point(a.X, a.Y + 4), new Point(a.X + 8, a.Y + 4), new Point(a.X - 2, a.Y + 44), new Point(a.X - 10, a.Y + 44) });
             Vei.Txt(g, title, Vei.F(31f, title: true), Vei.Foam, a.X + 14, a.Y - 4);
             int rightWidth = Math.Min(360, Math.Max(280, a.Width / 3));
-            int gap = 16, bottom = VodkaRdnaPossible ? 104 : 54; // Radeon : une rangée de plus sous Jouer (LARP AMD / VODKA)
+            int gap = 16, bottom = VodkaRdnaPossible || pipePrep ? 104 : 54; // Radeon : une rangée de plus sous Jouer (LARP AMD / VODKA)
             int sessionWidth = a.Width - rightWidth - gap;
             int sessionHeight = Math.Min(a.Height - 56 - bottom, Math.Max(310, Math.Min(520, (int)(sessionWidth * 0.66f))));
             var session = new Rectangle(a.X, a.Y + 56, sessionWidth, sessionHeight);
@@ -829,7 +835,8 @@ namespace VIctoryLauncher
                 else g.FillPolygon(b, new[] { new Point(groupX, play.Y + 19), new Point(groupX, play.Y + 35), new Point(groupX + 14, play.Y + 27) });
             }
             Vei.Txt(g, playText, playFont, playColor, groupX + 26, play.Y + 13);
-            if (VodkaRdnaPossible) PaintEngineChoice(g, new Rectangle(play.X, play.Bottom + 8, play.Width, 30), playing);
+            if (pipePrep) PaintPrepStrip(g, new Rectangle(session.X, play.Bottom + 8, session.Width, 30));
+            else if (VodkaRdnaPossible) PaintEngineChoice(g, new Rectangle(play.X, play.Bottom + 8, play.Width, 30), playing);
         }
 
         // Radeon : deux boutons sous Jouer pour choisir le moteur, LARP AMD ou VODKA ; le choix lance le calibrage automatique.
@@ -1584,6 +1591,7 @@ namespace VIctoryLauncher
                 l.Add(LSeg(T("Boutons affichés", "Buttons shown"), T("Les icônes montrées dans les menus du jeu", "The icons shown in the game's menus"), "prompts", new[] { "auto", "playstation", "xbox", "keys" }, new[] { "Auto", "PlayStation", "Xbox", T("Clavier", "Keyboard") }));
                 l.Add(LSeg(T("Gâchettes DualSense", "DualSense triggers"), T("Retour de force des gâchettes de la manette PlayStation", "Force feedback of the PlayStation controller triggers"), "ds_triggers", new[] { "auto", "1", "0" }, new[] { "Auto", T("Oui", "On"), T("Non", "Off") }));
                 l.Add(PathOpt(T("Dossier du jeu", "Game folder"), T("Là où se trouve game_scarlett_master.exe", "Where game_scarlett_master.exe is"), () => gameBox.Text.Trim().Length > 0 ? gameBox.Text.Trim() : T("à choisir", "choose it"), T("Changer", "Change"), () => { using (var dlg = new FolderBrowserDialog { Description = T("Choisis le dossier qui contient game_scarlett_master.exe", "Choose the folder that holds game_scarlett_master.exe") }) if (dlg.ShowDialog(this) == DialogResult.OK) { gameBox.Text = dlg.SelectedPath; SaveSettings(); Refresh2(); } }));
+                l.Add(Switch(T("Touches PlayStation pour la manette", "PlayStation buttons for the gamepad"), T("Dans le lanceur, affiche croix, rond, carré, triangle au lieu de A, B, X, Y", "In the launcher, show cross, circle, square, triangle instead of A, B, X, Y"), () => ReadSetting("pad_style") == "playstation", on => { WriteSetting("pad_style", on ? "playstation" : "xbox"); SaveSettings(); }));
                 l.Add(Switch(T("Lancer le jeu à l'ouverture du lanceur", "Start the game when the launcher opens"), T("Compte à rebours de 6 secondes, une touche l'annule", "6-second countdown, any key cancels it"), () => ReadSetting("larp_autoplay") == "1", on => { WriteSetting("larp_autoplay", on ? "1" : "0"); SaveSettings(); }));
                 l.Add(Switch(T("Jauges dans le jeu", "In-game gauges"), T("FPS, mémoire carte et processeur en surimpression", "FPS, card memory and CPU as an overlay"), OverlayOn, on => { if (on != OverlayOn()) OverlayToggle(); }));
                 l.Add(Button(T("Touche du menu en jeu", "In-game menu key"), T("Ouvre le garage (véhicules, argent, soins) dans le jeu : ", "Opens the garage (vehicles, money, healing) in the game: ") + MenuKeys[MenuKeyIndex()], T("Choisir", "Choose"), MenuKeyAsk));
@@ -1598,6 +1606,7 @@ namespace VIctoryLauncher
                 l.Add(Switch(T("HDR (ReShade + hdr-larp)", "HDR (ReShade + hdr-larp)"), T("Écran HDR requis : tout est téléchargé et vérifié, retrait en un clic (expérimental)", "HDR display required: all downloaded and verified, one click to remove (experimental)"), () => HdrInstalled, on => { if (on) HdrInstall(); else HdrRemove(); }));
                 l.Add(Button(T("Version de ", "Version of ") + LarpName, (LarpInstalledTag().Length > 0 ? T("Installée : ", "Installed: ") + LarpInstalledTag() : T("Pas installé", "Not installed")) + (larpNewTag != null ? T(" · disponible : ", " · available: ") + larpNewTag : ""), larpNewTag != null || !LarpInstalled ? T("Mettre à jour", "Update") : T("Réinstaller", "Reinstall"), LarpInstall, larpNewTag != null || !LarpInstalled));
                 l.Add(Button(T("Revenir à la version précédente", "Go back to the previous version"), LarpKeptTag().Length > 0 ? string.Format(T("La {0} est gardée de côté à chaque mise à jour", "{0} is kept aside at each update"), LarpKeptTag()) : T("Une copie est gardée à chaque mise à jour", "A copy is kept at each update"), T("Revenir", "Go back"), LarpRestorePrevious));
+                l.Add(Button(T("Dernier diagnostic de démarrage", "Last start-up diagnostic"), T("Pourquoi le jeu s'est arrêté au lancement (fichier local, rien n'est envoyé)", "Why the game stopped at launch (local file, nothing is sent)"), T("Ouvrir", "Open"), LarpLaunchFileOpen));
                 l.Add(Button(T("Vérifier l'installation", "Check the install"), T("Fichiers du moteur, dossier du jeu, cache des shaders", "Engine files, game folder, shader cache"), T("Vérifier", "Check"), LarpVerify));
                 l.Add(Button(T("Vérifier les DLL nécessaires", "Check the required DLLs"), T("Visual C++, Agility, DLSS sur GeForce", "Visual C++, Agility, DLSS on GeForce"), T("Vérifier", "Check"), LarpDllCheck));
                 l.Add(Button(T("Préparer les pipelines", "Prepare the pipelines"), T("Lance le jeu et prévient quand tout est construit", "Starts the game and warns when everything is built"), T("Préparer", "Prepare"), LarpPrepareShadersAsk));
