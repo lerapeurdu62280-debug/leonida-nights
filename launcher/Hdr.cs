@@ -1,8 +1,9 @@
 // HDR pour LARP, LARP AMD et VODKA : ReShade 6.8.0 (add-ons) + hdr-larp (sov87, GPL-3.0-or-later), proposé dans Réglages > Moteur.
 // Le lanceur télécharge deux fichiers à l'empreinte figée ici (installateur ReShade, zip hdr-larp), n'exécute JAMAIS l'installateur :
 // il en sort ReShade64.dll (copié en bin\dxgi.dll) et larp-hdr.addon64, vérifiés un par un, et pose le ReShade.ini de départ.
-// Sécurité : un dxgi.dll à côté d'un exe élevé serait chargé avec les droits administrateur ; EngineGuard (Larp.cs) refuse donc
-// l'élévation si bin\ contient autre chose que ces fichiers exacts (HdrBinSafe).
+// Sécurité : un dxgi.dll à côté d'un exe élevé serait chargé avec les droits administrateur (et ReShade.ini peut désigner d'autres add-ons).
+// EngineGuard (Larp.cs) refuse donc toute élévation tant que bin\ contient un dxgi.dll ou un add-on, même vérifié (HdrBinSafe) ;
+// le réglage NVIDIA qui demande ces droits est fait avant la pose des fichiers HDR (HdrInstall).
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -40,17 +41,13 @@ namespace VIctoryLauncher
             }
         }
 
-        // Vrai si bin\ n'a ni dxgi.dll, ni add-on, ou seulement ceux dont l'empreinte est figée ici.
+        // Vrai seulement si bin\ n'a ni dxgi.dll ni add-on : rien de chargeable par ReShade ne doit se trouver près d'un exe élevé.
         internal static bool HdrBinSafe(string bin)
         {
             try
             {
                 if (!Directory.Exists(bin)) return true;
-                string dxgi = Path.Combine(bin, "dxgi.dll");
-                if (File.Exists(dxgi) && HdrHash(dxgi) != ReShadeDllSha) return false;
-                foreach (var f in Directory.GetFiles(bin, "*.addon*"))
-                    if (!(Path.GetFileName(f).Equals("larp-hdr.addon64", StringComparison.OrdinalIgnoreCase) && HdrHash(f) == HdrAddonSha)) return false;
-                return true;
+                return !File.Exists(Path.Combine(bin, "dxgi.dll")) && Directory.GetFiles(bin, "*.addon*").Length == 0;
             }
             catch (Exception) { return false; }
         }
@@ -102,6 +99,7 @@ namespace VIctoryLauncher
                     if (at < 0) throw new InvalidOperationException(T("ReShade : paquet illisible.", "ReShade: unreadable package."));
                     using (var z = new ZipArchive(new MemoryStream(all, at, all.Length - at, false), ZipArchiveMode.Read)) HdrExtract(z, "ReShade64.dll", dll, ReShadeDllSha);
                     using (var z = ZipFile.OpenRead(zip)) { HdrExtract(z, "larp-hdr.addon64", addon, HdrAddonSha); HdrExtract(z, "ReShade.ini", ini, HdrIniSha); }
+                    if (hasNvidia) LarpNvHeapFix(); // demande les droits administrateur : à faire AVANT de poser dxgi.dll près de l'exe
                     Directory.CreateDirectory(bin);
                     File.Copy(dll, Path.Combine(bin, "dxgi.dll"), true);
                     File.Copy(addon, Path.Combine(bin, "larp-hdr.addon64"), true);

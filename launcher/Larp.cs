@@ -586,7 +586,7 @@ namespace VIctoryLauncher
         // vérifie avant chaque partie et on le corrige une fois (2048 Mio dès 12 Go de mémoire carte, 1024 sinon).
         // Avant d'élever (UAC) vodka.exe : son SHA-256 doit être celui figé dans ce lanceur signé (VodkaExeSha, comme le paquet).
         // Le fichier reste ouvert en lecture seule (partage « lecture ») jusqu'à la fin de l'élévation : plus de remplacement entre le contrôle et le lancement.
-        // Sans empreinte connue (LARP, mandy) : pas d'élévation. Limite connue : les DLL de bin\ ne sont pas contrôlées une à une.
+        // Sans empreinte connue (LARP, mandy) : pas d'élévation. Limite connue : les autres DLL de bin\ ne sont pas contrôlées une à une ; dxgi.dll et les add-ons (HDR) bloquent l'élévation.
         FileStream EngineGuard(string exe)
         {
             if (!UseVodka) { Log(T("Pas d'empreinte connue pour ce moteur : droits administrateur non demandés (VODKA les règle).", "No known fingerprint for this engine: administrator rights not requested (VODKA sets them).")); return null; }
@@ -596,7 +596,7 @@ namespace VIctoryLauncher
                 f = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
                 string got; using (var sha = System.Security.Cryptography.SHA256.Create()) got = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant();
                 if (got == VodkaExeSha && HdrBinSafe(Path.GetDirectoryName(exe))) return f;
-                if (got == VodkaExeSha) { Log(T("Un fichier inconnu (dxgi.dll ou add-on) est dans le dossier du moteur : droits administrateur refusés. Retire le HDR ou réinstalle VODKA.", "An unknown file (dxgi.dll or add-on) is in the engine folder: administrator rights refused. Remove HDR or reinstall VODKA.")); f.Dispose(); return null; }
+                if (got == VodkaExeSha) { Log(T("HDR (dxgi.dll, add-on) présent dans le dossier du moteur : droits administrateur non demandés. Retire le HDR pour refaire ce réglage.", "HDR (dxgi.dll, add-on) is in the engine folder: administrator rights not requested. Remove HDR to redo this setting.")); f.Dispose(); return null; }
                 Log(T("vodka.exe n'est pas celui du paquet (empreinte différente) : droits administrateur refusés. Réinstalle VODKA depuis le lanceur.", "vodka.exe is not the one from the package (different fingerprint): administrator rights refused. Reinstall VODKA from the launcher."));
             }
             catch (Exception ex) { Log("vodka.exe : " + ex.Message); }
