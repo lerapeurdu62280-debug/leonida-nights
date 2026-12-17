@@ -178,9 +178,15 @@ namespace VIctoryLauncher
             catch (Exception ex) { Log("LARP : " + ex.Message); }
             Refresh2(); if (leoPlay != null) leoPlay.Invalidate();
         }
+        // Jamais d'ouverture par association de fichier ni d'écriture depuis un lanceur en administrateur : le chemin est seulement indiqué.
+        void LarpLaunchFileShow()
+        {
+            if (IsAdmin()) { Log(T("Lanceur en administrateur : ouvre toi-même ", "Launcher running as administrator: open yourself ") + LarpLaunchFile); return; }
+            Process.Start(new ProcessStartInfo(LarpLaunchFile) { UseShellExecute = true });
+        }
         // Le jeu s'arrête dans les 90 secondes avec un code d'erreur (et pas parce que le joueur l'a arrêté) : un fichier « last-launch.txt » dit
         // pourquoi (le code, sa raison probable, la machine, les dernières lignes du journal), et le lanceur propose de l'ouvrir. Reste sur le PC.
-        string LarpLaunchFile { get { return Path.Combine(LarpLogs, "last-launch.txt"); } }
+        string LarpLaunchFile { get { return Path.Combine(LarpDir, "diagnostic", "last-launch.txt"); } } // hors de logs\ : les rapports ne prennent jamais ce fichier
         void LarpLaunchDiagnostic(int code, TimeSpan ran, string log)
         {
             if (code == 0 || ran.TotalSeconds > 90 || stoppingGame || (DateTime.Now - lastStopAt).TotalSeconds < 180) return;
@@ -199,17 +205,17 @@ namespace VIctoryLauncher
                 sb.AppendLine();
                 sb.AppendLine(T("Dernières lignes du journal (nom d'utilisateur Windows masqué) :", "Last log lines (Windows user name hidden):"));
                 sb.AppendLine(tail.Replace(Environment.UserName, "<utilisateur>"));
-                Directory.CreateDirectory(LarpLogs);
-                File.WriteAllText(LarpLaunchFile, sb.ToString(), new UTF8Encoding(false));
-                Log(T("Le jeu s'est arrêté au démarrage (code ", "The game stopped at start (code ") + code + "). " + why + " · " + LarpLaunchFile);
-                string msg = T("Le jeu s'est arrêté au démarrage (code ", "The game stopped at start (code ") + code + ").\n\n" + why + "\n\n" + T("Un fichier de diagnostic est écrit sur ton PC (rien n'est envoyé). L'ouvrir ?", "A diagnostic file is written on your PC (nothing is sent). Open it?");
-                Post(() => { if (MessageBox.Show(this, msg, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) Process.Start(new ProcessStartInfo(LarpLaunchFile) { UseShellExecute = true }); });
+                bool admin = IsAdmin(); // pas d'écriture avec les droits administrateur dans un dossier modifiable
+                if (!admin) { Directory.CreateDirectory(Path.GetDirectoryName(LarpLaunchFile)); File.WriteAllText(LarpLaunchFile, sb.ToString(), new UTF8Encoding(false)); }
+                Log(T("Le jeu s'est arrêté au démarrage (code ", "The game stopped at start (code ") + code + "). " + why + (admin ? "" : " · " + LarpLaunchFile));
+                string msg = T("Le jeu s'est arrêté au démarrage (code ", "The game stopped at start (code ") + code + ").\n\n" + why + "\n\n" + (admin ? "" : T("Un fichier de diagnostic est écrit sur ton PC, hors des journaux des rapports (rien n'est envoyé). L'ouvrir ?", "A diagnostic file is written on your PC, outside the report logs (nothing is sent). Open it?"));
+                Post(() => { if (admin) MessageBox.Show(this, msg, "Leonida Nights", MessageBoxButtons.OK, MessageBoxIcon.Warning); else if (MessageBox.Show(this, msg, "Leonida Nights", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes) LarpLaunchFileShow(); });
             }
             catch (Exception ex) { Log("Diagnostic : " + ex.Message); }
         }
         void LarpLaunchFileOpen()
         {
-            if (File.Exists(LarpLaunchFile)) Process.Start(new ProcessStartInfo(LarpLaunchFile) { UseShellExecute = true });
+            if (File.Exists(LarpLaunchFile)) LarpLaunchFileShow();
             else Log(T("Aucun diagnostic de démarrage : le jeu ne s'est pas arrêté au lancement.", "No start-up diagnostic: the game has not stopped at launch."));
         }
         // Explique en une phrase les codes de sortie courants du jeu (null si le code est inconnu ou 0).

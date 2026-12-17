@@ -283,6 +283,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "1.0.100", "Le diagnostic de démarrage est rangé hors du dossier des journaux : il n'est jamais joint à un rapport. Lanceur en administrateur : il n'est ni écrit ni ouvert (seul le chemin est indiqué)." },
             new[] { "1.0.99", "Manette : le lanceur se pilote à la manette (LB/RB changent de page, haut/bas font défiler, A joue, B revient) et affiche les touches Xbox ou PlayStation sous le menu.", "Préparation des shaders : un anneau de progression et un bouton Annuler sur l'accueil.", "Si le jeu s'arrête au démarrage, un fichier de diagnostic explique pourquoi (Réglages > Moteur > Dernier diagnostic de démarrage)." },
             new[] { "1.0.98", "Cartes Radeon : VODKA est validé et n'est plus présenté comme un essai ; le bouton VODKA sous Jouer et l'interrupteur de Réglages > Moteur s'appellent simplement VODKA." },
             new[] { "1.0.97", "Sécurité : si le lanceur est lancé en administrateur (par exemple pour le ventilateur NVIDIA), le moteur démarre avec les droits normaux du bureau, jamais avec les droits administrateur ; le jeu et le HDR marchent donc dans ce cas aussi." },
@@ -316,6 +317,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "1.0.100", "The start-up diagnostic is kept outside the logs folder: it is never attached to a report. Launcher running as administrator: it is neither written nor opened (only the path is shown)." },
             new[] { "1.0.99", "Gamepad: the launcher can be driven with a controller (LB/RB change page, up/down scroll, A plays, B goes back) and shows the Xbox or PlayStation buttons under the menu.", "Shader preparation: a progress ring and a Cancel button on the home page.", "If the game stops at start, a diagnostic file says why (Settings > Engine > Last start-up diagnostic)." },
             new[] { "1.0.98", "Radeon cards: VODKA is validated and no longer shown as a trial; the VODKA button under Play and the Settings > Engine switch are simply called VODKA." },
             new[] { "1.0.97", "Security: if the launcher runs as administrator (for example for the NVIDIA fan), the engine starts with the desktop's normal rights, never administrator rights; the game and HDR work in that case too." },
