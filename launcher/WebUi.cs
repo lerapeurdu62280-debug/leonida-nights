@@ -28,37 +28,7 @@ namespace VIctoryLauncher
 
         bool WebUiWanted { get { return ReadSetting("ui") == "web" || Environment.GetCommandLineArgs().Contains("--web"); } }
 
-        // Lanceur en administrateur : tout se pose dans un dossier que seuls les administrateurs peuvent modifier (ProgramData), jamais dans le profil de l'utilisateur.
-        static string WebUiDir
-        {
-            get
-            {
-                return IsAdmin() ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Leonida Nights", "webui")
-                                 : Path.Combine(Program.DataHome, "webui");
-            }
-        }
-
-        // Dossier réservé aux administrateurs : créé et verrouillé ici, ou refusé s'il existe déjà avec un autre propriétaire.
-        static bool WebUiLockDir(string dir)
-        {
-            var admins = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null);
-            var system = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid, null);
-            var users = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinUsersSid, null);
-            Directory.CreateDirectory(dir);
-            var info = new DirectoryInfo(dir);
-            if ((info.Attributes & FileAttributes.ReparsePoint) != 0) return false;
-            var sec = info.GetAccessControl();
-            var owner = sec.GetOwner(typeof(System.Security.Principal.SecurityIdentifier));
-            if (!owner.Equals(admins) && !owner.Equals(system)) return false;
-            sec.SetAccessRuleProtection(true, false);
-            foreach (System.Security.AccessControl.FileSystemAccessRule r in sec.GetAccessRules(true, false, typeof(System.Security.Principal.SecurityIdentifier))) sec.RemoveAccessRuleAll(r);
-            var inherit = System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit;
-            sec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(admins, System.Security.AccessControl.FileSystemRights.FullControl, inherit, System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
-            sec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(system, System.Security.AccessControl.FileSystemRights.FullControl, inherit, System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
-            sec.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(users, System.Security.AccessControl.FileSystemRights.ReadAndExecute, inherit, System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
-            info.SetAccessControl(sec);
-            return true;
-        }
+        static string WebUiDir { get { return Path.Combine(Program.DataHome, "webui"); } }
 
         static bool SameBytes(string file, byte[] want)
         {
@@ -86,7 +56,6 @@ namespace VIctoryLauncher
                     using (var sha = System.Security.Cryptography.SHA256.Create()) tag += "-" + BitConverter.ToString(sha.ComputeHash(zs)).Replace("-", "").Substring(0, 8).ToLowerInvariant();
                 }
                 uiFolder = Path.Combine(WebUiDir, tag);
-                if (IsAdmin() && !WebUiLockDir(Path.GetDirectoryName(WebUiDir)) ) return false;
                 string bin = Path.Combine(WebUiDir, "bin-" + Updater.Version);
                 Directory.CreateDirectory(bin);
                 // Ni lien ni jonction : un dossier détourné ne doit pas faire écrire ou effacer ailleurs.
@@ -147,6 +116,9 @@ namespace VIctoryLauncher
             try
             {
                 if (!WebUiWanted) return;
+                // Lanceur en administrateur : WebView2 y tournerait avec des droits élevés, avec un profil, des variables d'environnement et des stratégies que l'utilisateur contrôle.
+                // La nouvelle interface ne démarre donc que dans un lanceur normal ; en administrateur, l'ancienne reste.
+                if (IsAdmin()) return;
                 string folder;
                 if (!WebUiPrepare(out folder)) return;
                 WebUiCreate(folder);
@@ -160,7 +132,6 @@ namespace VIctoryLauncher
             var view = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(7, 22, 43), Visible = false };
             webView = view;
             Controls.Add(view); view.BringToFront();
-            // Le profil du navigateur (cache, rien d'exécutable) reste dans les données de l'utilisateur : les processus du navigateur n'ont pas accès au dossier réservé aux administrateurs.
             string profile = Path.Combine(Program.DataHome, "webui-profil");
             var envTask = Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(null, profile, null);
             envTask.ContinueWith(t =>
