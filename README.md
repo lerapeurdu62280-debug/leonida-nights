@@ -30,7 +30,7 @@
 ---
 
 
-## Nouveau dans la version 1.1.0 : Heure bleue
+## Nouveau dans la version 2.0 : Heure bleue
 
 - **Accueil animé.** Au clic sur Jouer, le portail s’éclaire et la scène plonge dans la borne pendant que le moteur démarre. Le terminal est une simulation locale, sans appel à Claude : modèle et tokens sont décoratifs. Les compteurs du moteur sont affichés séparément quand son journal les fournit.
 - **Prénom ou pseudo.** Optionnel au premier démarrage, modifiable sous **Réglages → Lanceur**. Il reste local et n’est pas joint aux rapports.
