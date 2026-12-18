@@ -1,4 +1,4 @@
-// Manette dans le lanceur : XInput (xinput1_4.dll, fourni par Windows), lue seulement quand le lanceur est la fenêtre active et qu'aucune
+﻿// Manette dans le lanceur : XInput (xinput1_4.dll, fourni par Windows), lue seulement quand le lanceur est la fenêtre active et qu'aucune
 // partie n'est en cours (jamais de boutons volés au jeu). LB/RB changent de page, haut/bas font défiler, A valide (Jouer), B revient.
 // Les touches de la manette s'affichent en bas du rail quand une manette est branchée : Xbox, ou PlayStation si le réglage « Touches PlayStation »
 // choisi dans Réglages (XInput ne dit pas la marque de la manette).
@@ -72,13 +72,25 @@ namespace VIctoryLauncher
 
         void PadTick()
         {
-            if (padDemo || vei == null || !vei.Visible) return;
+            if (padDemo) return;
+            var web = webView as Microsoft.Web.WebView2.WinForms.WebView2;
+            bool webActive = web != null && web.Visible && web.CoreWebView2 != null;
+            if (!webActive && (vei == null || !vei.Visible)) return;
             if (State() != GameState.None) { padPrev = 0xFFFF; return; } // pendant la partie : rien lu, et rien ne part au retour
             if (!padConnected && DateTime.Now < padNextProbe) return;
             ushort mask; bool on = XPad.Poll(out mask);
-            if (on != padConnected) { padConnected = on; vei.Invalidate(); }
+            if (on != padConnected) { padConnected = on; if (vei != null) vei.Invalidate(); }
             if (!on) { padNextProbe = DateTime.Now.AddSeconds(3); padPrev = 0xFFFF; return; }
             if (Form.ActiveForm != this) { padPrev = mask; return; }
+            if (webActive)
+            {
+                foreach (ushort b in XPad.Edges(padPrev, mask))
+                {
+                    string key = b == XPad.A ? "accept" : b == XPad.B ? "back" : b == XPad.X ? "play" : b == XPad.Y ? "search" : b == XPad.LB ? "previous" : b == XPad.RB ? "next" : b == XPad.Up ? "up" : b == XPad.Down ? "down" : b == XPad.Left ? "left" : b == XPad.Right ? "right" : null;
+                    if (key != null) web.CoreWebView2.ExecuteScriptAsync("window.leonidaPad('" + key + "')");
+                }
+                padPrev = mask; return;
+            }
             foreach (ushort b in XPad.Edges(padPrev, mask)) PadPress(b);
             if (!veiNews && (mask & (XPad.Up | XPad.Down)) != 0 && (mask & (XPad.Up | XPad.Down)) != (XPad.Up | XPad.Down))
             { veiScroll = Math.Max(0, Math.Min(veiMaxScroll, veiScroll + ((mask & XPad.Down) != 0 ? 48 : -48))); vei.Invalidate(); }

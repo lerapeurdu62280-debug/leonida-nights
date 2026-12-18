@@ -1,4 +1,4 @@
-// Leonida Nights : les widgets de la page Performances : cinq petites tuiles qui s'allument avec des mesures réelles
+﻿// Leonida Nights : les widgets de la page Performances : cinq petites tuiles qui s'allument avec des mesures réelles
 // de la machine (carte, mémoire de la carte, processeur, mémoire du PC, FPS du jeu), mises à jour toutes les 2 secondes
 // tant que la page est visible. Les mesures viennent des compteurs de performance de Windows (toutes marques de carte) ;
 // la température de la carte vient de nvidia-smi quand il est là.
@@ -115,7 +115,7 @@ namespace VIctoryLauncher
             for (int i = 0; i < 6; i++) tiles[i] = new LiveTile { Title = names[i] };
             tGpu = tiles[0]; tVram = tiles[1]; tCpu = tiles[2]; tRam = tiles[3]; tFps = tiles[4]; tPipe = tiles[5];
             tilesTimer = new Timer { Interval = 2000 };
-            tilesTimer.Tick += (s, e) => { LarpLowDrawsUndoOnce(); LarpFgDefaultOnce(); LarpStreamDefaultOnce(); VodkaAutoUpdate(); LarpRemoveOld(); OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (vei != null && vei.Visible) || (hud != null && hud.Visible)) LiveTilesSampleOnce(); };
+            tilesTimer.Tick += (s, e) => { LarpLowDrawsUndoOnce(); LarpFgDefaultOnce(); LarpStreamDefaultOnce(); VodkaAutoUpdate(); LarpRemoveOld(); OverlayTick(); if ((leoPlay != null && leoPlay.Visible) || (vei != null && vei.Visible) || (hud != null && hud.Visible) || (webView is Control && ((Control)webView).Visible)) LiveTilesSampleOnce(); };
             tilesTimer.Start();
         }
 

@@ -8,3 +8,7 @@ jobs:
       - name: Build and run the checks (no game is launched)
         shell: pwsh
         run: ./tests/run-tests.ps1
+
+      - name: Check Web UI behavior
+        shell: pwsh
+        run: node ./tests/TestWebUi.cjs ./launcher/ui/app.js

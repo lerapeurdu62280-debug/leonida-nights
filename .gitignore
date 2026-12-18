@@ -16,3 +16,12 @@ graphify-out/
 
 # Le mod du Garage (compilé depuis le dépôt leonida-menu) est une ressource du build : il doit être versionné.
 !launcher/mod/leonida_menu.dll
+
+# WebView2 SDK redistributable loader and assemblies used by the launcher.
+!launcher/wv2/Core.dll
+!launcher/wv2/WinForms.dll
+!launcher/wv2/WebView2Loader.dll
+
+# Local personal data and screenshots, never shipped with the source.
+garage-photos/
+borne-identite.locale

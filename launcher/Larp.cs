@@ -706,6 +706,7 @@ namespace VIctoryLauncher
             InstallMenuMod(dir);
             Directory.CreateDirectory(Path.Combine(dir, "cache")); Directory.CreateDirectory(LarpLogs);
             string log = Path.Combine(LarpLogs, "play-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+            webCinematicLog = log;
             var psi = LarpStartInfo(dir, gameDir, LarpGet("console"), LarpGet("stream_budget"), LarpGet("frame_rate"), LarpGet("dred"), LarpGet("controls"), LarpGet("prompts"), LarpGet("ds_triggers"), larpResOverride ?? ReadSetting("larp_resolution"), LarpDataDir, UseVodka && !pocket);
             // Radeon : le shader du verre des voitures, activé par VODKA sur les RX 6000, est coupé (conseil de son README, partie stable avec).
             if (UseVodka && !hasNvidia && !pocket) psi.EnvironmentVariables["LARP_AMD_GLASS_PREPASS"] = "0";

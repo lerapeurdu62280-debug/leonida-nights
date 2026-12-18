@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
@@ -55,6 +55,57 @@ class TestVeille
                 var expert = type.GetProperty("VeiExpert", Instance);
                 if ((bool)expert.GetValue(form, null)) throw new Exception("Expert mode should be off by default");
                 var allOptions = (IList)type.GetMethod("VeiOpts", Instance).Invoke(form, new object[] { 0 });
+                // Every settings category must be constructible and each actionable row must expose a handler.
+                for (int section = 0; section <= 12; section++)
+                {
+                    var rows = (IList)type.GetMethod("VeiOpts", Instance).Invoke(form, new object[] { section });
+                    if (rows == null || rows.Count == 0) throw new Exception("Empty settings category " + section);
+                    foreach (var optionRow in rows)
+                    {
+                        var rt = optionRow.GetType();
+                        string kind = (string)rt.GetField("Kind").GetValue(optionRow);
+                        if (string.IsNullOrEmpty((string)rt.GetField("Title").GetValue(optionRow))) throw new Exception("Untitled row in category " + section);
+                        if ((kind == "seg" || kind == "sel") && (rt.GetField("Labels").GetValue(optionRow) == null || rt.GetField("Pick").GetValue(optionRow) == null)) throw new Exception("Missing selection handler in category " + section);
+                        if (kind == "sw" && (rt.GetField("On").GetValue(optionRow) == null || rt.GetField("Set").GetValue(optionRow) == null)) throw new Exception("Missing switch handler in category " + section);
+                        if ((kind == "btn" || kind == "path") && rt.GetField("Click").GetValue(optionRow) == null) throw new Exception("Missing button handler in category " + section);
+                    }
+                }
+                Console.WriteLine("PASS 13 settings categories construct and expose their handlers");
+                var launcherOpts = (IList)type.GetMethod("VeiOpts", Instance).Invoke(form, new object[] { 4 });
+                object updateSwitch = null;
+                foreach (var candidate in launcherOpts)
+                {
+                    var rt = candidate.GetType();
+                    if ((string)rt.GetField("Kind").GetValue(candidate) != "sw") continue;
+                    string title = (string)rt.GetField("Title").GetValue(candidate);
+                    if (title.IndexOf("automatiques", StringComparison.OrdinalIgnoreCase) >= 0 || title.IndexOf("automatic launcher updates", StringComparison.OrdinalIgnoreCase) >= 0) { updateSwitch = candidate; break; }
+                }
+                if (updateSwitch == null) throw new Exception("Update switch not found");
+                var updateType = updateSwitch.GetType();
+                var getUpdate = (Func<bool>)updateType.GetField("On").GetValue(updateSwitch);
+                var setUpdate = (Action<bool>)updateType.GetField("Set").GetValue(updateSwitch);
+                bool originalUpdate = getUpdate();
+                setUpdate(!originalUpdate);
+                if (getUpdate() == originalUpdate) throw new Exception("Update switch did not change");
+                setUpdate(originalUpdate);
+                if (getUpdate() != originalUpdate) throw new Exception("Update switch did not restore");
+                Console.WriteLine("PASS isolated launcher setting toggles and restores");
+                string fixtureEngine = Path.Combine(root, "catalog-engine");
+                string fixtureSettings = Path.Combine(fixtureEngine, "data", "7952987A", "settings.ini");
+                Directory.CreateDirectory(Path.GetDirectoryName(fixtureSettings));
+                File.WriteAllText(fixtureSettings, "[graphics]\r\n; Fixture setting. Test description\r\n; Values: default, low, high\r\nfixture_quality=default\r\n");
+                writeSetting.Invoke(form, new object[] { "larp_dir", fixtureEngine });
+                var advanced = (IList)type.GetMethod("VeiOpts", Instance).Invoke(form, new object[] { 11 });
+                object fixtureOption = null;
+                foreach (var candidate in advanced)
+                    if ((string)candidate.GetType().GetField("Title").GetValue(candidate) == "Fixture setting") fixtureOption = candidate;
+                if (fixtureOption == null) throw new Exception("Catalog fixture setting not shown");
+                var pickFixture = (Action<int>)fixtureOption.GetType().GetField("Pick").GetValue(fixtureOption);
+                pickFixture(2);
+                if (!System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(fixtureSettings), @"(?m)^fixture_quality\s*=\s*high\s*$")) throw new Exception("Catalog option did not write chosen value");
+                Console.WriteLine("PASS isolated advanced catalog setting is discovered and written");
+
+
                 bool foundExpert = false, foundBasic = false;
                 foreach (var option in allOptions)
                     if ((bool)option.GetType().GetField("Expert").GetValue(option)) foundExpert = true; else foundBasic = true;

@@ -1,4 +1,4 @@
-// Leonida Nights : les jauges néon dans le jeu. Une petite fenêtre au-dessus du jeu, sans bordure, qui laisse passer les
+﻿// Leonida Nights : les jauges néon dans le jeu. Une petite fenêtre au-dessus du jeu, sans bordure, qui laisse passer les
 // clics et ne prend jamais le focus, avec une jauge en anneau par mesure (carte, mémoire carte, processeur, mémoire du PC,
 // FPS) et un petit texte pour la cacher. Une touche globale (F4 si rien ne l'utilise, sinon F6, F8 ou F12) l'affiche ou la
 // cache. Les mesures sont celles des tuiles de l'accueil (LiveTiles.cs). Ça se voit sur une fenêtre du jeu sans bordure
@@ -19,13 +19,15 @@ namespace VIctoryLauncher
         const int WM_HOTKEY = 0x0312, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000, WS_EX_LAYERED = 0x80000;
         [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
 
         public LiveTile[] Tiles = new LiveTile[0];
         public string KeyName = "";                       // la touche qui cache, une fois prise
-        public bool Wanted = true;                        // le choix du joueur (touche ou menu)
+        public bool Wanted = false;
+        public IntPtr GameWindow;                        // le choix du joueur (touche ou menu)
         static readonly Color[] Neon = { Color.FromArgb(0, 229, 255), Color.FromArgb(255, 60, 200), Color.FromArgb(150, 255, 60), Color.FromArgb(160, 110, 255), Color.FromArgb(255, 230, 60), Color.FromArgb(255, 140, 40) };
         public event Action Toggled;
 
@@ -55,18 +57,19 @@ namespace VIctoryLauncher
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == 1) { Wanted = !Wanted; if (Toggled != null) Toggled(); return; }
+            if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == 1) { if (GameWindow == IntPtr.Zero || GetForegroundWindow() != GameWindow) return; Wanted = !Wanted; if (Toggled != null) Toggled(); return; }
             base.WndProc(ref m);
         }
         protected override void OnHandleDestroyed(EventArgs e) { try { UnregisterHotKey(Handle, 1); } catch (Exception) { } base.OnHandleDestroyed(e); }
 
-        // Se pose en haut à gauche de la fenêtre du jeu, ou de l'écran sans fenêtre.
-        public void Follow(IntPtr gameWindow)
+        // Aligné au centre du bord supérieur de la fenêtre du jeu, jamais sur un autre écran.
+        public bool Follow(IntPtr gameWindow)
         {
-            RECT r; int x = 24, y = 24;
-            if (gameWindow != IntPtr.Zero && GetWindowRect(gameWindow, out r) && r.R - r.L > 300) { x = r.L + 24; y = r.T + 24; }
-            else { var b = Screen.PrimaryScreen.Bounds; x = b.Left + 24; y = b.Top + 24; }
-            SetWindowPos(Handle, new IntPtr(-1), x, y, Width, Height, 0x0010 | 0x0040); // HWND_TOPMOST, sans activer, en montrant
+            RECT r;
+            if (gameWindow == IntPtr.Zero || GetForegroundWindow() != gameWindow || !GetWindowRect(gameWindow, out r) || r.R - r.L < Width || r.B - r.T < Height + 32) return false;
+            int x = r.L + (r.R - r.L - Width) / 2, y = r.T + 32;
+            SetWindowPos(Handle, new IntPtr(-1), x, y, Width, Height, 0x0010 | 0x0040);
+            return true;
         }
 
         static string ShortTitle(int i, string title) { return i == 1 ? "VRAM" : i == 3 ? "RAM" : title.ToUpperInvariant(); }
@@ -117,13 +120,14 @@ namespace VIctoryLauncher
             {
                 if (hud == null)
                 {
-                    hud = new OverlayHud { Tiles = new[] { tGpu, tVram, tCpu, tRam, tFps }, Wanted = ReadSetting("overlay") != "0" };
+                    hud = new OverlayHud { Tiles = new[] { tGpu, tVram, tCpu, tRam, tFps }, Wanted = false };
                     hud.Toggled += () => WriteSetting("overlay", hud.Wanted ? "1" : "0");
                     string bindings = ""; try { bindings = File.ReadAllText(Path.Combine(LarpDir, "bindings.ini")); } catch (Exception) { }
                     var h = hud.Handle; hud.ClaimKey(bindings);
                 }
-                bool show = UseLarp && hud.Wanted && LarpGameUp();
-                if (show) { hud.Follow(gameProc == null ? IntPtr.Zero : gameProc.MainWindowHandle); if (!hud.Visible) hud.Show(); hud.Invalidate(); }
+                hud.GameWindow = gameProc == null ? IntPtr.Zero : gameProc.MainWindowHandle;
+                bool show = UseLarp && hud.Wanted && LarpGameUp() && hud.Follow(hud.GameWindow);
+                if (show) { if (!hud.Visible) hud.Show(); hud.Invalidate(); }
                 else if (hud.Visible) hud.Hide();
             }
             catch (Exception) { }

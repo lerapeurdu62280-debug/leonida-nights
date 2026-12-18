@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leonida Nights</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-sky="bleue" data-mode="home">
+
+<!-- La scène : trois plaques de ciel qui se fondent selon l'heure du PC, parallaxe à la souris. -->
+<div id="scene" aria-hidden="true">
+  <div class="plate" data-p="bleue"></div>
+  <div class="plate" data-p="dore"></div>
+  <div class="plate" data-p="nuit"></div>
+  <div id="ludo-backdrop" aria-hidden="true"></div>
+
+  <div id="shade"></div>
+  <svg id="warp-overlay" aria-hidden="true" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <radialGradient id="warp-reflection"><stop stop-color="#f6adff" stop-opacity=".85"/><stop offset="1" stop-color="#ad59fa" stop-opacity="0"/></radialGradient>
+      <clipPath id="warp-screen-clip"><path d="M1534 416 L1593 419 L1574 454 L1520 450 Z"/></clipPath>
+    </defs>
+    <ellipse id="warp-reflection-pool" cx="1517" cy="545" rx="136" ry="31" fill="url(#warp-reflection)"/>
+    <g id="warp-arch" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1398 465 L1401 312 L1434 261 L1587 215 L1613 254 L1611 480"/>
+      <path d="M1390 465 L1393 304 L1428 252 L1588 204 L1620 248 L1620 482"/>
+      <path d="M1382 465 L1385 297 L1421 244 L1589 194 L1628 242 L1628 484"/>
+    </g>
+    <g id="warp-crt" clip-path="url(#warp-screen-clip)">
+      <path d="M1518 415 H1596 V456 H1518 Z" fill="#09272c"/>
+      <text id="warp-local-code" x="1528" y="426" transform="rotate(3 1528 426)" fill="#9affdc" font-family="Consolas, monospace" font-size="5"></text>
+    </g>
+  </svg>
+</div>
+
+<!-- Le cadre 1672 x 941 de la maquette, mis à l'échelle de la fenêtre. -->
+<main id="stage">
+
+
+  <p id="hint"><span>Appuie sur</span> <kbd>/</kbd> <span>pour chercher un réglage</span></p>
+
+  <header id="brand">
+    <h1>Leonida<br>Nights</h1>
+    <svg class="swoosh" viewBox="0 0 270 18" aria-hidden="true"><path d="M2 14 C 70 4, 170 2, 268 8" fill="none" stroke="var(--tangerine)" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <p>Direction Heure bleue</p>
+  </header>
+
+  <section id="play">
+    <button id="play-btn" class="play" type="button" data-act="play"><span id="play-label">Jouer</span></button>
+    <p id="play-note" hidden></p>
+    <p id="pad-hint" hidden>Manette : LB / RB naviguer · A valider · B retour</p>
+    <ul id="chips">
+      <li><button type="button" class="chip" data-chip="engine"><span id="chip-engine">LARP</span></button></li>
+      <li><button type="button" class="chip" data-chip="upscaler"><span id="chip-upscaler">FSR 3 · Qualité</span></button></li>
+      <li><button type="button" class="chip" data-chip="fps"><span id="chip-fps">Limite 60 FPS</span></button></li>
+    </ul>
+  </section>
+
+  <aside id="live" aria-label="Dernière partie">
+    <div class="ring" id="ring-last"><svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="35"/><circle class="arc" id="ring-last-arc" cx="40" cy="40" r="35" pathLength="100"/></svg><b id="last-fps">–</b></div>
+    <span class="cap">dernière partie</span>
+    <i class="sep"></i>
+    <div class="gauge"><svg viewBox="0 0 80 44"><path class="track" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/><path class="arc" id="g-gpu-arc" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/></svg><b id="g-gpu">– %</b><small>GPU</small></div>
+    <div class="gauge"><svg viewBox="0 0 80 44"><path class="track" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/><path class="arc" id="g-cpu-arc" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/></svg><b id="g-cpu">– %</b><small>CPU</small></div>
+    <div class="gauge"><svg viewBox="0 0 80 44"><path class="track" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/><path class="arc" id="g-vram-arc" d="M6 40 A34 34 0 0 1 74 40" pathLength="100"/></svg><b id="g-vram">– Go</b><small>VRAM</small></div>
+  </aside>
+
+  <!-- Le tiroir : monte du dock, la scène reste visible au-dessus. -->
+  <section id="drawer" aria-hidden="true" aria-labelledby="drawer-title">
+    <h2 id="drawer-title">Machine</h2>
+    <nav id="tabs" role="tablist" aria-label="Machine">
+      <button role="tab" aria-selected="true" data-tab="voir">Voir</button>
+      <button role="tab" aria-selected="false" data-tab="comprendre">Comprendre</button>
+      <button role="tab" aria-selected="false" data-tab="tester">Tester</button>
+      <button role="tab" aria-selected="false" data-tab="fiche">Fiche</button>
+    </nav>
+    <div id="drawer-body"></div>
+    <p id="legend"><kbd>LB</kbd><kbd>RB</kbd> changer <i>·</i> <kbd class="r">A</kbd> ouvrir <i>·</i> <kbd class="r">B</kbd> fermer <i>·</i> <kbd class="r">X</kbd> Jouer <i>·</i> <kbd class="r">Y</kbd> chercher</p>
+  </section>
+
+  <nav id="dock" aria-label="Navigation">
+    <button type="button" class="dk" data-page="jouer" aria-current="page">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="4.5"/><path d="M7.5 22 H19.5 M28.5 22 H40.5 M24 28.5 V41"/></svg><span>Jouer</span></button>
+    <button type="button" class="dk" data-page="garage">
+      <svg viewBox="0 0 48 48"><rect x="10" y="22" width="22" height="16" rx="5" transform="rotate(-38 21 30)"/><circle cx="14" cy="34" r="1.6" class="f"/><path d="M29 17 L36 10 M33 13 L37 17"/></svg><span>Garage</span></button>
+    <button type="button" class="dk" data-page="machine">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17"/><path d="M9 25 H18 L21 16 L27 33 L30 25 H39"/></svg><span>Machine</span></button>
+    <button type="button" class="dk" data-page="partage">
+      <svg viewBox="0 0 48 48"><path d="M6 23 L42 7 L33 41 L22 29 Z M22 29 L42 7"/></svg><span>Partage</span></button>
+    <button type="button" class="dk" data-page="reglages">
+      <svg viewBox="0 0 48 48"><path d="M7 14 H41 M7 24 H41 M7 34 H41"/><circle cx="30" cy="14" r="3.4" class="b"/><circle cx="17" cy="24" r="3.4" class="b"/><circle cx="32" cy="34" r="3.4" class="b"/></svg><span>Réglages</span></button>
+  </nav>
+
+  <!-- Pendant une partie : le lanceur se replie en capsule 360 x 112. -->
+  <section id="companion" aria-label="Partie en cours">
+    <div class="ring" id="ring-game"><svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="35"/><circle class="arc" id="ring-game-arc" cx="40" cy="40" r="35" pathLength="100"/></svg><span class="u">FPS</span><b id="game-fps">61</b></div>
+    <i class="sep"></i>
+    <dl><dt>Carte</dt><dd id="game-temp">– °C</dd></dl>
+    <i class="sep"></i>
+    <dl><dt>Shaders</dt><dd id="game-shaders">100 %</dd></dl>
+    <button type="button" id="stop-btn" data-act="stop">Arrêter</button>
+  </section>
+
+  <section id="welcome-guide" class="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="guide-title" hidden>
+    <div class="guide-panel">
+      <div class="guide-top"><span>LEONIDA NIGHTS</span><button type="button" class="guide-skip" id="guide-skip">Passer le guide</button></div>
+      <div class="guide-copy"><span class="guide-kicker" id="guide-step"></span><h2 id="guide-title"></h2><p id="guide-text"></p><div id="guide-visual"></div></div>
+      <div class="guide-bottom"><div id="guide-dots" aria-hidden="true"></div><div class="guide-actions"><button type="button" class="guide-back" id="guide-back">Précédent</button><button type="button" class="guide-next" id="guide-next">Suivant</button></div></div>
+    </div>
+  </section>
+
+  <section id="warp-alias" class="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="warp-alias-title" hidden>
+    <form id="warp-alias-form">
+      <div id="warp-alias-badge" aria-hidden="true"><i>⌁</i><b id="warp-alias-glyph">✦</b><i>◈</i></div>
+      <p class="guide-kicker">LEONIDA / CANAL PRIVÉ</p>
+      <h2 id="warp-alias-title">Comment on t’appelle&nbsp;?</h2>
+      <p>La borne utilisera ce nom. Il reste sur ce PC.</p>
+      <label for="warp-alias-input">Prénom ou pseudo</label>
+      <input id="warp-alias-input" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Ex. Minuit" aria-describedby="warp-alias-error">
+      <p id="warp-alias-error" aria-live="polite"></p>
+      <div class="guide-actions">
+        <button id="warp-alias-later" class="guide-back" type="button">Passer</button>
+        <button id="warp-alias-save" class="guide-next" type="submit">Ouvrir le canal</button>
+      </div>
+    </form>
+  </section>
+  <div id="palette" role="dialog" aria-label="Chercher un réglage" hidden>
+    <input id="palette-q" type="search" placeholder="Chercher un réglage" autocomplete="off">
+    <ul id="palette-r"></ul>
+  </div>
+
+</main>
+<div id="warp-terminal" hidden aria-hidden="true"><div class="warp-scan"></div><pre id="warp-code"></pre>
+    <div id="warp-cli" hidden>
+      <div class="warp-winbar"><span>Claude Code · Leonida Nights</span><span class="warp-winmarks">─ &nbsp; □ &nbsp; ×</span></div>
+      <div class="warp-cli-inner">
+        <header class="warp-cli-head">
+          <svg width="66" height="48" viewBox="0 0 16 11" fill="none" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="#d77d60" d="M2 0h12v4h2v2h-2v2h-1v3h-1V8h-2v3H9V8H7v3H6V8H4v3H3V8H2V6H0V4h2z"/>
+            <path fill="#151311" d="M4 2h1v2H4zm7 0h1v2h-1z"/>
+          </svg>
+          <div><strong>Claude Code</strong><span id="warp-model">Sonnet 5.5 · Modèle simulé</span><code>C:\Leonida\Canal-06</code></div>
+          <span class="warp-sim">SIMULATION</span>
+        </header>
+        <div class="warp-cli-body">
+          <code class="warp-cli-command" id="warp-cli-command">invité@vice:~$ claude</code>
+          <code id="warp-cli-user" hidden><span>❯</span> <b id="warp-cli-user-text">Prépare le passage. Pas de blabla.</b></code>
+          <code id="warp-cli-reply" hidden><span>●</span> <b id="warp-cli-reply-text">Canal ouvert. Cap sur Vice City.</b></code>
+          <div id="warp-live-log" hidden>
+            <code>└ <span>Journal moteur · lecture locale</span></code>
+            <code id="warp-live-line"></code>
+          </div>
+        </div>
+        <footer class="warp-cli-foot">
+          <div><span>Canal</span><b>06</b></div>
+          <div><span>Moteur</span><b id="warp-engine">—</b></div><div class="warp-token-count"><span>Tokens simulés</span><b id="warp-token-total">0</b><small id="warp-token-details">0 entr. · 0 sort. · 0 tours</small></div>
+          <div><span>Session</span><b id="warp-elapsed">00:00</b></div>
+        </footer>
+        <div class="warp-cli-input">❯ <span id="warp-idle"></span><i></i><small id="warp-typing-state"></small></div>
+      </div>
+    </div>
+  </div>
+<div id="warp-status" hidden role="status"><span>LEONIDA / CANAL 06</span><strong id="warp-status-text">Connexion en cours</strong><button id="warp-skip" type="button">Passer au jeu · Échap</button></div>
+<script src="app.js"></script>
+</body>
+</html>

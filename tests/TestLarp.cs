@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.IO;
 using System.Linq;
@@ -17,6 +17,34 @@ class TestLarp {
   foreach(var pair in new[]{new object[]{"settingsFile",cfg},new object[]{"settingsLock",new object()},new object[]{"root",folder},new object[]{"dataRoot",Path.Combine(folder,"luz")},new object[]{"gameBox",new TextBox{Text=@"G:\Jeux\leonida"}}}) type.GetField((string)pair[0],flags).SetValue(form,pair[1]);
   Func<string,object> get=n=>type.GetProperty(n,flags).GetValue(form,null);
   Check((string)get("EngineChoice")=="larp","LARP engine selected");
+  var handoff = type.GetMethod("WebUiShouldHandoff",flags);
+  Func<bool,long,bool,int,bool> shouldHandoff=(visible,ms,skip,phase)=>(bool)handoff.Invoke(null,new object[]{visible,ms,skip,phase});
+  var phaseRead = type.GetMethod("WebUiCinematicParse",flags);
+  Func<string,int> readPhase=log=>(int)phaseRead.Invoke(null,new object[]{log});
+  const string warmLine = "60.0 fps, 16.7 ms/frame, 11 draws/frame; dropped per frame: 0 without a host pipeline (42934 being made), 0 indirect executions";
+  const string readyLine = "60.0 fps, 16.7 ms/frame, 480 draws/frame; dropped per frame: 0 without a host pipeline (63 being made), 0 indirect executions";
+  Check(readPhase("unrelated log")==0 && readPhase("graphics_no_depth startup preload mode")==1 && readPhase(warmLine)==1, "VODKA window with 42,934 queued pipelines remains a loading window");
+  Check(readPhase(warmLine+"\n"+readyLine)==2, "latest actual game sample wins");
+  object[] realCounters={warmLine,-1,-1};
+  Check((int)type.GetMethod("WebUiCinematicSample",flags).Invoke(null,realCounters)==1 && (int)realCounters[1]==11 && (int)realCounters[2]==42934,"live counter exposes the exact VODKA values");
+  Check(!shouldHandoff(false,120000,false,1) && !shouldHandoff(false,120000,true,1),"process alone never minimizes the launcher during pipeline preparation");
+  Check(!shouldHandoff(true,9499,false,2) && shouldHandoff(true,9500,false,2),"ready game respects cinematic minimum");
+  Check(!shouldHandoff(true,6200,false,1) && !shouldHandoff(true,63000,false,1) && !shouldHandoff(true,72000,false,1) && !shouldHandoff(true,300000,false,1),"warm-up cannot force handoff even after old cutoff");
+  Check(!shouldHandoff(true,6200,false,0) && shouldHandoff(true,18000,false,0) && shouldHandoff(true,200,true,1),"unknown phase has a timeout and skip hands off at once");
+  var aliasWrite=type.GetMethod("WebUiAliasWrite",flags);
+  Func<string,bool> aliasSave=value=>(bool)aliasWrite.Invoke(form,new object[]{value});
+  var aliasRead=type.GetMethod("WebUiAliasRead",flags);
+  Func<string> savedAlias=()=>(string)aliasRead.Invoke(form,null);
+  string localAlias=Path.Combine(folder,"borne-identite.locale"); if (File.Exists(localAlias)) File.Delete(localAlias);
+  Check(savedAlias()==null,"first boot has no saved alias");
+  Check(aliasSave("  Le\u0301a-Nova  ") && savedAlias()=="Léa-Nova","alias locally saved in NFC");
+  Check(!aliasSave("Nom\r\nengine=mandy") && !aliasSave("<x>") && !aliasSave(new string('x',25)) && savedAlias()=="Léa-Nova","alias rejects invalid characters and preserves current launcher settings");
+  Check(File.Exists(localAlias) && !File.ReadAllText(cfg).Contains("Léa-Nova"),"alias is separate from report-exported launcher.ini");
+  Check(aliasSave(""),"skip or clear alias is written");
+  type.GetField("webAliasLoaded",flags).SetValue(form,false);
+  type.GetField("webAliasLocal",flags).SetValue(form,null);
+  Check(savedAlias()=="","skip or clear alias stays anonymous after restart");
+
   File.WriteAllText(cfg,"larp_dir="+engine+"\n");
   Check((string)get("EngineChoice")=="larp","new installations default to LARP");
   File.WriteAllText(cfg,"engine=larp\nlarp_dir="+engine+"\nlarp_console=s\n");

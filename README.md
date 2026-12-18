@@ -29,6 +29,15 @@
 
 ---
 
+
+## Nouveau dans la version 1.1.0 : Heure bleue
+
+- **Accueil animé.** Au clic sur Jouer, le portail s’éclaire et la scène plonge dans la borne pendant que le moteur démarre. Le terminal est une simulation locale, sans appel à Claude : modèle et tokens sont décoratifs. Les compteurs du moteur sont affichés séparément quand son journal les fournit.
+- **Prénom ou pseudo.** Optionnel au premier démarrage, modifiable sous **Réglages → Lanceur**. Il reste local et n’est pas joint aux rapports.
+- **Aperçus du Garage.** Ajoute tes captures pour voir les huit voitures au survol ou au clavier, même jeu fermé. Les images du jeu ne sont pas redistribuées.
+- **Réglages et guide.** Nouvelle navigation, guide intégré et recherche des réglages avec <kbd>/</kbd>. **Échap** permet de passer l’animation sans arrêter le jeu.
+
+[Guide de la nouvelle interface et des photos du Garage](docs/GUIDE-HEURE-BLEUE.md)
 ## ✦ L'essentiel
 
 | | |
