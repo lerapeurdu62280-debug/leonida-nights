@@ -283,6 +283,7 @@ namespace VIctoryLauncher
         // « Quoi de neuf » : affiché une fois après chaque mise à jour, puis par le lien Nouveautés du bas.
         // Une version par bloc : la plus récente en premier ; garder court, en mots de joueur.
         static readonly string[][] VeiNewsFr = {
+            new[] { "2.0.1", "Rapports : la fausse « perte de carte » annoncée à chaque partie VODKA est corrigée ; en cas de vraie perte, le rapport montre maintenant la ligne du journal." },
             new[] { "1.0.102", "HDR : l'installation marche de nouveau (le paquet ReShade était lu au mauvais endroit : « nombre d'entrées attendu dans End Of Central Directory »)." },
             new[] { "1.0.101", "Sécurité : le code de la télécommande n'apparaît plus dans les rapports (un nouveau code est créé, bouton « Régénérer » dans Réglages) ; LARP est vérifié par empreinte pour toutes les cartes ; mise à jour du lanceur en deux renommages. Un chemin avec guillemets dans launcher.ini ne bloque plus le démarrage. Alimentation : correctif en un clic. Rapports : version du moteur et du jeu. Portugais et traductions complétées." },
             new[] { "1.0.100", "Le diagnostic de démarrage est rangé hors du dossier des journaux : il n'est jamais joint à un rapport. Lanceur en administrateur : il n'est ni écrit ni ouvert (seul le chemin est indiqué)." },
@@ -319,6 +320,7 @@ namespace VIctoryLauncher
             new[] { "1.0.56", "Boutons Préparer les pipelines et Arrêter le jeu sur l'accueil.", "Le menu qui s'affichait au démarrage du jeu est retiré." },
             new[] { "1.0.55", "Génération d'images FSR activée par défaut sur Radeon, version du pilote affichée, nombres à la française." } };
         static readonly string[][] VeiNewsEn = {
+            new[] { "2.0.1", "Reports: the false \"card lost\" shown after every VODKA session is fixed; on a real loss, the report now shows the log line." },
             new[] { "1.0.102", "HDR: installation works again (the ReShade package was read at the wrong place: 'expected entry count in End Of Central Directory')." },
             new[] { "1.0.101", "Security: the remote code no longer appears in reports (a new code is created, 'Regenerate' button in Settings); LARP is checked by hash for every card; launcher update done in two renames. A quoted path in launcher.ini no longer blocks start-up. Power: one-click fix. Reports: engine and game version. Portuguese and missing translations completed." },
             new[] { "1.0.100", "The start-up diagnostic is kept outside the logs folder: it is never attached to a report. Launcher running as administrator: it is neither written nor opened (only the path is shown)." },

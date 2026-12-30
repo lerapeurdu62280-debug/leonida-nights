@@ -339,7 +339,8 @@ namespace VIctoryLauncher
                 var sm = streamRe.Match(line); if (sm.Success) { double secs = Math.Max(1, double.Parse(sm.Groups[2].Value, Inv)); refusals.Add(double.Parse(sm.Groups[1].Value, Inv) * 60.0 / secs); streamUse.Add(new[] { double.Parse(sm.Groups[3].Value, Inv), double.Parse(sm.Groups[4].Value, Inv) }); continue; }
                 var fm = framesRe.Match(line); if (fm.Success) { allFrames += int.Parse(fm.Groups[2].Value); slowFrames += int.Parse(fm.Groups[5].Value); continue; }
                                 if (Regex.IsMatch(line, @"\sERROR\s")) { errors++; if (errLines.Count < 8 && !errLines.Contains(WarnKey(line))) { errLines.Add(WarnKey(line)); keep.Add(line.Length > 260 ? line.Substring(0, 260) : line); } }
-                if (Regex.IsMatch(line, @"(?i)device.?removed|device.?lost|0x887A0005|0x887A0006")) lost++;
+                // « device-removed » avec trait d'union = messages d'information du moteur (diagnostic DRED), pas une perte de carte.
+                if (Regex.IsMatch(line, @"(?i)device[ _]?removed|device.?lost|0x887A0005|0x887A0006")) { lost++; if (lost <= 3) keep.Add(line.Length > 260 ? line.Substring(0, 260) : line); continue; }
                 if (Regex.IsMatch(line, @"\sWARN\s"))
                 {
                     var key = WarnKey(line);

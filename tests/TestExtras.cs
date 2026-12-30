@@ -34,6 +34,10 @@ class TestExtras {
   t.GetMethod("MoveDirectory", flags).Invoke(null, new object[] { from, to });
   Check(!Directory.Exists(from) && File.Exists(Path.Combine(to, "sub", "x.sav")) && File.GetLastWriteTimeUtc(Path.Combine(to, "sub", "x.sav")) > DateTime.UtcNow.AddMinutes(-5), "an imported save folder is moved and takes today's date");
   Directory.Delete(root, true);
+  var analyse = t.GetMethod("LarpAnalysis", flags);
+  Func<string, string> lost = l => (string)analyse.Invoke(null, new object[] { l, "play.log" });
+  Check(lost("2026-12-27T09:46:07Z  INFO larp_gpu::host: device-removed data (DRED) on (LARP_D3D12_DRED): auto-breadcrumbs").Contains("0 perte(s)"), "the engine's DRED information line is not a lost card");
+  Check(lost("2026-12-27T09:46:07Z ERROR larp_gpu::host: host GPU device removed after a submission").Contains("1 perte(s)"), "a real device removed is still counted");
  }
  static Type Reflection(string exe) { return Assembly.LoadFrom(exe).GetType("VIctoryLauncher.LauncherForm"); }
 }
